@@ -98,7 +98,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="side h"><button class="hit" data-s="0" data-d="0">🏸 Pukul<small>Harimau · A</small></button><button class="hit soft" data-s="0" data-d="1">🪶 Lembut<small>S</small></button><div class="who" id="wH"></div></div>
     <div class="side g"><button class="hit" data-s="1" data-d="0">🏸 Pukul<small>Gajah · L</small></button><button class="hit soft" data-s="1" data-d="1">🪶 Lembut<small>K</small></button><div class="who" id="wG"></div></div>
   </div>
-  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan kuning (hijau = tepat!). Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
+  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan (bulatan membesar = tepat!). <b>Warna bulu tangkis:</b> 🔵 biru = pukulan biasa · 🟡 kuning bergoyang = boleh SMASH, hayun kuat! · 🩷 merah jambu = smash datang, cepat! Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
 </main>
 <p class="how" style="max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px">Pendidikan Jasmani: kemahiran manipulasi (memukul objek dengan alatan), masa tindak balas dan semangat kesukanan. Permainan asli SRSC; reka bentuk watak dibantu Gemini. Komputer perlahan? Cuba versi <a href="klasik.html" style="color:#ffd23f">2D</a>.</p>
 <script src="../phone-host.js"></script>
@@ -250,6 +250,11 @@ const shuttle=new THREE.Group();
  const sk=new THREE.Mesh(new THREE.ConeGeometry(.14,.24,12,1,true),new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:.6}));sk.rotation.x=-Math.PI/2;sk.position.z=-.12;shuttle.add(sk);
  shuttle.traverse(o=>{if(o.isMesh)o.castShadow=true})}
 scene.add(shuttle);
+// shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
+const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
+const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='serve')?'chance':'normal';
+const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4fc3ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));glow.scale.set(.9,.9,.9);scene.add(glow);
 const trail=[];for(let i=0;i<12;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));scene.add(s);trail.push(s)}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.55,32),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;scene.add(ring);
 const confG=new THREE.PlaneGeometry(.12,.08),conf=[];
@@ -269,7 +274,7 @@ function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rot
  k.off=handPos(k);R.sh.rotation.x=save[0];R.el.rotation.x=save[1];k.torso.rotation.y=save[2];k.body.position.y=save[3];k.root.position.copy(save[4]);k.root.updateMatrixWorld(true);return k.off}
 function serve(){G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
  for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
- G.cpuAt=(G.mode==='cpu'&&G.server===1)?performance.now()+1300:null;rotateTurns();drawBoard();
+ const sid=G.serveId=(G.serveId||0)+1;if(G.mode==='cpu'&&G.server===1)setTimeout(()=>{if(G.state==='serve'&&G.serveId===sid&&G.mode==='cpu')swing(1,Math.random()<.2,.5)},1300);rotateTurns();drawBoard();
  pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].css);clip(G.server?'ms_giliran_g':'ms_giliran_h');notify(G.server,{t:'serve'})}
 function launch(from,kind,speed){
  const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
@@ -278,8 +283,8 @@ function launch(from,kind,speed){
  G.shot=s;G.state='flight';
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
- G.cpuAt=(G.mode==='cpu'&&to===1)?s.t0+dur*rnd(.82,.97):null;drawBoard();
- setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready'})},Math.max(0,dur*.62-120))}
+ if(G.mode==='cpu'&&to===1)setTimeout(()=>{if(G.shot===s&&G.state==='flight')cpuReact(s)},dur*rnd(.84,.96));drawBoard();
+ setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready',type:shotType(s)})},Math.max(0,dur*.62-120))}
 function shotPos(s,p,out){const x=lerp(s.x0,s.x1,p),z=lerp(s.z0,s.z1,p);let y=lerp(s.y0,s.y1,p);if(s.peak){const mid=(s.y0+s.y1)/2;y+=4*(s.peak-mid)*p*(1-p)}
  if(p>1){const q=p-1;y=s.y1-q*q*24-q*2.2;return out.set(s.x1+(s.x1-s.x0)*q*.4,y,s.z1+(s.z1-s.z0)*q*.4)}return out.set(x,y,z)}
 function swing(side,drop,power){
@@ -342,18 +347,21 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
  if(SPLIT.on){camera.fov=56;camera.position.x+=(P[0].x*.55-camera.position.x)*ease;camera.position.y=3.1;camera.position.z+=(P[0].z+5.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.35,1.2,-2.5);
   cam1.position.x+=(P[1].x*.55-cam1.position.x)*ease;cam1.position.y=3.1;cam1.position.z+=(P[1].z-5.6-cam1.position.z)*ease;cam1.lookAt(cam1.position.x*.35,1.2,2.5)}
  else{camera.fov=46;camera.position.x+=(P[0].x*.45-camera.position.x)*ease;camera.position.y=3.4;camera.position.z+=(11.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.3,1.3,-1.5)}
- if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;trail.forEach(s=>s.material.opacity=0);
-  if(G.state==='serve'&&G.cpuAt&&t>=G.cpuAt){G.cpuAt=null;swing(1,Math.random()<.2,.5)}}
+ if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;glow.visible=false;trail.forEach(s=>s.material.opacity=0);
+}
  else if(G.shot&&(G.state==='flight'||G.state==='point'||G.state==='over')){
   const s=G.shot,p=(t-s.t0)/s.dur;shotPos(s,p,tmp);shotPos(s,p+.01,tmp2);
   if(tmp.y<=.08){tmp.y=.08;if(G.state==='flight'){G.fallen=tmp.clone();point(s.from)}}
   if(G.fallen&&G.state!=='flight')tmp.copy(G.fallen);
   shuttle.position.copy(tmp);if(!G.fallen)shuttle.lookAt(tmp2);else shuttle.rotation.set(-Math.PI/2.5,0,0);
+  const ty=shotType(s),colr=SHOT_COL[ty];
+  if(ty==='chance'&&!G.fallen){shuttle.rotateZ(Math.sin(t/45)*.6);shuttle.rotateX(Math.sin(t/60)*.25)}   // wobble = smash chance
+  glow.visible=!G.fallen;glow.position.copy(tmp);glow.material.color.setHex(colr);const gs=ty==='smash'?1.5:ty==='chance'?1.25+Math.sin(t/90)*.15:1.05;glow.scale.set(gs,gs,gs);
   for(let i=trail.length-1;i>0;i--){trail[i].position.copy(trail[i-1].position);trail[i].material.opacity=trail[i-1].material.opacity*.82}
-  trail[0].position.copy(tmp);trail[0].material.opacity=G.fallen?0:(s.kind==='smash'?.8:.35);trail.forEach(m=>m.material.color.setHex(s.kind==='smash'?0xff5a5f:0xffffff));
-  ring.visible=G.state==='flight'&&p>.55&&p<1.05;if(ring.visible){ring.position.x=s.x1;ring.position.z=s.z1;const sc=1+Math.sin(t/70)*.08;ring.scale.set(sc,sc,sc);ring.material.color.setHex(p>=.84&&p<=1?0x2fe36b:0xffd23f)}
-  if(G.state==='flight'&&G.cpuAt&&t>=G.cpuAt){G.cpuAt=null;cpuReact(s)}}
- else{shuttle.visible=false;ring.visible=false}
+  trail[0].position.copy(tmp);trail[0].material.opacity=G.fallen?0:(s.kind==='smash'?.8:.35);trail.forEach(m=>m.material.color.setHex(colr));
+  ring.visible=G.state==='flight'&&p>.55&&p<1.05;if(ring.visible){ring.position.x=s.x1;ring.position.z=s.z1;const perf=p>=.84&&p<=1,sc=(perf?1.25:1)+Math.sin(t/120)*.05;ring.scale.set(sc,sc,sc);ring.material.color.setHex(colr);ring.material.opacity=perf?1:.6}
+}
+ else{shuttle.visible=false;ring.visible=false;glow.visible=false}
  for(let i=conf.length-1;i>=0;i--){const c=conf[i];c.m.position.y-=c.v;c.m.rotation.x+=c.r;c.m.rotation.y+=c.r*.7;if(c.m.position.y<0){scene.remove(c.m);conf.splice(i,1)}}
  const a0=activePlayer(0),a1=activePlayer(1);
  if(SPLIT.on){$('tag0').hidden=$('tag1').hidden=true;$('hl0').textContent='🐅 '+(a0?a0.name:'Harimau');$('hl1').textContent='🐘 '+(a1?a1.name:'Gajah')}
