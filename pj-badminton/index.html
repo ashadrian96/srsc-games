@@ -58,6 +58,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .split{position:absolute;inset:0;pointer-events:none}.split i{position:absolute;left:calc(50% - 3px);top:0;bottom:0;width:6px;background:#10243f}
 .hl{position:absolute;bottom:3%;padding:4px 16px;border-radius:999px;font:800 clamp(14px,2vw,22px) "Baloo 2";color:#fff;box-shadow:0 4px 0 #0004}.hl.h{left:2%;background:#ff8a1f}.hl.g{right:2%;background:#3d7be0}
 .toast{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:4;background:#fff;color:#10243f;font:800 clamp(14px,1.8vw,20px) "Baloo 2";padding:6px 18px;border-radius:999px;box-shadow:0 5px 0 #0004;white-space:nowrap}
+.cam{position:absolute;left:50%;transform:translateX(-50%);bottom:3%;z-index:4;width:min(24%,260px);border-radius:14px;overflow:hidden;border:3px solid #fff;box-shadow:0 5px 0 #0005;background:#000}.cam canvas{display:block;width:100%;height:auto}.cam div{position:absolute;left:0;right:0;bottom:0;background:#10243fcc;color:#fff;font:800 clamp(11px,1.3vw,15px) "Baloo 2";text-align:center;padding:2px 4px}
 .err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#0f3d4c}
 @media(max-width:700px){.side{grid-template-columns:1fr}.hit{min-height:62px}.sb{width:92%}}
 </style>
@@ -67,6 +68,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
   <h1>Raket Juara 3D 🏸<small>Pendidikan Jasmani · Badminton</small></h1>
   <button class="pill" id="setupB">⚙ Mula semula</button>
   <button class="pill" id="phone" aria-pressed="false">📱 Mod Telefon</button>
+  <button class="pill" id="camB" aria-pressed="false" title="Main dengan kamera: hayun tangan di depan kamera">📷 Kamera</button>
   <button class="pill" id="splitB" aria-pressed="false">🖥 2 Skrin</button>
   <a class="pill" href="klasik.html" title="Versi 2D untuk komputer yang perlahan">2D</a>
   <span id="srscVolSlot"></span>
@@ -82,6 +84,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="split" id="splitUI" hidden><i></i><span class="hl h" id="hl0">🐅 Harimau</span><span class="hl g" id="hl1">🐘 Gajah</span></div>
     <div class="tag" id="tag0" hidden></div><div class="tag" id="tag1" hidden></div>
     <div class="pop" id="pop"></div>
+    <div class="cam" id="camBox" hidden><canvas id="camCv" width="320" height="240"></canvas><div id="camStat">…</div></div>
     <div class="toast" id="toast" hidden>📱 Nak guna telefon? Tekan <b>Mod Telefon</b> di atas</div>
     <div class="setup" id="setup">
       <img src="../shared/img/srsc-logo.png" alt="Logo SRSC" style="position:absolute;left:1.5%;top:2%;width:10%;height:auto;filter:drop-shadow(0 4px 0 #0003)">
@@ -99,7 +102,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="side h"><button class="hit" data-s="0" data-d="0">🏸 Pukul<small>Harimau · A</small></button><button class="hit soft" data-s="0" data-d="1">🪶 Lembut<small>S</small></button><div class="who" id="wH"></div></div>
     <div class="side g"><button class="hit" data-s="1" data-d="0">🏸 Pukul<small>Gajah · L</small></button><button class="hit soft" data-s="1" data-d="1">🪶 Lembut<small>K</small></button><div class="who" id="wG"></div></div>
   </div>
-  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan (bulatan membesar = tepat!). <b>Warna bulu tangkis:</b> 🔵 biru = pukulan biasa · 🟡 kuning bergoyang = boleh SMASH, hayun kuat! · 🩷 merah jambu = smash datang, cepat! Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
+  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan (bulatan membesar = tepat!). <b>Warna bulu tangkis:</b> 🔵 biru = pukulan biasa · 🟡 kuning bergoyang = boleh SMASH, hayun kuat! · 🩷 merah jambu = smash datang, cepat! Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>📷 Kamera:</b> berdiri depan kamera komputer dan hayun tangan macam raket (2 pemain: Harimau di kiri, Gajah di kanan; hayun dari bawah = pukulan lembut). Gambar kamera tidak dihantar ke mana-mana. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
 </main>
 <p class="how" style="max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px">Pendidikan Jasmani: kemahiran manipulasi (memukul objek dengan alatan), masa tindak balas dan semangat kesukanan. Permainan asli SRSC; reka bentuk watak dibantu Gemini. Komputer perlahan? Cuba versi <a href="klasik.html" style="color:#ffd23f">2D</a>.</p>
 <script src="../phone-host.js"></script>
@@ -389,6 +392,48 @@ function begin(mode){initAudio();G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){cons
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
 document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){G.mode='phone';if(PH)$('phone').click();return}begin(m)});
 $('setupB').onclick=()=>openSetup();
+/* ================= camera motion (like motions.games): swing your arm in front of the webcam =================
+   MediaPipe Pose runs in the browser; the camera picture never leaves the computer. */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const CAM={on:false,video:null,lm:null,last:-1,prev:[{},{}],lastSwing:[0,0],ctx:null,seen:[0,0]};
+// speed is measured in shoulder-widths per second so it works near or far from the camera
+function camSwingDetect(side,pose,t){
+ const ls=pose[11],rs=pose[12];if(!ls||!rs)return null;
+ const sw=Math.hypot((ls.x-rs.x)*4/3,ls.y-rs.y)||.1,shY=(ls.y+rs.y)/2;let best=null;
+ for(const wi of [15,16]){const w=pose[wi];if(!w||(w.visibility!=null&&w.visibility<.4))continue;const key='w'+wi,pr=CAM.prev[side][key];CAM.prev[side][key]={x:w.x,y:w.y,t};
+  if(!pr||t-pr.t>200||t-pr.t<=0)continue;const v=Math.hypot((w.x-pr.x)*4/3,w.y-pr.y)/sw/((t-pr.t)/1000);
+  const sm=CAM.prev[side]['s'+wi]=(CAM.prev[side]['s'+wi]||0)*.4+v*.6;
+  if(!best||sm>best.v)best={v:sm,under:w.y>shY+sw*.15&&w.y<pr.y}}
+ return best}
+function camProcess(res,t){
+ const poses=(res&&res.landmarks)||[];const cv2=CAM.ctx,W=cv2.canvas.width,H=cv2.canvas.height;
+ // pick one body per side (left half of the mirrored picture = Harimau)
+ const per=[null,null];
+ for(const p of poses){const cx=1-(p[11].x+p[12].x)/2,size=Math.abs(p[11].x-p[12].x);const side=G.mode==='cpu'?0:(cx<.5?0:1);if(!per[side]||size>per[side].size)per[side]={p,size}}
+ for(const side of [0,1]){const it=per[side];if(!it){continue}CAM.seen[side]=t;
+  const d=camSwingDetect(side,it.p,t);
+  if(d&&d.v>5.5&&t-CAM.lastSwing[side]>450&&!(G.mode==='cpu'&&side===1)){CAM.lastSwing[side]=t;swing(side,d.under,clamp((d.v-5.5)/6+.45,0,1))}
+  // draw the tracked arm points
+  cv2.fillStyle=TEAM[side].css;for(const i of [11,12,13,14,15,16]){const q=it.p[i];if(!q)continue;cv2.beginPath();cv2.arc((1-q.x)*W,q.y*H,i>14?7:4,0,7);cv2.fill()}
+  cv2.strokeStyle=TEAM[side].css;cv2.lineWidth=3;for(const [a,b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]){const A1=it.p[a],B1=it.p[b];if(!A1||!B1)continue;cv2.beginPath();cv2.moveTo((1-A1.x)*W,A1.y*H);cv2.lineTo((1-B1.x)*W,B1.y*H);cv2.stroke()}}
+ const st=$('camStat');const ready=[0,1].map(s=>performance.now()-CAM.seen[s]<600);
+ st.textContent=G.mode==='cpu'?(ready[0]?'🐅 Nampak! Hayun tangan':'Berdiri depan kamera'):(ready[0]?'🐅 ✓':'🐅 …')+'  '+(ready[1]?'🐘 ✓':'🐘 …')}
+function camLoop(){if(!CAM.on)return;requestAnimationFrame(camLoop);const v=CAM.video;if(v.readyState<2||v.currentTime===CAM.last)return;CAM.last=v.currentTime;
+ const c=CAM.ctx,W=c.canvas.width,H=c.canvas.height;c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(v,0,0,W,H);c.restore();
+ if(G.mode!=='cpu'){c.strokeStyle='#fff';c.setLineDash([6,6]);c.beginPath();c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke();c.setLineDash([])}
+ let res=null;try{res=CAM.lm.detectForVideo(v,performance.now())}catch(e){}camProcess(res,performance.now())}
+async function camStart(){const b=$('camB');b.textContent='📷 Memuatkan…';
+ try{const v=document.createElement('video');v.playsInline=true;v.muted=true;
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});await v.play();
+  const {FilesetResolver,PoseLandmarker}=await import(MP+'/vision_bundle.mjs');const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2});
+  try{CAM.lm=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){CAM.lm=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
+  CAM.video=v;CAM.ctx=$('camCv').getContext('2d');CAM.on=true;$('camBox').hidden=false;b.setAttribute('aria-pressed','true');b.textContent='📷 Kamera: Hidup';camLoop();
+  pop('📷 Hayun tangan macam raket!','#fff')}
+ catch(e){b.textContent='📷 Kamera';b.setAttribute('aria-pressed','false');pop('Kamera tidak dapat dibuka','#fff');console.warn(e)}}
+function camStop(){CAM.on=false;try{CAM.video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}$('camBox').hidden=true;$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Kamera'}
+$('camB').onclick=()=>{initAudio();CAM.on?camStop():camStart()};
+window.__CAM={detect:camSwingDetect,CAM};
 /* ================= phone rackets ================= */
 // against the computer every phone plays for Harimau (side 0); the computer is Gajah
 const sideOf=p=>G.mode==='cpu'?0:p.team;
