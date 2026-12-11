@@ -207,10 +207,10 @@ for(const sx of [-1,1]){
 for(let i=-3;i<=3;i++){const bm=new THREE.Mesh(new THREE.BoxGeometry(28,.35,.3),new THREE.MeshStandardMaterial({color:0x9b6b3f,roughness:.7}));bm.position.set(0,11.9,i*5);scene.add(bm)}
 // ---- little seated people (instanced, smooth) ----
 const NC=crowd.length,ci=NC,smooth=c=>new THREE.MeshStandardMaterial({roughness:.75});
-const IM=(geo)=>{const m=new THREE.InstancedMesh(geo,smooth(),NC);m.castShadow=true;scene.add(m);return m};
+const IM=(geo,sh)=>{const m=new THREE.InstancedMesh(geo,smooth(),NC);m.castShadow=!!sh;scene.add(m);return m};
 const gTorso=new THREE.CapsuleGeometry(.17,.2,4,12),gHead=new THREE.SphereGeometry(.16,18,12),gHair=new THREE.SphereGeometry(.168,18,10,0,Math.PI*2,0,Math.PI*.55),gThigh=new RoundedBoxGeometry(.34,.13,.36,2,.05),gShin=new RoundedBoxGeometry(.3,.34,.13,2,.05),gArm=new THREE.CapsuleGeometry(.05,.24,4,8);
 gArm.translate(0,-.17,0);
-const iTorso=IM(gTorso),iHead=IM(gHead),iHair=IM(gHair),iThigh=IM(gThigh),iShin=IM(gShin),iArmL=IM(gArm),iArmR=IM(gArm);
+const iTorso=IM(gTorso,1),iHead=IM(gHead),iHair=IM(gHair),iThigh=IM(gThigh),iShin=IM(gShin),iArmL=IM(gArm),iArmR=IM(gArm);
 const shirtCols=[0xff5a5f,0x3d7be0,0xffd23f,0x2fb35b,0x9b59d0,0xff8ac2,0xffffff,0xff8a1f,0x26c6da],skinCols=[0xf6cfa5,0xe0ab7f,0xb77b52,0x8d5a3b,0xffdcbc],hairCols=[0x2b1d14,0x4a2f1d,0x111111,0x6b4226,0x2b1d14],pantCols=[0x1f2a4d,0x37474f,0x5d4037,0x283593,0x455a64];
 {const col=new THREE.Color();for(let i=0;i<NC;i++){const sh=shirtCols[(i*5)%shirtCols.length];
  col.setHex(sh);iTorso.setColorAt(i,col);iArmL.setColorAt(i,col);iArmR.setColorAt(i,col);
@@ -398,7 +398,8 @@ function launch(from,kind,speed,aim){
  G.shot=s;G.state='flight';P[to].hop=1;
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
- if(G.mode==='cpu'&&to===1)setTimeout(()=>{if(G.shot===s&&G.state==='flight')cpuReact(s)},dur*rnd(.84,.96));drawBoard();
+ if(G.mode==='cpu'&&to===1)s.cpuAt=rnd(.86,.97);   // checked every frame (timers can lag on slow PCs)
+ drawBoard();
  setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready',type:shotType(s)})},Math.max(0,dur*.62-120))}
 const DRAG={serve:2.6,clear:2.8,drop:2.2,smash:1.4},RISE={serve:.72,clear:.68,drop:.8,smash:1};
 const uOf=(k,p)=>(1-Math.exp(-k*p))/(1-Math.exp(-k)),duEnd=k=>k*Math.exp(-k)/(1-Math.exp(-k));
@@ -412,7 +413,8 @@ function swing(side,drop,power){
  const now=performance.now();if(now-G.lastSwing[side]<320)return;G.lastSwing[side]=now;P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
  if(G.state==='serve'){if(side!==G.server)return;P[side].swKind='serve';P[side].swDur=480;sfx.hit();burst(hp,0xffd23f,7,3);word(side,'SERVIS!','#ffd23f');G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),60);return}
  const s=G.shot;if(!s||G.state!=='flight'||s.to!==side)return;
- const p=(now-s.t0)/s.dur;if(p<.66){sfx.whiff();word(side,'TERLALU AWAL','#d6dee8');return}if(p>1.14)return;
+ const p=(now-s.t0)/s.dur;{const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
+  if(p<.78||far>1.6){sfx.whiff();word(side,'TERLALU AWAL','#d6dee8');return}}if(p>1.14)return;
  G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve';
  const kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
  const speed=Math.max(.55,1-G.rally*.025)*(perfect?.92:1)*(G.rally>=8?.9:1);   // long rallies heat up and get faster
@@ -521,6 +523,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
 }
  else if(G.shot&&(G.state==='flight'||G.state==='point'||G.state==='over')){
   const s=G.shot,p=(t-s.t0)/s.dur;shotPos(s,p,tmp);shotPos(s,p+.01,tmp2);
+  if(s.cpuAt&&!s.cpuDone&&G.state==='flight'&&performance.now()>=s.t0+s.dur*s.cpuAt){s.cpuDone=true;cpuReact(s)}
   if(tmp.y<=.08){tmp.y=.08;if(G.state==='flight'){G.fallen=tmp.clone();point(s.from);dust(tmp.x,tmp.z,10,.45);shock(new THREE.Vector3(tmp.x,.15,tmp.z),0xffffff)}}
   if(G.fallen&&G.state!=='flight')tmp.copy(G.fallen);
   shuttle.position.copy(tmp);if(!G.fallen){shuttle.lookAt(tmp2);if(p<.1)shuttle.rotateX(Math.PI*(1-p/.1)*(1-p/.1))}else shuttle.rotation.set(-Math.PI/2.5,0,0);
@@ -549,6 +552,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
 function resize(){const r=$('stage').getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe($('stage'));resize();
 for(const s of [0,1]){P[s].x=P[s].tx=HOME[s].x;P[s].z=P[s].tz=HOME[s].z}
+try{renderer.compile(scene,camera)}catch(e){}   // build all shaders up front so the first rally doesn't stutter
 requestAnimationFrame(loop);
 /* ================= input ================= */
 document.querySelectorAll('.hit').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const s=+b.dataset.s;if(G.mode==='cpu'&&s===1)return;swing(s,b.dataset.d==='1',null)}));
