@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampung River Rescue</title>
+<meta name="claude:search" content="A listening game for Year 1 pupils. Children row a sampan along a kampung river, listen to a spoken instruction or question, and tap the right picture raft to bring stranded animal friends aboard. Covers classroom objects, body parts, numbers, feelings and family words, with a two-team boat race for the class smartboard and a collection of rescued friends. Also known as a listen-and-point vocabulary game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sunny, adventurous, kind — a river trip in the kampung for 6–7 year olds
+   IDEA: a sampan journey; every listening task rescues an animal friend
+   PICTURE: the river scene with the sampan, kampung houses on stilts and a stranded friend is the game
+   COLOUR and TYPE: river teal, padi green, sunny sky, sampan red-brown; Baloo 2 for titles, Andika for words
+   LAYOUT: top bar, unit tabs, river scene, floating rafts to tap; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e9f7ef,#0d2a22);--ink:light-dark(#123b2e,#eaf6ef);--panel:light-dark(#fff,#16382d);--soft:light-dark(#4f7a68,#a8cdbd);--water:#1aa3b8;--deep:#0d7b8f;--wood:#9a5b2c;--sun:#ffcf3f;--red:#e5483a;--green:#2fb35b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Andika,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px}
+button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+.t{font-family:"Baloo 2",Andika,sans-serif;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1080px;margin:0 auto;padding:12px max(3vw,12px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font-size:clamp(26px,4.2vw,40px);line-height:1;color:var(--deep)}
+.pill{background:var(--panel);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 light-dark(#bfe0cf,#0a1f19)}
+#mus[aria-pressed=false],#voi[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+#race[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c2a20}
+.tabs{max-width:1080px;margin:10px auto 0;padding:0 max(3vw,12px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border-radius:14px;padding:4px 14px;background:var(--panel);font-weight:700;font-size:16px;line-height:1.2;text-align:left}
+.tabs button small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.tabs button[aria-pressed=true]{background:var(--deep);color:#fff}.tabs button[aria-pressed=true] small{color:#d6f3f7}
+</style>
+<header class="top">
+  <h1 class="t">Kampung River Rescue</h1>
+  <button class="pill" id="kamp">My kampung <span id="cnt">0</span></button>
+  <button class="pill" id="race" aria-pressed="false">⚔ Boat race</button>
+  <button class="pill" id="mus" aria-pressed="true">♪ Music</button>
+  <button class="pill" id="voi" aria-pressed="true">Voice</button>
+</header>
+<nav class="tabs" id="tabs" aria-label="Units"></nav>
+
+<style>
+.track{max-width:1080px;margin:10px auto 0;padding:0 max(3vw,12px)}
+.track[hidden]{display:none}
+.lane{position:relative;height:54px;background:linear-gradient(var(--water),var(--deep));border-radius:14px;margin-bottom:6px;overflow:hidden;opacity:.6;transition:.2s}
+.lane.on{opacity:1;outline:4px solid var(--sun)}
+.lane b{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#fff;font-size:15px;z-index:2;text-shadow:0 1px 2px #0006}
+.lane .bt{position:absolute;top:4px;left:0;font-size:36px;line-height:1;transition:left .6s;z-index:1}
+.lane .fin{position:absolute;right:8px;top:8px;font-size:30px}
+.lane .pts{position:absolute;right:52px;top:50%;transform:translateY(-50%);color:#fff;font:800 24px "Baloo 2"}
+.trow{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
+.trow button{min-height:40px;border-radius:12px;padding:0 12px;background:var(--panel);font-size:14px}
+</style>
+<section class="track" id="track" hidden aria-live="polite">
+  <div class="lane" id="L0"><b>🐅 Team Harimau</b><span class="bt" id="B0">🛶</span><span class="pts" id="P0">0</span><span class="fin">🏁</span></div>
+  <div class="lane" id="L1"><b>🐘 Team Gajah</b><span class="bt" id="B1">🛶</span><span class="pts" id="P1">0</span><span class="fin">🏁</span></div>
+  <div class="trow"><span>First boat to 8 rescues wins!</span><button id="rst">Restart race</button></div>
+</section>
+
+<style>
+.wrap{max-width:1080px;margin:12px auto 0;padding:0 max(3vw,12px)}
+.scene{position:relative;height:clamp(300px,40vw,420px);border-radius:26px 26px 0 0;overflow:hidden;background:linear-gradient(#8fd8f5,#d6f3ff 55%,#c9eed8 56%)}
+.sun{position:absolute;top:22px;right:9%;width:70px;height:70px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 14px #ffcf3f44,0 0 0 30px #ffcf3f22}
+.cloud{position:absolute;top:40px;width:120px;height:34px;background:#fff;border-radius:30px;opacity:.9;animation:drift 40s linear infinite}
+.cloud::before{content:"";position:absolute;left:24px;top:-18px;width:56px;height:44px;border-radius:50%;background:#fff}
+@keyframes drift{from{left:-140px}to{left:110%}}
+.strip{position:absolute;left:0;bottom:38%;width:200%;height:46%;display:flex;transition:transform 1.4s ease-in-out}
+.strip svg{width:50%;height:100%;flex:none}
+.water{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(var(--water),var(--deep));overflow:hidden}
+.water::before{content:"";position:absolute;inset:0 -60px;background:radial-gradient(ellipse 30px 4px at 50% 50%,#ffffff66 60%,transparent 62%) 0 0/120px 34px;animation:waves 3s linear infinite}
+@keyframes waves{to{transform:translateX(-120px)}}
+.boat{position:absolute;left:10%;bottom:10%;width:clamp(230px,32vw,330px);z-index:4;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-1deg)}}
+.boat svg{display:block;width:100%}
+.seats{position:absolute;left:30%;right:8%;bottom:44%;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:0 2px;font-size:clamp(24px,3.4vw,34px);line-height:1}
+.seats span{animation:hop .5s}
+@keyframes hop{0%{transform:translateY(-60px) scale(.6)}70%{transform:translateY(4px)}}
+.rower{position:absolute;left:6%;bottom:40%;font-size:clamp(44px,6vw,62px);line-height:1}
+.rock{position:absolute;right:8%;bottom:16%;z-index:3;text-align:center;transition:opacity .4s}
+.rock .stone{width:clamp(110px,15vw,150px);height:44px;border-radius:50% 50% 40% 40%;background:linear-gradient(#9aa5ab,#6b777d);margin:0 auto}
+.rock .who{font-size:clamp(50px,7vw,72px);line-height:1;display:block;margin-bottom:-10px;animation:wave 1.2s ease-in-out infinite}
+@keyframes wave{50%{transform:rotate(-8deg)}}
+.rock .help{position:absolute;top:-34px;left:50%;transform:translateX(-50%);background:#fff;color:#123b2e;border-radius:12px;padding:0 10px;font-weight:700;font-size:15px;white-space:nowrap}
+.rock.gone{opacity:0}
+.bubble{position:absolute;left:4%;top:16px;max-width:52%;background:var(--panel);color:var(--ink);border-radius:18px;padding:8px 14px;font-weight:700;font-size:clamp(15px,1.9vw,19px);line-height:1.3;z-index:5;box-shadow:0 4px 0 #0002}
+.dots{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;z-index:5;align-items:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff55;border:2px solid #fff}
+.dots i.d{background:var(--sun)}.dots b{font-size:22px;line-height:1}
+.splash{position:absolute;inset:0;pointer-events:none;z-index:6}
+.splash i{position:absolute;width:12px;height:12px;border-radius:50%;background:#bff3ff;animation:sp .8s ease-out forwards}
+@keyframes sp{to{transform:translate(var(--x),var(--y));opacity:0}}
+.home{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:#0d7b8fcc;color:#fff;text-align:center;padding:16px}
+.home.show{display:grid}
+.home h2{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05}
+.home .gang{font-size:clamp(34px,6vw,56px);margin:10px 0}
+.home button{background:var(--sun);color:#123b2e;border-radius:16px;padding:0 26px;font:800 20px "Baloo 2"}
+</style>
+<section class="wrap">
+  <div class="scene" id="scene">
+    <div class="sun"></div><div class="cloud"></div><div class="cloud" style="top:80px;animation-delay:-18s;transform:scale(.7)"></div>
+    <div class="strip" id="strip"></div>
+    <div class="water"></div>
+    <div class="bubble" id="say" aria-live="polite">Tap here to start the trip!</div>
+    <div class="rock" id="rock"><span class="help">Help!</span><span class="who" id="who"></span><div class="stone"></div></div>
+    <div class="boat" id="boat">
+      <span class="rower">🦧</span>
+      <div class="seats" id="seats"></div>
+      <svg viewBox="0 0 330 90" aria-hidden="true"><path d="M6 22 Q165 40 324 14 L296 70 Q165 92 40 72 Z" fill="#9a5b2c"/><path d="M14 26 Q165 44 316 20" stroke="#6b3a17" stroke-width="6" fill="none"/><path d="M40 52 Q165 66 290 48" stroke="#c98a4b" stroke-width="4" fill="none" opacity=".7"/><path d="M60 10 L110 86" stroke="#6b3a17" stroke-width="6" stroke-linecap="round"/><ellipse cx="114" cy="86" rx="14" ry="5" fill="#6b3a17"/></svg>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="splash" id="splash"></div>
+    <div class="home" id="home"><div><h2 class="t">We made it home!</h2><div class="gang" id="gang"></div><button id="again">New trip ➜</button></div></div>
+  </div>
+</section>
+
+<style>
+.dock{max-width:1080px;margin:0 auto;padding:0 max(3vw,12px) 20px}
+.pond{background:linear-gradient(var(--deep),#0a5e6e);border-radius:0 0 26px 26px;padding:16px clamp(10px,3vw,26px) 20px;box-shadow:0 10px 0 #074552}
+.ask{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.listen{background:var(--sun);color:#123b2e;border-radius:999px;padding:0 24px;font:800 20px "Baloo 2";box-shadow:0 5px 0 #c99a14}
+.said{color:#e3fbff;font-weight:700;font-size:19px;min-height:28px;text-align:center}
+.rafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,3vw,26px)}
+.raft{position:relative;border-radius:18px;padding:12px 8px 20px;background:repeating-linear-gradient(90deg,#c08850 0 22px,#a8733f 22px 26px);box-shadow:0 8px 0 #6b4320,0 14px 18px #0004;animation:float 3s ease-in-out infinite;color:#123b2e}
+.raft:nth-child(2){animation-delay:-1s}.raft:nth-child(3){animation-delay:-2s}
+@keyframes float{50%{transform:translateY(-6px)}}
+.raft .card{display:grid;place-items:center;background:#fffdf5;border-radius:14px;aspect-ratio:1.25;font-size:clamp(52px,9vw,86px);line-height:1}
+.raft .card.num{font:800 clamp(56px,10vw,92px)/1 "Baloo 2";color:var(--deep)}
+.raft.right{outline:6px solid var(--sun);animation:none;transform:scale(1.05)}
+.raft.wrong{animation:sink .8s forwards}
+@keyframes sink{40%{transform:rotate(-6deg) translateY(10px)}100%{transform:rotate(4deg) translateY(16px);opacity:.35}}
+.acts{display:flex;justify-content:center;margin-top:16px}
+.acts button{background:#ffffff22;color:#fff;border-radius:16px;padding:0 22px;font-weight:700}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:20;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(max-width:600px){.scene{height:340px}.boat{left:2%;width:220px}.rock{right:3%}.bubble{max-width:62%}.raft{padding:8px 6px 14px}}
+</style>
+<section class="dock"><div class="pond">
+  <div class="ask"><button class="listen" id="listen">🔊 Listen again</button></div>
+  <p class="said" id="said"></p>
+  <div class="rafts" id="rafts"></div>
+  <div class="acts"><button id="skip">Skip ➜</button></div>
+</div></section>
+
+<style>
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:30;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);color:var(--ink);border-radius:26px;padding:22px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.sheet h2{margin:0;font-size:30px;line-height:1.1}.sheet p{margin:4px 0 14px;color:var(--soft)}
+.zoo{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+.pal{border-radius:16px;background:var(--bg);padding:10px 6px;text-align:center;font-weight:700;font-size:15px}
+.pal span{display:block;font-size:48px;line-height:1.1}.pal.lock span{filter:grayscale(1);opacity:.3}.pal.lock{color:var(--soft)}
+.sheet .close{background:var(--deep);color:#fff;border-radius:16px;padding:0 26px;font-weight:800}
+.foot{max-width:1080px;margin:0 auto 30px;padding:0 max(3vw,12px);font-size:14px;color:var(--soft)}
+</style>
+<div class="modal" id="zooM" hidden><div class="sheet" role="dialog" aria-label="My kampung"><h2 class="t">My kampung</h2><p>Every friend you rescue comes to live in your kampung. Saved on this tablet.</p><div class="zoo" id="zoo"></div><button class="close" id="closeZ">Back to the river</button></div></div>
+<p class="foot">Follows the KP2027 Year 1 RPT, World of Self, Family and Friends: Classroom Routines (M1, LS 1.2.2 instructions), All About Me (M5–M8, LS 1.2.1 words and numbers, 1.2.3 simple questions and statements) and My Family &amp; Friends (M9–M12, LS 1.2.3, he/she and Who questions). Voice: natural AI voice (Kokoro). The words are hidden until the answer, so pupils listen first.</p>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// [id, picture, label shown after answer, text spoken]
+const UNITS=[
+ {name:'In my classroom',sub:'M1 · LS 1.2.2',items:[['book','📕','Find the book.'],['pencil','✏️','Point to the pencil.'],['bag','🎒','Touch the bag.'],['ruler','📏','Show me the ruler.'],['chair','🪑','Find the chair.'],['crayon','🖍️','Point to the crayon.'],['clock','🕒','Show me the clock.'],['door','🚪','Touch the door.'],['scissors','✂️','Find the scissors.']]},
+ {name:'My body & numbers',sub:'M5 · LS 1.2.1',items:[['eye','👁️','Point to your eye.'],['ear','👂','Touch your ear.'],['nose','👃','Point to your nose.'],['mouth','👄','Touch your mouth.'],['hand','✋','Show me your hand.'],['foot','🦶','Point to your foot.'],['n2','2','Find number two.'],['n3','3','Find number three.'],['n5','5','Find number five.'],['n7','7','Find number seven.'],['n8','8','Find number eight.'],['n10','10','Find number ten.']]},
+ {name:'How do I feel?',sub:'M5–M8 · LS 1.2.3',items:[['happy','😀','I am happy. Who is happy?'],['sad','😢','I am sad. Who is sad?'],['angry','😠','I am angry. Who is angry?'],['sleepy','😴','I am sleepy. Who is sleepy?'],['scared','😨','I am scared. Who is scared?'],['hungry','🤤','I am hungry. Who is hungry?']]},
+ {name:'My family',sub:'M9 · LS 1.2.3',items:[['father','👨','Who is the father?'],['mother','👩','Who is the mother?'],['brother','👦','He is my brother. Find my brother.'],['sister','👧','She is my sister. Find my sister.'],['grandfather','👴','He is my grandfather. Find him.'],['grandmother','👵','She is my grandmother. Find her.'],['baby','👶','Who is the baby?']]}
+];
+const FRIENDS=[['🐔','Ayam'],['🦆','Itik'],['🐐','Kambing'],['🐈','Kucing'],['🐃','Kerbau'],['🐒','Monyet'],['🐢','Penyu'],['🐸','Katak'],['🐇','Arnab'],['🦉','Burung hantu'],['🐄','Lembu'],['🐓','Ayam jantan']];
+const TEAMS=[['Harimau','b_h','win_h'],['Gajah','b_g','win_g']];
+const CHEERS=[['c1','Woohoo!'],['c2','Brilliant!'],['c3','You did it!'],['c4','Super star!'],['c5','Amazing!'],['c6','Yes! Well done!']];
+const TRIP=8;
+let un=0,queue=[],cur=null,friend=null,aboard=[],done=0,locked=false,started=false,musicOn=true,voiceOn=true,round=0;
+let save={total:0,got:{}};
+try{const s=JSON.parse(localStorage.getItem('kampung-rescue')||'null');if(s&&typeof s.total==='number')save={total:s.total|0,got:s.got&&typeof s.got==='object'?s.got:{}}}catch(e){}
+const persist=()=>{try{localStorage.setItem('kampung-rescue',JSON.stringify(save))}catch(e){}};
+const bt={on:false,s:[0,0],t:0,over:false};
+// ---------- audio ----------
+let ac=null,master=null,musGain=null,voGain=null,musT=null;
+function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);musGain=ac.createGain();musGain.gain.value=.1;musGain.connect(master);voGain=ac.createGain();voGain.gain.value=1.6;voGain.connect(master);music();preload()}catch(e){ac=null}}
+function note(f,t,d,type='triangle',v=.3,dest){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,type,freq,v){if(!ac)return;const n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+const SFX={
+ tap(){if(ac)note(660,ac.currentTime,.12,'sine',.25)},
+ win(){if(!ac)return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>note(f,t+i*.09,.28,'triangle',.3))},
+ splash(){if(!ac)return;const t=ac.currentTime;noise(t,.6,'lowpass',1200,.7);note(180,t,.25,'sine',.3)},
+ row(){if(!ac)return;const t=ac.currentTime;for(let i=0;i<3;i++)noise(t+i*.42,.3,'bandpass',600,.35)},
+ hop(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(900,t+.18);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)},
+ fanfare(){if(!ac)return;const t=ac.currentTime;[523,659,784,659,784,1047,1047].forEach((f,i)=>note(f,t+i*.13,.25,'square',.1))}
+};
+function music(){if(!ac||musT)return;const mel=[392,440,523,0,523,587,523,440,392,0,330,392,440,0,0,0,392,440,523,0,587,659,587,523,440,0,392,330,392,0,0,0],bs=[131,131,175,196];let s=0;
+ musT=setInterval(()=>{if(!musicOn||!ac)return;const t=ac.currentTime+.02,f=mel[s%32];if(f)note(f,t,.26,'sine',.6,musGain);if(s%4===0)note(bs[(s/4)%4],t,.5,'triangle',.7,musGain);s++},210)}
+const buf={};let seq=0,src=null,voice=null;
+function load(k){if(!buf[k])buf[k]=fetch('audio/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a));return buf[k]}
+function preload(){UNITS.forEach(u=>u.items.forEach(it=>{load('p_'+it[0]).catch(()=>{});load('l_'+it[0]).catch(()=>{})}));['c1','c2','c3','c4','c5','c6','b_h','b_g','win_h','win_g','r_hi','r_aboard','r_again','r_home','r_race','r_listen'].forEach(k=>load(k).catch(()=>{}))}
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voice=['Google UK English Female','Libby','Sonia','Jenny','Aria','Samantha','Natural'].map(p=>vs.find(v=>v.name.includes(p))).find(Boolean)||vs[0]||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function tts(t){if(!voiceOn||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=.85;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}}
+async function say(keys,fb){if(!voiceOn)return;const id=++seq;try{src&&src.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}
+ if(!ac){tts(fb);return}musGain.gain.setTargetAtTime(.025,ac.currentTime,.05);
+ for(const k of keys){if(id!==seq)return;let b;try{b=await load(k)}catch(e){tts(fb);break}if(id!==seq)return;
+  await new Promise(r=>{const s=ac.createBufferSource();s.buffer=b;s.connect(voGain);s.onended=r;src=s;s.start()});await new Promise(r=>setTimeout(r,120))}
+ if(id===seq)musGain.gain.setTargetAtTime(.1,ac.currentTime,.3)}
+// ---------- scenery ----------
+const bank=`<svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 120 Q120 60 240 110 T480 100 T800 110 V200 H0Z" fill="#7fcf8f"/><path d="M0 150 Q200 120 400 150 T800 145 V200 H0Z" fill="#4fae64"/>
+<g><rect x="90" y="96" width="6" height="70" fill="#6b3a17"/><rect x="150" y="96" width="6" height="70" fill="#6b3a17"/><rect x="80" y="70" width="86" height="40" fill="#c98a4b"/><path d="M70 72 L123 36 L176 72Z" fill="#8a3b12"/><rect x="112" y="80" width="18" height="30" fill="#6b3a17"/><rect x="88" y="80" width="14" height="12" fill="#ffe8a8"/></g>
+<g><rect x="470" y="100" width="6" height="64" fill="#6b3a17"/><rect x="532" y="100" width="6" height="64" fill="#6b3a17"/><rect x="460" y="76" width="88" height="38" fill="#e7b46c"/><path d="M450 78 L504 44 L558 78Z" fill="#b5462a"/><rect x="520" y="86" width="14" height="12" fill="#ffe8a8"/></g>
+<g stroke="#7a4a20" stroke-width="7" fill="none"><path d="M330 170 Q336 110 326 64"/><path d="M690 170 Q680 100 694 54"/></g>
+<g fill="#2f8f46"><path d="M326 64 q-40 -6 -58 18 q34 -10 58 -18z M326 64 q40 -6 58 18 q-34 -10 -58 -18z M326 64 q-20 -30 -48 -32 q22 14 48 32z M326 64 q20 -30 48 -32 q-22 14 -48 32z"/><path d="M694 54 q-40 -6 -58 18 q34 -10 58 -18z M694 54 q40 -6 58 18 q-34 -10 -58 -18z M694 54 q-20 -30 -48 -32 q22 14 48 32z M694 54 q20 -30 48 -32 q-22 14 -48 32z"/></g>
+<g fill="#ffcf3f"><circle cx="210" cy="150" r="6"/><circle cx="620" cy="156" r="6"/></g></svg>`;
+$('strip').innerHTML=bank+bank;
+let stripX=0;
+function rowOn(){stripX=(stripX+25)%50;const s=$('strip');if(stripX===0){s.style.transition='none';s.style.transform='translateX(0)';void s.offsetWidth;s.style.transition=''}s.style.transform=`translateX(-${stripX}%)`;SFX.row()}
+function bubble(t){$('say').textContent=t}
+function splash(){const s=$('splash'),r=$('rock').getBoundingClientRect(),c=$('scene').getBoundingClientRect();const x=r.left-c.left+r.width/2,y=r.top-c.top+r.height;s.innerHTML=[...Array(14)].map((_,i)=>`<i style="left:${x}px;top:${y}px;--x:${Math.cos(i/14*6.28)*70}px;--y:${-40-Math.random()*60}px"></i>`).join('');setTimeout(()=>s.innerHTML='',900)}
+function confetti(n=44){const cols=['#e5483a','#ffcf3f','#2fb35b','#1aa3b8','#fff'];for(let i=0;i<n;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%5];d.style.animationDuration=(1.3+Math.random()*1.4)+'s';d.style.animationDelay=Math.random()*.3+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}}
+function drawSeats(){$('seats').innerHTML=aboard.map(f=>`<span>${f[0]}</span>`).join('')}
+function drawDots(){const n=bt.on?0:TRIP;$('dots').innerHTML=bt.on?'':[...Array(TRIP)].map((_,i)=>`<i class="${i<done?'d':''}"></i>`).join('')+'<b>🏠</b>'}
+function drawRace(){for(const i of [0,1]){$('P'+i).textContent=bt.s[i];$('B'+i).style.left=`calc(175px + (100% - 275px) * ${Math.min(bt.s[i]/TRIP,1)})`;$('L'+i).classList.toggle('on',bt.on&&!bt.over&&bt.t===i)}}
+// ---------- game ----------
+function startUnit(n){un=n;queue=[];done=0;aboard=[];drawSeats();drawTabs();$('home').classList.remove('show');nextQ()}
+function nextQ(){
+ round++;locked=false;const U=UNITS[un];
+ if(!queue.length)queue=shuffle(U.items.slice());
+ cur=queue.pop();friend=pick(FRIENDS);
+ const rk=$('rock');rk.classList.remove('gone');$('who').textContent=friend[0];
+ const opts=shuffle([cur,...shuffle(U.items.filter(x=>x[0]!==cur[0])).slice(0,2)]);
+ $('rafts').innerHTML=opts.map(o=>`<button class="raft" data-id="${o[0]}" aria-label="Picture"><span class="card ${/^\d+$/.test(o[1])?'num':''}">${o[1]}</span></button>`).join('');
+ $('said').textContent='';drawDots();drawRace();
+ bubble(bt.on?'Team '+TEAMS[bt.t][0]+', listen and find!':friend[1]+' needs help! Listen and tap the right raft.');
+ if(started)setTimeout(()=>say([...(bt.on?[TEAMS[bt.t][1]]:[]),'p_'+cur[0]],cur[2]),350);
+}
+function right(btn){
+ locked=true;SFX.win();btn.classList.add('right');$('said').textContent='“'+cur[2]+'”';const c=pick(CHEERS);
+ const r=round;
+ if(bt.on){bt.s[bt.t]++;drawRace();bubble(c[1]+' Row, Team '+TEAMS[bt.t][0]+'!');say([c[0],'l_'+cur[0]],c[1]);
+  if(bt.s[bt.t]>=TRIP){bt.over=true;drawRace();setTimeout(()=>{if(r!==round)return;SFX.fanfare();confetti(90);bubble('Team '+TEAMS[bt.t][0]+' wins the boat race!');say([TEAMS[bt.t][2]],'Team wins')},1400)}
+  return}
+ setTimeout(()=>{if(r!==round)return;$('rock').classList.add('gone');SFX.hop();aboard.push(friend);drawSeats();save.total++;save.got[friend[1]]=(save.got[friend[1]]||0)+1;persist();$('cnt').textContent=save.total;done++;drawDots()},500);
+ say([c[0],'l_'+cur[0],'r_aboard'],c[1]);bubble(c[1]+' '+friend[1]+' is on board!');
+ setTimeout(()=>{if(r!==round)return;if(done>=TRIP){goHome()}else{rowOn();setTimeout(()=>{if(r===round)nextQ()},1400)}},2800);
+}
+function wrong(btn){
+ SFX.splash();splash();btn.classList.add('wrong');btn.disabled=true;bubble('Splash! Listen again…');
+ if(bt.on){locked=true;const ok=[...document.querySelectorAll('.raft')].find(b=>b.dataset.id===cur[0]);if(ok)ok.classList.add('right');$('said').textContent='“'+cur[2]+'”';say(['r_again','p_'+cur[0]],cur[2]);return}
+ setTimeout(()=>say(['r_again','p_'+cur[0]],cur[2]),300);
+}
+function goHome(){locked=true;rowOn();$('gang').textContent=aboard.map(f=>f[0]).join(' ');setTimeout(()=>{$('home').classList.add('show');SFX.fanfare();confetti(80);say(['r_home'],'We made it home')},1300)}
+$('rafts').addEventListener('click',e=>{initAudio();started=true;const b=e.target.closest('.raft');if(!b||locked)return;b.dataset.id===cur[0]?right(b):wrong(b)});
+$('listen').onclick=()=>{initAudio();if(!started){started=true}say(['p_'+cur[0]],cur[2]);bubble('Listen carefully…')};
+$('skip').onclick=()=>{initAudio();started=true;if(bt.on){if(bt.over){bt.s=[0,0];bt.over=false}bt.t^=1}rowOn();nextQ()};
+$('again').onclick=()=>{done=0;aboard=[];drawSeats();$('home').classList.remove('show');nextQ()};
+$('scene').addEventListener('click',e=>{if(started||e.target.closest('button'))return;initAudio();started=true;say(['r_hi'],'Lets row');bubble('Animal friends are stuck across the river. Let’s bring them home!');setTimeout(()=>{if(cur)say(['p_'+cur[0]],cur[2])},5200)});
+function drawTabs(){$('tabs').innerHTML=UNITS.map((u,i)=>`<button data-u="${i}" aria-pressed="${i===un}">${u.name}<small>${u.sub}</small></button>`).join('')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;initAudio();started=true;SFX.tap();startUnit(+b.dataset.u)});
+$('race').onclick=()=>{round++;initAudio();started=true;bt.on=!bt.on;bt.s=[0,0];bt.t=0;bt.over=false;$('race').setAttribute('aria-pressed',bt.on);$('track').hidden=!bt.on;$('home').classList.remove('show');if(bt.on){SFX.fanfare();say(['r_race'],'Boat race')}setTimeout(nextQ,bt.on?1800:0)};
+$('rst').onclick=()=>{bt.s=[0,0];bt.t=0;bt.over=false;nextQ()};
+// next turn in race after an answer: Skip button passes the turn; make it say Next in race mode
+const skipLabel=()=>{$('skip').textContent=bt.on?'Next team ➜':'Skip ➜'};
+new MutationObserver(skipLabel).observe($('race'),{attributes:true});
+function drawZoo(){$('zoo').innerHTML=FRIENDS.map(f=>{const n=save.got[f[1]]||0;return n?`<div class="pal"><span>${f[0]}</span>${f[1]} ×${n}</div>`:`<div class="pal lock"><span>${f[0]}</span>?</div>`}).join('')}
+$('kamp').onclick=()=>{drawZoo();$('zooM').hidden=false;$('closeZ').focus()};
+$('closeZ').onclick=()=>{$('zooM').hidden=true};
+$('zooM').addEventListener('click',e=>{if(e.target.id==='zooM')$('zooM').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('zooM').hidden=true});
+$('mus').onclick=()=>{initAudio();musicOn=!musicOn;$('mus').setAttribute('aria-pressed',musicOn)};
+$('voi').onclick=()=>{voiceOn=!voiceOn;$('voi').setAttribute('aria-pressed',voiceOn);if(!voiceOn){seq++;try{src&&src.stop();speechSynthesis.cancel()}catch(e){}}};
+$('cnt').textContent=save.total;drawTabs();startUnit(0);
+}
+</script>
+</body>
+</html>
