@@ -372,7 +372,7 @@ function comic(pos,side){const el=document.getElementById('comic');if(!el)return
 const confG=new THREE.PlaneGeometry(.12,.08),conf=[];
 function confetti(){const cols=[0xffd23f,0xff8a1f,0x3d7be0,0xffffff,0xff5a5f,0x2fb35b];for(let i=0;i<160;i++){const m=new THREE.Mesh(confG,new THREE.MeshBasicMaterial({color:cols[i%6],side:THREE.DoubleSide}));m.position.set(rnd(-6,6),rnd(7,11),rnd(-6,6));scene.add(m);conf.push({m,v:rnd(.02,.05),r:rnd(.05,.2)})}}
 /* ================= game ================= */
-const G={stat:{longest:0,smash:[0,0],hits:[0,0]},mode:null,state:'setup',score:[0,0],target:5,diff:1,server:0,rally:0,shot:null,lastSwing:[0,0],cpuAt:null,winner:null,fallen:null};
+const G={lock:[0,0],stat:{longest:0,smash:[0,0],hits:[0,0]},mode:null,state:'setup',score:[0,0],target:5,diff:1,server:0,rally:0,shot:null,lastSwing:[0,0],cpuAt:null,winner:null,fallen:null};
 // aim: -1 = the hitter's left, +1 = right (early swing goes left, late swing goes right)
 function hitSpot(side,kind,aim){const sgn=side?-1:1,z={drop:2.3,smash:3.9,clear:5.2,serve:4.9}[kind]*sgn;
  const x=aim==null?rnd(-1.9,1.9):(side===1?1:-1)*aim*2.1+rnd(-.35,.35);   // hitter 0 faces -z (its left is -x); hitter 1 faces +z (its left is +x)
@@ -387,15 +387,16 @@ const CONTACT={a:-2.2,e:-.4};
 function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rotation.x,R.el.rotation.x,k.torso.rotation.y,k.body.position.y,k.root.position.clone(),k.body.rotation.x,k.body.rotation.z,k.rk.rotation.x,k.rk.rotation.y];k.body.rotation.x=k.body.rotation.z=0;k.rk.rotation.set(0,0,0);
  R.sh.rotation.x=CONTACT.a;R.el.rotation.x=CONTACT.e;k.torso.rotation.y=0;k.body.position.y=0;k.root.position.set(0,0,0);k.root.updateMatrixWorld(true);
  k.off=handPos(k);R.sh.rotation.x=save[0];R.el.rotation.x=save[1];k.torso.rotation.y=save[2];k.body.position.y=save[3];k.root.position.copy(save[4]);k.body.rotation.x=save[5];k.body.rotation.z=save[6];k.rk.rotation.x=save[7];k.rk.rotation.y=save[8];k.root.updateMatrixWorld(true);return k.off}
-function serve(){G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
+function serve(){G.lock=[0,0];G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
  for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
  const sid=G.serveId=(G.serveId||0)+1;if(G.mode==='cpu'&&G.server===1)setTimeout(()=>{if(G.state==='serve'&&G.serveId===sid&&G.mode==='cpu')swing(1,Math.random()<.2,.5)},1300);rotateTurns();drawBoard();
  {const gm=gamePointMsg();pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
+const now0=()=>performance.now();
 function launch(from,kind,speed,aim){
  const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
  const h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),off=contactOffset(P[to]);
  const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0}[kind],t0:performance.now(),dur};
- G.shot=s;G.state='flight';P[to].hop=1;
+ G.shot=s;G.state='flight';P[to].hop=1;if(now0()>G.lock[to]-650)G.lock[to]=0;
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
  if(G.mode==='cpu'&&to===1)s.cpuAt=rnd(.86,.97);   // checked every frame (timers can lag on slow PCs)
@@ -410,11 +411,13 @@ function shotPos(s,p,out){const k=DRAG[s.kind]||2.4;
  return out.set(lerp(s.x0,s.x1,u),y,lerp(s.z0,s.z1,u))}
 function swing(side,drop,power){
  if(G.state==='setup'||G.state==='over')return;
- const now=performance.now();if(now-G.lastSwing[side]<320)return;G.lastSwing[side]=now;P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
+ const now=performance.now();if(now-G.lastSwing[side]<320||now<(G.lock[side]||0))return;G.lastSwing[side]=now;P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
  if(G.state==='serve'){if(side!==G.server)return;P[side].swKind='serve';P[side].swDur=480;sfx.hit();burst(hp,0xffd23f,7,3);word(side,'SERVIS!','#ffd23f');G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),60);return}
  const s=G.shot;if(!s||G.state!=='flight'||s.to!==side)return;
  const p=(now-s.t0)/s.dur;{const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
-  if(p<.78||far>1.6){sfx.whiff();word(side,'TERLALU AWAL','#d6dee8');return}}if(p>1.14)return;
+  if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
+   // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
+   if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+650;word(side,'TERLALU AWAL','#d6dee8')}return}}if(p>1.14)return;
  G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve';
  const kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
  const speed=Math.max(.55,1-G.rally*.025)*(perfect?.92:1)*(G.rally>=8?.9:1);   // long rallies heat up and get faster
