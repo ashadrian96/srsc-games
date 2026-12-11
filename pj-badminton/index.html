@@ -423,7 +423,7 @@ function setSplit(v){SPLIT.on=v;$('splitUI').hidden=!v;$('splitB').setAttribute(
 $('splitB').onclick=()=>setSplit(!SPLIT.on);
 function begin(mode){initAudio();G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;G.stat={longest:0,smash:[0,0],hits:[0,0]};$('setup').hidden=true;$('end').hidden=true;
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
-document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;G.mode=m;$('setup').hidden=true;pickThen(m,()=>{if(m==='phone'){if(PH)$('phone').click();else openSetup();return}begin(m)})});
+document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){G.mode='phone';if(PH)$('phone').click();return}begin(m)});   // no player select: Harimau boy vs Gajah girl
 $('setupB').onclick=()=>openSetup();
 
 /* ================= character select & end-of-match card ================= */
