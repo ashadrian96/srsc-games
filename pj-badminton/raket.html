@@ -11,8 +11,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--c);color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px;-webkit-user-select:none;user-select:none;overflow-x:hidden;transition:background .3s}
-body.t0{--c:#c75c00}body.t1{--c:#1f4f9e}body.go{animation:flash .5s infinite alternate}
-@keyframes flash{to{background:#ffd23f;color:var(--ink)}}
+body.t0{--c:#c75c00}body.t1{--c:#1f4f9e}
+.go-cue{position:fixed;inset:0;pointer-events:none;border:14px solid #ffd23f;border-radius:0;opacity:0;transition:opacity .25s}
+body.go .go-cue{opacity:1}
+body,button{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 h1{font:800 30px/1.05 "Baloo 2",sans-serif;margin:4px 0 12px;text-align:center}
 .card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:420px;box-shadow:0 8px 0 #0003}
 label{font-weight:700;display:block;margin-bottom:6px}
@@ -29,16 +31,20 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
 .rk{font-size:130px;line-height:1;transition:transform .15s}
 .rk.sw{animation:sw .35s}@keyframes sw{40%{transform:rotate(-50deg) scale(1.2)}}
 .meter{width:100%;height:20px;border-radius:10px;background:#ffffff33;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#ffd23f;transition:width .08s}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.btns{display:grid;grid-template-columns:1fr auto;gap:16px;width:100%;align-items:center}
 .b{min-height:96px;font:800 22px "Baloo 2";background:#fff;color:var(--ink);box-shadow:0 6px 0 #0004}
 .b small{display:block;font:700 13px Andika}
-.b.soft[aria-pressed=true]{background:#bff}
 .b:active{transform:translateY(4px)}
+.soft{width:min(46vw,190px);aspect-ratio:1;border-radius:50%!important;font:800 24px/1.1 "Baloo 2";background:#ffffff;color:var(--ink);box-shadow:0 7px 0 #0004;border:6px solid #ffffff55}
+.soft span{display:block;font-size:56px;line-height:1}
+.soft small{display:block;font:800 15px Andika;margin-top:2px}
+.soft[aria-pressed=true]{background:#7ee8fa;border-color:#fff;box-shadow:0 0 0 6px #7ee8fa66,0 7px 0 #0004}
 .me{position:fixed;bottom:8px;right:10px;font-size:14px;opacity:.9}
 .tip{font-size:15px;opacity:.9;text-align:center}
 </style>
 </head>
 <body>
+<div class="go-cue" aria-hidden="true"></div>
 <div class="me" id="me"></div>
 <h1>Raket Juara 🏸</h1>
 <div class="card" id="join">
@@ -55,10 +61,10 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
   <div class="rk" id="rk">🏸</div>
   <div class="meter" aria-hidden="true"><i id="meter"></i></div>
   <div class="btns">
-    <button class="b soft" id="soft" aria-pressed="false">🪶 Lembut<small>Tahan sambil hayun</small></button>
     <button class="b" id="tap">👆 Pukul<small>Kalau tak boleh hayun</small></button>
+    <button class="soft" id="soft" aria-pressed="false"><span>🪶</span>Lembut<small id="softS">TUTUP</small></button>
   </div>
-  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH!</p>
+  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH! Tekan butang bulat 🪶 untuk pukulan lembut (tekan sekali lagi untuk tutup).</p>
 </div>
 <script>
 {
@@ -81,9 +87,9 @@ function onMotion(e){let x,y,z;
  const mag=Math.sqrt(x*x+y*y+z*z);$('meter').style.width=Math.min(100,mag/36*100)+'%';
  if(mag>14&&Date.now()-lastSwing>450)send(Math.min(1,(mag-14)/22),false)}
 function send(power,tap){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;conn.send({t:'swing',power,drop:soft,tap});const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
-const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v)};
-$('soft').addEventListener('pointerdown',e=>{e.preventDefault();softOn(true)});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('soft').addEventListener(ev,()=>softOn(false)));
+const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v);$('softS').textContent=v?'HIDUP':'TUTUP';buzz(20)};
+$('soft').addEventListener('click',e=>{e.preventDefault();softOn(!soft)});
+document.addEventListener('contextmenu',e=>e.preventDefault());
 $('tap').addEventListener('pointerdown',e=>{e.preventDefault();if(Date.now()-lastSwing>300)send(.5,true)});
 $('go').onclick=async()=>{
  const name=$('name').value.trim()||'Pemain';if(!room)return;

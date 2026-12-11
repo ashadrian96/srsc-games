@@ -34,7 +34,7 @@ They share `shared/core.js` (game engine, class battle, phone mode) and `shared/
 
 ## Pendidikan Jasmani
 
-`pj-badminton/` is Raket Juara 3D, a badminton rally game built with Three.js (loaded from the jsDelivr CDN); `klasik.html` is the original 2D version for slow computers. The start screen art (`assets/start.jpg`) was designed with Gemini. You can play against the computer, two players can play on the smartboard or keyboard (A/S and L/K), or pupils can use their phones as rackets (`raket.html`, motion swing, with the same QR phone mode). Phone players on the same team take turns after every point.
+`pj-badminton/` is Raket Juara 3D, a badminton rally game built with Three.js (loaded from the jsDelivr CDN); `klasik.html` is the original 2D version for slow computers. The start screen art (`assets/start.jpg`) was designed with Gemini. 2 Pemain and phone mode use a split screen (one camera behind each player); the players are built from rounded shapes with elbows and knees, and the shuttle always flies into the racket head at the moment of contact. You can play against the computer, two players can play on the smartboard or keyboard (A/S and L/K), or pupils can use their phones as rackets (`raket.html`, motion swing, with the same QR phone mode). Phone players on the same team take turns after every point.
 
 ## Volume and menu music
 

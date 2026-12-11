@@ -27,7 +27,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .wrap{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 20px}
 .stage{position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0005;background:#cfe7ef}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
-.sb{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #0005;font-family:"Baloo 2",sans-serif;pointer-events:none;width:min(66%,720px)}
+.sb{z-index:3;position:absolute;top:2.2%;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #0005;font-family:"Baloo 2",sans-serif;pointer-events:none;width:min(66%,720px)}
 .sb>div{display:flex;align-items:center;gap:8px;padding:4px 14px}
 .sb .t{flex:1;font:800 clamp(14px,2.2vw,26px)/1 "Baloo 2";background:#1d4f63;border:3px solid transparent}
 .sb .t b{font-size:clamp(24px,4vw,46px);line-height:1}
@@ -35,7 +35,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .sb .t.on{border-color:#ffd23f}
 .sb .m{flex-direction:column;justify-content:center;gap:0;background:#13394a;text-align:center;font:700 clamp(10px,1.3vw,14px)/1.15 Andika;color:#cfe;padding:4px 10px}
 .sb .m b{font:800 clamp(14px,2vw,22px)/1 "Baloo 2";color:#fff}
-.pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.3) rotate(-6deg);opacity:0;font:800 clamp(36px,7vw,84px) "Baloo 2";color:#ffd23f;-webkit-text-stroke:3px #10243f;pointer-events:none;transition:.25s cubic-bezier(.3,1.7,.5,1);white-space:nowrap;text-shadow:0 6px 0 #10243f}
+.pop{z-index:4;position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.3) rotate(-6deg);opacity:0;font:800 clamp(36px,7vw,84px) "Baloo 2";color:#ffd23f;-webkit-text-stroke:3px #10243f;pointer-events:none;transition:.25s cubic-bezier(.3,1.7,.5,1);white-space:nowrap;text-shadow:0 6px 0 #10243f}
 .pop.on{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}
 .tag{position:absolute;padding:2px 12px;border-radius:999px;background:#000a;font:800 clamp(12px,1.6vw,18px) "Baloo 2";pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap}
 .setup{position:absolute;inset:0;background:#0f3d4c url(assets/start.jpg) center/cover no-repeat}
@@ -55,6 +55,8 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .who{grid-column:1/-1;font-weight:800;text-align:center;font-size:15px;color:#bfe6ee;min-height:20px}
 .how{margin:12px 0 0;font-size:14px;color:#bfe6ee}
 .how b{color:#fff}
+.split{position:absolute;inset:0;pointer-events:none}.split i{position:absolute;left:calc(50% - 3px);top:0;bottom:0;width:6px;background:#10243f}
+.hl{position:absolute;bottom:3%;padding:4px 16px;border-radius:999px;font:800 clamp(14px,2vw,22px) "Baloo 2";color:#fff;box-shadow:0 4px 0 #0004}.hl.h{left:2%;background:#ff8a1f}.hl.g{right:2%;background:#3d7be0}
 .err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#0f3d4c}
 @media(max-width:700px){.side{grid-template-columns:1fr}.hit{min-height:62px}.sb{width:92%}}
 </style>
@@ -64,6 +66,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
   <h1>Raket Juara 3D 🏸<small>Pendidikan Jasmani · Badminton</small></h1>
   <button class="pill" id="setupB">⚙ Mula semula</button>
   <button class="pill" id="phone" aria-pressed="false">📱 Mod Telefon</button>
+  <button class="pill" id="splitB" aria-pressed="false">🖥 2 Skrin</button>
   <a class="pill" href="klasik.html" title="Versi 2D untuk komputer yang perlahan">2D</a>
   <span id="srscVolSlot"></span>
 </header>
@@ -75,6 +78,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
       <div class="m"><b id="rally">Rali 0</b><span id="target">Mata menang: 5</span></div>
       <div class="t g" id="tG">🐘 <span id="nG">Gajah</span> <b id="sG">0</b></div>
     </div>
+    <div class="split" id="splitUI" hidden><i></i><span class="hl h" id="hl0">🐅 Harimau</span><span class="hl g" id="hl1">🐘 Gajah</span></div>
     <div class="tag" id="tag0" hidden></div><div class="tag" id="tag1" hidden></div>
     <div class="pop" id="pop"></div>
     <div class="setup" id="setup">
@@ -92,13 +96,14 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="side h"><button class="hit" data-s="0" data-d="0">🏸 Pukul<small>Harimau · A</small></button><button class="hit soft" data-s="0" data-d="1">🪶 Lembut<small>S</small></button><div class="who" id="wH"></div></div>
     <div class="side g"><button class="hit" data-s="1" data-d="0">🏸 Pukul<small>Gajah · L</small></button><button class="hit soft" data-s="1" data-d="1">🪶 Lembut<small>K</small></button><div class="who" id="wG"></div></div>
   </div>
-  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan kuning (hijau = tepat!). Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket, tahan 🪶 untuk lembut.</p>
+  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan kuning (hijau = tepat!). Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut.</p>
 </main>
 <p class="how" style="max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px">Pendidikan Jasmani: kemahiran manipulasi (memukul objek dengan alatan), masa tindak balas dan semangat kesukanan. Permainan asli SRSC; reka bentuk watak dibantu Gemini. Komputer perlahan? Cuba versi <a href="klasik.html" style="color:#ffd23f">2D</a>.</p>
 <script src="../phone-host.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TEAM=[{name:'Harimau',em:'🐅',c:0xff8a1f,css:'#ff8a1f'},{name:'Gajah',em:'🐘',c:0x3d7be0,css:'#3d7be0'}];
@@ -118,6 +123,8 @@ renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9dcc4);scene.fog=new THREE.Fog(0xe9dcc4,26,60);
 const camera=new THREE.PerspectiveCamera(46,16/9,.1,120);camera.position.set(0,3.4,11.6);
+const cam1=new THREE.PerspectiveCamera(56,8/9,.1,120);cam1.position.set(0,3.2,-11);
+const SPLIT={on:false},SZ=new THREE.Vector2();
 scene.add(new THREE.HemisphereLight(0xfff6e5,0x8a7a60,1.15));
 const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(4,14,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:40});scene.add(sun);
@@ -173,36 +180,64 @@ function racket(colorHex){const r=new THREE.Group();
  const str=new THREE.Mesh(new THREE.CircleGeometry(.13,16),new THREE.MeshBasicMaterial({map:strTex,transparent:true,side:THREE.DoubleSide}));str.scale.set(1,1.3,1);str.position.y=-.62;r.add(str);
  r.traverse(o=>{if(o.isMesh)o.castShadow=true});return r}
 function makeKid(team){
- const T=TEAM[team],shirtM=M(T.c),capM=M(team?0x3d7be0:0xff8a1f),root=new THREE.Group(),body=new THREE.Group();root.add(body);
- const add=(geo,mat,x,y,z,parent=body)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
- const legs=[];for(const s of [-1,1]){const leg=new THREE.Group();leg.position.set(s*.12,.62,0);body.add(leg);
-  add(new THREE.BoxGeometry(.15,.36,.16),skinM,0,-.2,0,leg);add(new THREE.BoxGeometry(.16,.1,.17),whiteM,0,-.42,0,leg);add(new THREE.BoxGeometry(.18,.1,.28),navyM,0,-.52,.04,leg);
-  add(new THREE.BoxGeometry(.19,.03,.29),whiteM,0,-.585,.04,leg);legs.push(leg)}
- add(new THREE.BoxGeometry(.5,.26,.32),navyM,0,.68,0);
- add(new THREE.BoxGeometry(.03,.2,.33),whiteM,.25,.68,0);add(new THREE.BoxGeometry(.03,.2,.33),whiteM,-.25,.68,0);
- add(new THREE.BoxGeometry(.54,.5,.34),shirtM,0,1.03,0);
+ // smooth, toy-like kid following the Gemini character sheet (rounded shapes, elbows and knees for animation)
+ const T=TEAM[team],S=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.62,...o});
+ const shirtM=S(T.c),capM=S(team?0x3d7be0:0xff8a1f),skin=S(0xf7d2ae),navy=S(0x1f2a4d),white=S(0xffffff),hair=S(0x5b3a22,{roughness:.8}),dark=S(0x14141a,{roughness:.3});
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+ const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
+ const RB=(w,h,d,r)=>new RoundedBoxGeometry(w,h,d,3,r),CAP=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),SPH=(r)=>new THREE.SphereGeometry(r,24,16);
+ // legs: hip -> thigh -> knee -> shin -> sock -> shoe
+ const legs=[];
+ for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(s*.11,.64,0);body.add(hip);
+  add(CAP(.075,.16),skin,0,-.13,0,hip);const knee=new THREE.Group();knee.position.y=-.27;hip.add(knee);
+  add(CAP(.07,.14),skin,0,-.1,0,knee);add(new THREE.CylinderGeometry(.075,.075,.09,14),white,0,-.21,0,knee);
+  const shoe=add(RB(.17,.11,.28,.045),navy,0,-.3,.04,knee);add(RB(.18,.03,.29,.012),white,0,-.355,.04,knee);
+  add(new THREE.BoxGeometry(.1,.012,.06),white,0,-.245,.1,knee);legs.push({hip,knee})}
+ add(RB(.48,.25,.32,.07),navy,0,.68,0,body);
+ for(const s of [-1,1])add(new THREE.BoxGeometry(.012,.2,.2),white,s*.241,.68,0,body);
+ // torso pivot (twists during the swing)
+ const torso=new THREE.Group();torso.position.y=.78;body.add(torso);
+ add(RB(.52,.48,.32,.1),shirtM,0,.24,0,torso);
+ const col=add(new THREE.TorusGeometry(.11,.025,8,20),white,0,.48,0,torso);col.rotation.x=Math.PI/2;
  const lt=letterTex(team?'G':'H',T.css);
- for(const z of [.172,-.172]){const p=add(new THREE.PlaneGeometry(.3,.3),new THREE.MeshStandardMaterial({map:lt,roughness:.9}),0,1.03,z);if(z<0)p.rotation.y=Math.PI}
- add(new THREE.BoxGeometry(.2,.05,.05),whiteM,0,1.27,.15);
- const arms=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.33,1.22,0);body.add(arm);
-  add(new THREE.BoxGeometry(.16,.18,.18),shirtM,0,-.07,0,arm);add(new THREE.BoxGeometry(.12,.32,.12),skinM,0,-.3,0,arm);add(new THREE.BoxGeometry(.13,.12,.13),skinM,0,-.5,0,arm);arms.push(arm)}
- const rk=racket(T.c);rk.position.set(0,-.52,0);arms[0].add(rk);
- const head=new THREE.Group();head.position.y=1.62;body.add(head);
- const hd=add(new THREE.IcosahedronGeometry(.36,1),skinM,0,0,0,head);hd.scale.set(1.05,.98,1);
- const hair=add(new THREE.IcosahedronGeometry(.34,1),hairM,0,-.02,-.09,head);hair.scale.set(1.02,.9,.95);
- const face=add(new THREE.IcosahedronGeometry(.36,1),skinM,0,-.03,.04,head);face.scale.set(1.04,.92,1);
- for(const s of [-1,1]){add(new THREE.SphereGeometry(.048,10,8),blackM,s*.13,0,.33,head);add(new THREE.SphereGeometry(.016,6,6),whiteM,s*.13+.015,.02,.375,head);
-  const ch=add(new THREE.CircleGeometry(.05,10),pinkM,s*.21,-.1,.31,head);ch.rotation.y=s*.5;add(new THREE.BoxGeometry(.07,.11,.07),skinM,s*.36,-.02,0,head)}
- add(new THREE.SphereGeometry(.035,8,6),M(0xe8957b),0,-.06,.36,head);
- const mouth=add(new THREE.TorusGeometry(.06,.016,6,12,Math.PI),M(0xb2434b),0,-.13,.33,head);mouth.rotation.z=Math.PI;
- const cap=add(new THREE.SphereGeometry(.4,16,10,0,Math.PI*2,0,Math.PI*.56),capM,0,.03,-.02,head);cap.scale.set(1.04,.9,1.06);
- const brim=add(new THREE.CylinderGeometry(.2,.22,.035,14,1,false,0,Math.PI),capM,0,.08,.3,head);brim.rotation.y=-Math.PI/2;brim.scale.set(1.2,1,1.3);
- if(team===0){for(const s of [-1,1]){add(new THREE.SphereGeometry(.1,8,6),capM,s*.26,.33,-.02,head).scale.set(1,1,.6);add(new THREE.CircleGeometry(.055,10),M(0xffd9c0),s*.26,.33,.04,head)}
-  const sM=M(0x3a2414);for(const x of [-.13,0,.13]){const st=add(new THREE.BoxGeometry(.045,.025,.22),sM,x,.385,-.02,head);st.rotation.x=-.15;const st2=add(new THREE.BoxGeometry(.045,.2,.025),sM,x*1.1,.24,-.37,head);st2.rotation.x=.55}}
- else{for(const s of [-1,1]){const e=add(new THREE.CylinderGeometry(.26,.26,.05,12),M(0x9aa6b8),s*.44,0,-.02,head);e.rotation.z=Math.PI/2;e.scale.set(1,1,1.15);
-  const ei=add(new THREE.CylinderGeometry(.18,.18,.02,12),M(0xd8c8d4),s*.47,0,0,head);ei.rotation.z=Math.PI/2}}
- const shadow=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.18}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);
- scene.add(root);return {root,body,legs,arms,head,rk,swing:0,jump:0,x:0,z:0,tx:0,tz:0}}
+ for(const z of [.161,-.161]){const p=add(new THREE.PlaneGeometry(.27,.27),new THREE.MeshStandardMaterial({map:lt,roughness:.7,transparent:true}),0,.24,z,torso);if(z<0)p.rotation.y=Math.PI}
+ // arms: shoulder -> sleeve -> upper arm -> elbow -> forearm -> hand
+ const arms=[];
+ for(const s of [-1,1]){const sh=new THREE.Group();sh.position.set(s*.3,.42,0);torso.add(sh);
+  add(RB(.17,.19,.18,.06),shirtM,0,-.05,0,sh);add(new THREE.CylinderGeometry(.088,.088,.03,14),white,0,-.145,0,sh);
+  add(CAP(.058,.1),skin,0,-.2,0,sh);const el=new THREE.Group();el.position.y=-.28;sh.add(el);
+  add(CAP(.054,.1),skin,0,-.09,0,el);const hand=add(SPH(.068),skin,0,-.2,0,el);arms.push({sh,el,hand})}
+ const rk=racket(T.c);rk.position.set(0,-.21,0);arms[0].el.add(rk);
+ // head
+ const head=new THREE.Group();head.position.y=.86;torso.add(head);
+ add(new THREE.CylinderGeometry(.08,.09,.1,12),skin,0,-.33,0,head);
+ const hd=add(SPH(.36),skin,0,0,0,head);hd.scale.set(1.05,.97,1);
+ for(const s of [-1,1]){const e=add(SPH(.07),skin,s*.37,-.03,0,head);e.scale.set(.55,1,.85)}
+ const hb=add(new THREE.SphereGeometry(.366,24,16,0,Math.PI*2,0,Math.PI*.42),hair,0,-.02,-.03,head);hb.rotation.x=-1.25;   // back of the hair
+ const fr=add(RB(.46,.09,.12,.04),hair,0,.17,.25,head);fr.rotation.x=-.45;                                                  // fringe under the brim
+ for(const s of [-1,1]){const sb=add(RB(.06,.16,.14,.03),hair,s*.335,.07,.06,head);sb.rotation.z=s*.12}                       // sideburns
+ for(const s of [-1,1]){
+  const eye=add(SPH(.052),dark,s*.13,-.005,.325,head);eye.scale.set(.82,1.18,.55);
+  add(SPH(.017),white,s*.13+.016,.03,.352,head);add(SPH(.009),white,s*.13-.012,-.025,.352,head);
+  const br=add(RB(.1,.024,.02,.01),hair,s*.13,.105,.338,head);br.rotation.z=-s*.12;
+  const ch=add(new THREE.CircleGeometry(.055,16),new THREE.MeshBasicMaterial({color:0xff8f8f,transparent:true,opacity:.55}),s*.22,-.105,.3,head);ch.rotation.y=s*.55}
+ add(SPH(.034),S(0xf0a98a),0,-.055,.355,head);
+ const mouth=add(new THREE.CircleGeometry(.07,20,Math.PI,Math.PI),S(0x8e2b35),0,-.13,.338,head);mouth.scale.set(1,.85,1);
+ add(new THREE.CircleGeometry(.035,14,Math.PI,Math.PI),S(0xff7b8a),0,-.175,.341,head);
+ add(new THREE.PlaneGeometry(.1,.018),white,0,-.137,.341,head);
+ // cap with team animal ears
+ const cap=add(new THREE.SphereGeometry(.398,28,16,0,Math.PI*2,0,Math.PI*.54),capM,0,.035,-.015,head);cap.scale.set(1.05,.92,1.06);
+ const brim=add(new THREE.CylinderGeometry(.25,.25,.028,24,1,false,-Math.PI/2,Math.PI),capM,0,.12,.29,head);brim.scale.set(1.2,1,1.45);brim.rotation.x=.14;
+ add(SPH(.035),capM,0,.405,-.01,head);
+ if(team===0){const inner=S(0xffd9c0),stripe=S(0x3a2414);
+  for(const s of [-1,1]){const ear=add(SPH(.105),capM,s*.255,.34,-.03,head);ear.scale.set(1,1,.5);const ie=add(new THREE.CircleGeometry(.06,16),inner,s*.255,.34,.025,head)}
+  for(const x of [-.13,0,.13]){const st=add(RB(.05,.03,.24,.012),stripe,x,.385,-.03,head);st.rotation.x=-.12;const st2=add(RB(.05,.2,.03,.012),stripe,x*1.1,.24,-.37,head);st2.rotation.x=.55}}
+ else{const grey=S(0x9aa6b8),lil=S(0xe0c8d8);
+  for(const s of [-1,1]){const g=new THREE.Group();g.position.set(s*.45,-.01,-.03);g.rotation.y=s*.35;head.add(g);
+   const e=add(new THREE.CylinderGeometry(.27,.27,.05,28),grey,0,0,0,g);e.rotation.z=Math.PI/2;e.scale.set(1,1,1.12);
+   const ei=add(new THREE.CylinderGeometry(.19,.19,.02,24),lil,s*.025,0,.0,g);ei.rotation.z=Math.PI/2;ei.scale.set(1,1,1.12)}}
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.42,24),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.2}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);
+ scene.add(root);return {root,body,torso,legs,arms,head,rk,swing:0,jump:0,cheer:0,sad:0,x:0,z:0,tx:0,tz:0}}
 const P=[makeKid(0),makeKid(1)];
 P[0].root.rotation.y=Math.PI;
 const HOME=[{x:.4,z:4.6},{x:-.4,z:-4.6}];
@@ -225,25 +260,30 @@ function nameOf(s){const a=activePlayer(s);return a?'📱 '+a.name:G.mode==='cpu
 function drawBoard(){$('sH').textContent=G.score[0];$('sG').textContent=G.score[1];$('rally').textContent='Rali '+G.rally;$('target').textContent='Mata menang: '+G.target;
  const turn=(G.state==='serve'||G.state==='serving')?G.server:G.shot?G.shot.to:-1;$('tH').classList.toggle('on',turn===0);$('tG').classList.toggle('on',turn===1);$('wH').textContent=nameOf(0);$('wG').textContent=nameOf(1)}
 function handPos(k){const v=new THREE.Vector3();k.rk.children[2].getWorldPosition(v);return v}
+// where the racket head is (relative to the kid's feet) at the moment of contact, so the shuttle flies exactly into it
+const CONTACT={a:-2.2,e:-.4};
+function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rotation.x,R.el.rotation.x,k.torso.rotation.y,k.body.position.y,k.root.position.clone()];
+ R.sh.rotation.x=CONTACT.a;R.el.rotation.x=CONTACT.e;k.torso.rotation.y=0;k.body.position.y=0;k.root.position.set(0,0,0);k.root.updateMatrixWorld(true);
+ k.off=handPos(k);R.sh.rotation.x=save[0];R.el.rotation.x=save[1];k.torso.rotation.y=save[2];k.body.position.y=save[3];k.root.position.copy(save[4]);k.root.updateMatrixWorld(true);return k.off}
 function serve(){G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
- for(const s of [0,1]){P[s].tx=HOME[s].x;P[s].tz=HOME[s].z}
+ for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
  G.cpuAt=(G.mode==='cpu'&&G.server===1)?performance.now()+1300:null;rotateTurns();drawBoard();
  pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].css);clip(G.server?'ms_giliran_g':'ms_giliran_h');notify(G.server,{t:'serve'})}
 function launch(from,kind,speed){
  const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
- const h=handPos(P[from]),spot=hitSpot(to,kind);
- const s={from,to,kind,x0:h.x,y0:kind==='smash'?Math.max(2.3,h.y):Math.max(1.1,h.y),z0:h.z,x1:spot.x,y1:kind==='smash'?1.0:1.25,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0}[kind],t0:performance.now(),dur};
+ const h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind),off=contactOffset(P[to]);
+ const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0}[kind],t0:performance.now(),dur};
  G.shot=s;G.state='flight';
  // receiver runs so the racket (right hand) meets the shuttle
- P[to].tx=spot.x+(to?-.42:.42);P[to].tz=spot.z+(to?-.2:.2);P[from].tx=HOME[from].x*.3;P[from].tz=HOME[from].z;
+ moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
  G.cpuAt=(G.mode==='cpu'&&to===1)?s.t0+dur*rnd(.82,.97):null;drawBoard();
  setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready'})},Math.max(0,dur*.62-120))}
 function shotPos(s,p,out){const x=lerp(s.x0,s.x1,p),z=lerp(s.z0,s.z1,p);let y=lerp(s.y0,s.y1,p);if(s.peak){const mid=(s.y0+s.y1)/2;y+=4*(s.peak-mid)*p*(1-p)}
  if(p>1){const q=p-1;y=s.y1-q*q*24-q*2.2;return out.set(s.x1+(s.x1-s.x0)*q*.4,y,s.z1+(s.z1-s.z0)*q*.4)}return out.set(x,y,z)}
 function swing(side,drop,power){
  if(G.state==='setup'||G.state==='over')return;
- const now=performance.now();if(now-G.lastSwing[side]<320)return;G.lastSwing[side]=now;P[side].swing=1;initAudio();
- if(G.state==='serve'){if(side!==G.server)return;sfx.hit();G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),130);return}
+ const now=performance.now();if(now-G.lastSwing[side]<320)return;G.lastSwing[side]=now;P[side].swFrom=P[side].prep?-3.3:-2.35;P[side].swing=1;initAudio();
+ if(G.state==='serve'){if(side!==G.server)return;sfx.hit();G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),60);return}
  const s=G.shot;if(!s||G.state!=='flight'||s.to!==side)return;
  const p=(now-s.t0)/s.dur;if(p<.66){sfx.whiff();return}if(p>1.14)return;
  G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve';
@@ -253,7 +293,7 @@ function swing(side,drop,power){
  if(G.rally===10)setTimeout(()=>pop('Rali 10! 🔥'),450);
  notify(side,{t:'hit',kind});launch(side,kind,speed)}
 const turnIdx=[0,0];
-function point(winner){G.state='point';G.score[winner]++;G.server=winner;turnIdx[0]++;turnIdx[1]++;sfx.floor();setTimeout(()=>{sfx.whistle();sfx.cheer()},150);
+function point(winner){P[winner].cheer=1;P[1-winner].sad=1;G.state='point';G.score[winner]++;G.server=winner;turnIdx[0]++;turnIdx[1]++;sfx.floor();setTimeout(()=>{sfx.whistle();sfx.cheer()},150);
  pop('Mata '+TEAM[winner].name+' '+TEAM[winner].em,TEAM[winner].css);notify(winner,{t:'point',mine:true});notify(1-winner,{t:'point',mine:false});drawBoard();
  if(G.score[winner]>=G.target){setTimeout(()=>finish(winner),1600);return}setTimeout(serve,2100)}
 function finish(w){G.state='over';G.winner=w;sfx.win();clip(w?'ms_menang_g':'ms_menang_h');pop(TEAM[w].name+' JUARA! 🏆',TEAM[w].css);confetti();
@@ -262,19 +302,44 @@ function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kin
  if(!ok){P[1].swing=1;sfx.whiff();return}const high=s.kind==='clear'||s.kind==='serve',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4)}
 /* ================= loop ================= */
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now();
+// players move on a timed path so they always arrive in time, whatever the frame rate
+function moveTo(k,x,z,ms){k.tx=x;k.tz=z;k.mv={x0:k.x,z0:k.z,t0:performance.now(),ms:Math.max(120,ms)}}
 function animKid(k,i,dt,t){
- k.x+=(k.tx-k.x)*Math.min(1,dt/180);k.z+=(k.tz-k.z)*Math.min(1,dt/180);const moving=Math.hypot(k.tx-k.x,k.tz-k.z)>.08;
- if(k.swing>0)k.swing=Math.max(0,k.swing-dt/380);if(k.jump>0)k.jump=Math.max(0,k.jump-dt/650);
- const jy=Math.sin(Math.min(1,k.jump)*Math.PI)*.7;k.root.position.set(k.x,jy,k.z);
- const run=moving?Math.sin(t/70):0;k.legs[0].rotation.x=run*.7;k.legs[1].rotation.x=-run*.7;k.body.position.y=moving?Math.abs(run)*.06:Math.sin(t/420+i)*.015;
- let a=-2.5;if(k.swing>0){const s=1-k.swing;a=s<.25?lerp(-2.5,-3.9,s/.25):s<.6?lerp(-3.9,-.6,(s-.25)/.35):lerp(-.6,-2.5,(s-.6)/.4)}
- k.arms[0].rotation.set(a,0,-.25);k.arms[1].rotation.set(moving?-run*.6:-.3,0,.35);
- k.body.rotation.y=k.swing>0?Math.sin((1-k.swing)*Math.PI)*-.5:0;k.head.rotation.y=Math.sin(t/900+i)*.08}
+ let moving=false;
+ if(k.mv){const q=Math.min(1,(t-k.mv.t0)/k.mv.ms),e=q*q*(3-2*q);k.x=lerp(k.mv.x0,k.tx,e);k.z=lerp(k.mv.z0,k.tz,e);moving=q<1&&Math.hypot(k.tx-k.mv.x0,k.tz-k.mv.z0)>.15;if(q>=1)k.mv=null}
+ else{k.x+=(k.tx-k.x)*Math.min(1,dt/180);k.z+=(k.tz-k.z)*Math.min(1,dt/180);moving=Math.hypot(k.tx-k.x,k.tz-k.z)>.08}
+ for(const p of ['swing','jump','cheer','sad'])if(k[p]>0)k[p]=Math.max(0,k[p]-dt/({swing:380,jump:650,cheer:1900,sad:1900}[p]));
+ let jy=Math.sin(Math.min(1,k.jump)*Math.PI)*.7;if(k.cheer>0)jy=Math.abs(Math.sin(t/160))*.35;
+ k.root.position.set(k.x,jy,k.z);
+ const run=moving?Math.sin(t/70):0,ready=!moving&&k.cheer<=0&&k.sad<=0;
+ // legs: ready stance has bent knees and a small bounce on the toes
+ for(const [n,L] of k.legs.entries()){const sgn=n?-1:1;
+  if(moving){L.hip.rotation.x=run*.75*sgn;L.knee.rotation.x=Math.max(0,-run*sgn)*1.1+.15}
+  else if(ready){L.hip.rotation.x=-.28;L.knee.rotation.x=.5;L.hip.rotation.z=sgn*-.06}
+  else{L.hip.rotation.x=0;L.knee.rotation.x=0;L.hip.rotation.z=0}}
+ k.body.position.y=moving?Math.abs(run)*.05:ready?-.05+Math.abs(Math.sin(t/260+i))*.025:0;
+ // racket arm (arms[0] = right): ready -> backswing (elbow bends) -> overhead swing -> follow-through
+ const R=k.arms[0],Lf=k.arms[1];let a=-2.35,e=-.35,tw=0;
+ if(k.prep&&k.swing<=0){a=-3.3;e=-1.2;tw=.35}            // racket cocked behind the head, waiting for the shuttle
+ if(k.swing>0){const s=1-k.swing,a0=k.swFrom??-2.35;
+  if(s<.15){const q=s/.15;a=lerp(a0,CONTACT.a,q);e=lerp(-1.2,CONTACT.e,q);tw=lerp(.35,0,q)}   // contact ~60 ms after the swing
+  else if(s<.55){const q=(s-.15)/.4;a=lerp(CONTACT.a,-.4,q);e=lerp(CONTACT.e,0,q);tw=lerp(0,-.55,q)}
+  else{const q=(s-.55)/.45;a=lerp(-.4,-2.35,q);e=lerp(0,-.35,q);tw=lerp(-.55,0,q)}}
+ if(k.cheer>0){a=-3.0+Math.sin(t/120)*.2;e=-.2}if(k.sad>0){a=-.15;e=-.1}
+ R.sh.rotation.set(a,0,-.2);R.el.rotation.x=e;
+ let la=moving?-run*.6:-.45,le=-.6;if(k.swing>0){la=-1.5;le=-.3}if(k.cheer>0){la=-3.0-Math.sin(t/120)*.2;le=-.2}if(k.sad>0){la=-.1;le=0}
+ Lf.sh.rotation.set(la,0,.2);Lf.el.rotation.x=le;
+ k.torso.rotation.y=tw;k.torso.rotation.x=k.sad>0?.25:(ready&&k.swing<=0)?.08:0;
+ k.head.rotation.x=k.sad>0?.45:k.cheer>0?-.25:0;k.head.rotation.y=k.sad>0?0:Math.sin(t/900+i)*.1}
 function tagAt(el,obj,yOff,text){if(!text){el.hidden=true;return}obj.getWorldPosition(tmp);tmp.y+=yOff;tmp.project(camera);if(tmp.z>1){el.hidden=true;return}
  el.hidden=false;if(el.textContent!==text)el.textContent=text;el.style.left=((tmp.x+1)/2*100)+'%';el.style.top=((1-tmp.y)/2*100)+'%'}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t;
+ for(const i of [0,1]){const s=G.shot;P[i].prep=(G.state==='flight'&&s&&s.to===i&&(t-s.t0)/s.dur>.35)||(G.state==='serve'&&G.server===i)}
  animKid(P[0],0,dt,t);animKid(P[1],1,dt,t);updCrowd(t,G.state==='point'||G.state==='over');
- camera.position.x+=(P[0].x*.45-camera.position.x)*Math.min(1,dt/400);camera.lookAt(camera.position.x*.3,1.3,-1.5);
+ const ease=Math.min(1,dt/400);
+ if(SPLIT.on){camera.fov=56;camera.position.x+=(P[0].x*.55-camera.position.x)*ease;camera.position.y=3.1;camera.position.z+=(P[0].z+5.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.35,1.2,-2.5);
+  cam1.position.x+=(P[1].x*.55-cam1.position.x)*ease;cam1.position.y=3.1;cam1.position.z+=(P[1].z-5.6-cam1.position.z)*ease;cam1.lookAt(cam1.position.x*.35,1.2,2.5)}
+ else{camera.fov=46;camera.position.x+=(P[0].x*.45-camera.position.x)*ease;camera.position.y=3.4;camera.position.z+=(11.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.3,1.3,-1.5)}
  if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;trail.forEach(s=>s.material.opacity=0);
   if(G.state==='serve'&&G.cpuAt&&t>=G.cpuAt){G.cpuAt=null;swing(1,Math.random()<.2,.5)}}
  else if(G.shot&&(G.state==='flight'||G.state==='point'||G.state==='over')){
@@ -288,8 +353,14 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   if(G.state==='flight'&&G.cpuAt&&t>=G.cpuAt){G.cpuAt=null;cpuReact(s)}}
  else{shuttle.visible=false;ring.visible=false}
  for(let i=conf.length-1;i>=0;i--){const c=conf[i];c.m.position.y-=c.v;c.m.rotation.x+=c.r;c.m.rotation.y+=c.r*.7;if(c.m.position.y<0){scene.remove(c.m);conf.splice(i,1)}}
- const a0=activePlayer(0),a1=activePlayer(1);tagAt($('tag0'),P[0].head,.75,a0?a0.name:'');tagAt($('tag1'),P[1].head,.75,a1?a1.name:(G.mode==='cpu'?'🤖 Komputer':''));
- renderer.render(scene,camera)}
+ const a0=activePlayer(0),a1=activePlayer(1);
+ if(SPLIT.on){$('tag0').hidden=$('tag1').hidden=true;$('hl0').textContent='🐅 '+(a0?a0.name:'Harimau');$('hl1').textContent='🐘 '+(a1?a1.name:'Gajah')}
+ else{tagAt($('tag0'),P[0].head,.75,a0?a0.name:'');tagAt($('tag1'),P[1].head,.75,a1?a1.name:(G.mode==='cpu'?'🤖 Komputer':''))}
+ const sz=renderer.getSize(SZ),W=sz.x,H=sz.y;
+ if(SPLIT.on){renderer.setScissorTest(true);const w=Math.floor(W/2);
+  for(const [n,c] of [[0,camera],[1,cam1]]){c.aspect=w/H;c.updateProjectionMatrix();renderer.setViewport(n*w,0,w,H);renderer.setScissor(n*w,0,w,H);renderer.render(scene,c)}
+  renderer.setScissorTest(false)}
+ else{renderer.setViewport(0,0,W,H);camera.aspect=W/H;camera.updateProjectionMatrix();renderer.render(scene,camera)}}
 function resize(){const r=$('stage').getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe($('stage'));resize();
 for(const s of [0,1]){P[s].x=P[s].tx=HOME[s].x;P[s].z=P[s].tz=HOME[s].z}
@@ -300,7 +371,9 @@ document.addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='SELECT'
  if(k==='a')swing(0,false,null);else if(k==='s')swing(0,true,null);else if(G.mode!=='cpu'&&k==='l')swing(1,false,null);else if(G.mode!=='cpu'&&k==='k')swing(1,true,null)});
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),s=(e.clientX-r.left)/r.width<.5?0:1;if(G.mode==='cpu'&&s===1)return;swing(s,false,null)});
 function openSetup(msg){G.state='setup';$('setup').hidden=false;const w=$('winmsg');if(msg){w.textContent=msg;w.hidden=false}else w.hidden=true}
-function begin(mode){initAudio();G.mode=mode;G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;$('setup').hidden=true;
+function setSplit(v){SPLIT.on=v;$('splitUI').hidden=!v;$('splitB').setAttribute('aria-pressed',v);$('splitB').textContent=v?'🖥 2 Skrin':'🖥 1 Skrin'}
+$('splitB').onclick=()=>setSplit(!SPLIT.on);
+function begin(mode){initAudio();G.mode=mode;setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;$('setup').hidden=true;
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
 document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){if(PH)$('phone').click();return}begin(m)});
 $('setupB').onclick=()=>openSetup();
