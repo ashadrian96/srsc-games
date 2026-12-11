@@ -45,6 +45,8 @@ window.PhoneHost=function(opt){
     if(msg.t==='join'){p.name=String(msg.name||'Player').slice(0,16);p.team=msg.team===1?1:0;list();opt.onJoin&&opt.onJoin(p);if(H.cur)send(conn,H.cur);return}
     if(msg.t==='ans'){if(!H.cur||msg.qid!==H.cur.qid||H.tried.has(conn.peer))return;H.tried.add(conn.peer);
      const ok=opt.onAnswer(p,msg);if(!ok)send(conn,{t:'wrong'});return}
+    if(msg.t==='again'){const now=Date.now();if(now-(H.lastAgain||0)<2500)return;H.lastAgain=now;   // a student asks to hear the question again
+     if(opt.onAgain)opt.onAgain();else{const b=['#hear','#listen','#say','#pic'].map(s=>document.querySelector(s)).find(Boolean);b&&b.click()}return}
     opt.onMessage&&opt.onMessage(p,msg,m2=>send(conn,m2))});
    conn.on('close',()=>{H.conns.delete(conn.peer);list()})});
  }

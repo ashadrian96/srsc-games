@@ -318,6 +318,7 @@ async function phoneStart(){
 }
 function onPhone(conn,m){
  const p=ph.conns.get(conn.peer);if(!p||!m||typeof m!=='object')return;
+ if(m.t==='again'){const now=Date.now();if(now-(ph.lastAgain||0)>2500){ph.lastAgain=now;$('listen').click()}return}
  if(m.t==='join'){p.name=String(m.name||'Player').slice(0,16);p.team=m.team===1?1:0;ph.list();SFX.hop();if(ph.cur)ph.send(conn,{t:'q',...ph.cur});return}
  if(m.t==='ans'){
   if(!ph.cur||m.qid!==ph.cur.qid||locked||bt.over||ph.tried.has(conn.peer))return;

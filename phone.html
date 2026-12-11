@@ -21,11 +21,12 @@ input{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14p
 button{font:inherit;border:0;cursor:pointer;min-height:56px;border-radius:16px;color:inherit}
 .tm{background:#eef3f8;font-weight:800;font-size:18px}.tm[aria-pressed=true]{background:#0d7b8f;color:#fff}
 .go{width:100%;background:var(--sun);color:var(--ink);font:800 22px "Baloo 2";box-shadow:0 5px 0 #c99a14}.go:disabled{opacity:.5}
+.again{display:block;margin:10px auto 0;min-height:56px;padding:0 26px;border:0;border-radius:999px;background:#fff;color:#14286b;font:800 20px "Baloo 2",sans-serif;box-shadow:0 5px 0 #0003;cursor:pointer}.again:active{transform:translateY(3px)}
 .status{text-align:center;font-weight:700;margin:12px 0;min-height:26px}
 .area{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
 .pic{background:#fff;color:var(--ink);border-radius:18px;text-align:center;font-size:70px;line-height:1.3}
 .pads{display:grid;gap:12px}
-.pad{background:#fff;color:var(--ink);border-radius:20px;min-height:clamp(84px,16vh,130px);font:800 clamp(52px,11vh,84px)/1 "Baloo 2",sans-serif;box-shadow:0 7px 0 #0003}
+.pad{background:#fff;color:var(--ink);border-radius:20px;min-height:clamp(84px,16vh,130px);font:800 clamp(40px,min(11vh,13vw),84px)/1 "Baloo 2",sans-serif;box-shadow:0 7px 0 #0003;padding:6px 10px;overflow-wrap:anywhere}
 .pad:active{transform:translateY(4px)}.pic.ar{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:54px;direction:rtl}.pad.ar{font-family:'Amiri','Noto Naskh Arabic','Scheherazade New',serif;font-weight:700;font-size:clamp(38px,8vh,60px)}.pad.sm{font-size:clamp(20px,4vh,28px);font-family:Andika,sans-serif;padding:8px}.pad.no{opacity:.3}.pad.yes{outline:6px solid var(--sun)}
 .slots{display:flex;justify-content:center;gap:10px}
 .slot{width:72px;height:72px;border-radius:16px;border:3px dashed #fff;background:#ffffff22;font:800 40px/1 Andika,sans-serif;color:var(--ink)}
@@ -49,6 +50,7 @@ button{font:inherit;border:0;cursor:pointer;min-height:56px;border-radius:16px;c
   <button class="go" id="go">Join the game</button>
   <p class="status" id="jstat" style="color:var(--ink)"></p>
 </div>
+<button class="again" id="again" hidden>🔊 <span id="againT">Listen again</span></button>
 <p class="status" id="stat" hidden></p>
 <div class="area" id="area"></div>
 <script>
@@ -64,6 +66,8 @@ try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('nam
 const drawTeams=()=>document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===team));drawTeams();
 document.querySelector('.teams').onclick=e=>{const b=e.target.closest('.tm');if(b){team=+b.dataset.t;drawTeams()}};
 const MS=P.get('l')==='ms';const S=MS?{name:'Nama kamu',team:'Pasukan kamu',join:'Masuk permainan',noroom:'Tiada kod bilik. Imbas kod QR di skrin besar.',joining:'Sedang masuk…',noconn:'Tidak dapat sambung. Semak internet.',noroomf:r=>'Bilik '+r+' tidak dijumpai. Mod telefon sudah dibuka?',inn:'Kamu sudah masuk! Lihat skrin besar.',disc:'Terputus. Imbas kod QR semula.',err:t=>'Masalah sambungan ('+t+'). Cuba lagi atau guna data mudah alih.',sent:'Jawapan dihantar!',tapOrder:'Tekan bunyi ikut urutan, kemudian Hantar!',tapRight:'Tekan jawapan yang betul!',wrong:'Alamak! Bukan itu. Tunggu soalan seterusnya.',got:n=>n+' dapat! ',plus:'+1 untuk pasukan kamu! 🎉',end:'Permainan tamat. Terima kasih!',fill:'Isi semua kotak dahulu!',send:'Hantar ➜'}:{name:'Your name',team:'Your team',join:'Join the game',noroom:'No room code. Please scan the QR code on the big screen.',joining:'Joining…',noconn:'Could not connect. Check your internet.',noroomf:r=>'Could not find room '+r+'. Is phone mode on?',inn:'You are in! Look at the big screen.',disc:'Disconnected. Scan the QR again to rejoin.',err:t=>'Connection problem ('+t+'). Try again or switch to mobile data.',sent:'Answer sent!',tapOrder:'Tap the sounds in order, then Send!',tapRight:'Tap the right answer!',wrong:'Oops! Not that one. Wait for the next one.',got:n=>n+' got it! ',plus:'+1 for your team! 🎉',end:'The game has ended. Thanks for playing!',fill:'Fill every box first!',send:'Send ➜'};
+$('againT').textContent=MS?'Dengar lagi':'Listen again';
+$('again').onclick=()=>{if(conn&&conn.open){conn.send({t:'again'});buzz(20);const b=$('again');b.disabled=true;setTimeout(()=>b.disabled=false,2500)}};
 $('lName').textContent=S.name;$('lTeam').textContent=S.team;$('go').textContent=S.join;
 if(!room)$('jstat').textContent=S.noroom;
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
@@ -79,7 +83,7 @@ $('go').onclick=async()=>{
  peer.on('open',()=>{
   conn=peer.connect(`srsc-${game}-${room}`,{reliable:true});
   const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent=S.noroomf(room);$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('stat').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;stat(S.inn)});
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('again').hidden=false;$('stat').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;stat(S.inn)});
   conn.on('data',onMsg);
   conn.on('close',()=>{stat(S.disc);$('area').innerHTML=''});
  });
@@ -103,7 +107,7 @@ function onMsg(m){
    const go=el('button','send',S.send);go.id='sendBtn';a.appendChild(go);drawBuild();
   }else{
    build=null;stat(m.prompt||S.tapRight);
-   const pads=el('div','pads');(m.opts||[]).forEach(o=>{const lab=String(o.label);const b=el('button','pad'+(/[\u0600-\u06FF]/.test(lab)?' ar':'')+(lab.length>8&&!/[\u0600-\u06FF]/.test(lab)?' sm':''),lab);b.dataset.id=String(o.id);pads.appendChild(b)});a.appendChild(pads);
+   const pads=el('div','pads');(m.opts||[]).forEach(o=>{const lab=String(o.label);const b=el('button','pad'+(/[\u0600-\u06FF]/.test(lab)?' ar':'')+(lab.length>5&&!/[\u0600-\u06FF]/.test(lab)?' sm':''),lab);b.dataset.id=String(o.id);pads.appendChild(b)});a.appendChild(pads);
   }}
  else if(m.t==='wrong'){stat(S.wrong);buzz([80,60,80]);a.classList.add('shake');setTimeout(()=>a.classList.remove('shake'),400)}
  else if(m.t==='res'){done=true;const mine=m.team===team;

@@ -21,6 +21,7 @@ button{font:inherit;border:0;cursor:pointer;min-height:56px;border-radius:16px;c
 .tm[aria-pressed=true]{background:var(--deep);color:#fff}
 .go{width:100%;background:var(--sun);color:var(--ink);font:800 22px "Baloo 2";box-shadow:0 5px 0 #c99a14}
 .go:disabled{opacity:.5}
+.again{display:block;margin:6px auto 0;min-height:56px;padding:0 26px;border:0;border-radius:999px;background:#fff;color:#14286b;font:800 20px "Baloo 2",sans-serif;box-shadow:0 5px 0 #0003;cursor:pointer}
 .status{text-align:center;font-weight:700;margin:14px 0;min-height:26px}
 .pads{display:grid;grid-template-columns:1fr;gap:14px;width:100%;max-width:420px}
 .pad{background:repeating-linear-gradient(90deg,#c08850 0 22px,#a8733f 22px 26px);border-radius:20px;padding:10px;box-shadow:0 7px 0 #6b4320}
@@ -47,6 +48,7 @@ button{font:inherit;border:0;cursor:pointer;min-height:56px;border-radius:16px;c
 </div>
 
 <div id="play" hidden style="width:100%;display:flex;flex-direction:column;align-items:center">
+  <button class="again" id="again">🔊 Listen again</button>
   <p class="status" id="stat">Listen to the big screen…</p>
   <div class="pads" id="pads"></div>
 </div>
@@ -90,6 +92,7 @@ function onMsg(m){
 }
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b||done||!conn||!conn.open||b.classList.contains('no'))return;
  conn.send({t:'ans',id:b.dataset.id,qid});done=true;document.querySelectorAll('.pad').forEach(x=>{if(x!==b)x.classList.add('no')});$('stat').textContent='Answer sent!'};
+document.getElementById('again').onclick=()=>{try{if(conn&&conn.open){conn.send({t:'again'});const b=document.getElementById('again');b.disabled=true;setTimeout(()=>b.disabled=false,2500)}}catch(e){}};
 }
 </script>
 </body>
