@@ -119,7 +119,7 @@ function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new(window.A
 function noise(d,type,f,v,t0){if(!ac)return;const t=ac.currentTime+(t0||0),n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t)}
 function tone(f,d,type,v,t0,f2){if(!ac)return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
 const sfx={hit(){noise(.06,'highpass',2500,.5);tone(900,.06,'triangle',.25,0,500)},smash(){noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
- soft(){noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},whiff(){noise(.18,'bandpass',900,.25)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
+ soft(){noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},whiff(){noise(.18,'bandpass',900,.25)},serveCue(){tone(880,.09,'triangle',.25);tone(1320,.14,'triangle',.22,.1)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
  floor(){tone(160,.12,'sine',.4,0,90)},cheer(){noise(1.4,'bandpass',1100,.35);noise(1.2,'lowpass',500,.3,.1)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.3,i*.13))}};
 const clips={};function clip(k){if(!ac)return;const go=b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.start()};if(clips[k]){go(clips[k]);return}fetch('../shared/audio/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>{clips[k]=b;go(b)}).catch(()=>{})}
 /* ================= 3D scene ================= */
@@ -280,7 +280,7 @@ function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rot
 function serve(){G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
  for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
  const sid=G.serveId=(G.serveId||0)+1;if(G.mode==='cpu'&&G.server===1)setTimeout(()=>{if(G.state==='serve'&&G.serveId===sid&&G.mode==='cpu')swing(1,Math.random()<.2,.5)},1300);rotateTurns();drawBoard();
- pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].css);clip(G.server?'ms_giliran_g':'ms_giliran_h');notify(G.server,{t:'serve'})}
+ pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].css);sfx.serveCue();notify(G.server,{t:'serve'})}
 function launch(from,kind,speed){
  const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
  const h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind),off=contactOffset(P[to]);

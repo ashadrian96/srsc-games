@@ -117,7 +117,7 @@ const sfx={
  smash(){noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
  soft(){noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},
  whiff(){noise(.18,'bandpass',900,.25)},
- whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
+ serveCue(){tone(880,.09,'triangle',.25);tone(1320,.14,'triangle',.22,.1)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
  floor(){tone(160,.12,'sine',.4,0,90)},
  cheer(){noise(1.4,'bandpass',1100,.35);noise(1.2,'lowpass',500,.3,.1)},
  win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.3,i*.13))}
@@ -134,7 +134,7 @@ function drawBoard(){$('sH').textContent=G.score[0];$('sG').textContent=G.score[
  const nm=s=>{const a=activePlayer(s);return a?'📱 '+a.name:G.mode==='cpu'&&s===1?'🤖 Komputer':''};$('wH').textContent=nm(0);$('wG').textContent=nm(1)}
 function serve(){G.state='serve';G.shot=null;G.fallen=null;G.rally=0;G.trail=[];P[0].tx=homeX[0];P[1].tx=homeX[1];
  G.cpuAt=(G.mode==='cpu'&&G.server===1)?performance.now()+1100:null;rotateTurns();drawBoard();
- pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].c);clip(G.server?'ms_giliran_g':'ms_giliran_h');
+ pop('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em,TEAM[G.server].c);sfx.serveCue();
  notify(G.server,{t:'serve'})}
 function launch(from,kind,speed){
  const to=1-from,base={serve:1500,clear:1450,drop:1500,smash:640}[kind];
