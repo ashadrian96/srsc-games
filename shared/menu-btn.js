@@ -22,7 +22,8 @@
 .srsc-vol button{border:0;background:#ffcf3f;color:#14286b;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer;padding:0}
 .srsc-vol input{width:min(130px,28vw);accent-color:#e5483a;height:28px}
 .srsc-vol span{min-width:3ch;text-align:right}
-@media print{.srsc-vol{display:none}}`;
+@media print{.srsc-vol{display:none}}
+.srsc-vol.mini{padding:4px}.srsc-vol.mini input,.srsc-vol.mini span{display:none}`;
  let before=70;
  function upd(){const b=document.querySelector('.srsc-vol button'),s=document.querySelector('.srsc-vol span');if(b)b.textContent=vol==0?'🔇':vol<40?'🔈':'🔊';if(s)s.textContent=vol+'%'}
  function add(){
@@ -36,9 +37,13 @@
   }
   const v=document.createElement('div');v.className='srsc-vol';
   v.innerHTML=`<button type="button" aria-label="Senyap / bunyi"></button><input type="range" min="0" max="100" step="5" value="${vol}" aria-label="Kelantangan"><span></span>`;
-  const slot=document.getElementById('srscVolSlot');if(slot){v.style.position='static';v.style.boxShadow='0 4px 0 #0004';slot.appendChild(v)}else document.body.appendChild(v);upd();
+  const slot=document.getElementById('srscVolSlot')||document.querySelector('header.top');
+  if(slot){v.style.position='static';v.style.boxShadow='0 4px 0 #0004';v.style.order='99';slot.appendChild(v)}
+  else{v.classList.add('mini');document.body.appendChild(v)}   // floating: only the speaker button until tapped, so it never covers answers
+  upd();
   v.querySelector('input').addEventListener('input',e=>window.SRSCVolume.set(e.target.value));
-  v.querySelector('button').onclick=()=>{if(vol>0){before=vol;window.SRSCVolume.set(0)}else window.SRSCVolume.set(before||70)};
+  v.querySelector('button').onclick=()=>{if(v.classList.contains('mini')){v.classList.remove('mini');clearTimeout(v._t);v._t=setTimeout(()=>v.classList.add('mini'),5000);return}if(vol>0){before=vol;window.SRSCVolume.set(0)}else window.SRSCVolume.set(before||70)};
+  v.querySelector('input').addEventListener('input',()=>{if(v._t){clearTimeout(v._t);v._t=setTimeout(()=>v.classList.add('mini'),5000)}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
 })();

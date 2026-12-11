@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wayang Cahaya</title>
+<meta name="claude:search" content="A Year 1 Alam dan Manusia game about light, set behind a wayang kulit screen. Children decide whether objects are light sources, whether activities are easier in bright or dark places, which screen habits are good for their eyes, and guess shadow puppets cast on the screen. Class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: a cosy wayang kulit night show — warm lamp light, gasps and giggles
+   IDEA: everything happens on a glowing kelir (shadow-puppet screen) lit by a pelita
+   PICTURE: a carved wooden frame, a glowing cloth screen, a flickering lamp; shadows appear on it
+   COLOUR and TYPE: night indigo, warm lamp gold, carved wood brown; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, the kelir, answer cards, message */
+:root{--bg:light-dark(#fff6e6,#160f08);--ink:light-dark(#3b2410,#fbefdc);--panel:light-dark(#fff,#2a1d10);--soft:light-dark(#7d5a35,#d8bf98);--accent:#c96f1a}
+.show{position:relative;border-radius:26px;padding:16px;background:linear-gradient(#1c1638,#2a1f4a);min-height:clamp(270px,30vw,330px)}
+.kelir{position:relative;margin:0 auto;max-width:620px;border:14px solid #7a4a24;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,#fff6d0 0,#ffd98a 55%,#e8a64a 100%);min-height:220px;display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 40px #a0602080,0 0 40px #ffd98a40;overflow:hidden}
+.kelir.dark{background:radial-gradient(ellipse at 50% 60%,#3a3560 0,#1d1a33 70%)}
+.obj{font-size:clamp(90px,12vw,130px);line-height:1;transition:filter .5s,transform .5s}
+.obj.shadow{filter:brightness(0) blur(1.2px);opacity:.88;transform:scale(1.05)}
+.ask{position:absolute;top:8px;left:0;right:0;font:800 clamp(17px,2.3vw,24px) "Baloo 2";color:#3b2410}
+.kelir.dark .ask{color:#ffe9b8}
+.pelita{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-size:40px;animation:flick 2.4s ease-in-out infinite}
+@keyframes flick{50%{transform:translateX(-50%) scale(1.05)}}
+.lbl{font:800 clamp(18px,2.2vw,24px) "Baloo 2";color:#3b2410;margin-top:4px}
+.show .hear{position:absolute;right:16px;bottom:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:22px;padding:12px;min-height:100px;font:800 clamp(19px,2.4vw,25px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .b{display:block;font-size:46px;line-height:1.1}.opt.sm{font-size:clamp(16px,2vw,20px)}
+.opt.ok{background:#2fb35b;color:#fff}.opt.no{background:#ff8a3d;color:#fff}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:44px;font-size:16px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Wayang Cahaya<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="show" id="show">
+    <div class="kelir" id="kelir"><div class="ask" id="ask"></div><div><div class="obj" id="obj"></div><div class="lbl" id="lbl"></div></div><span class="pelita" aria-hidden="true">🪔</span></div>
+    <button class="hear" id="hear">🔊 Dengar</button>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027), Tema 5 Jendela Dunia, 5.1 Kraf Cahaya: 5.1.1 sumber cahaya (matahari, lilin, api, lampu suluh); 5.1.2 dan 5.1.3 kepentingan cahaya, aktiviti dalam keadaan terang dan gelap; 5.1.4 kesan cahaya peranti digital kepada mata; 5.1.7 kraf cahaya seperti wayang kulit. Nota: tidur lebih selesa dalam gelap — bincang dengan murid. Suara: suara AI Malaysia membaca teks.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const SRC=[["l1", "☀️", "Matahari", "1"], ["l2", "🕯️", "Lilin", "1"], ["l3", "🔥", "Api", "1"], ["l4", "🔦", "Lampu suluh", "1"], ["l5", "💡", "Mentol lampu", "1"], ["l6", "🪔", "Pelita", "1"], ["l7", "🪞", "Cermin", "0"], ["l8", "📘", "Buku", "0"], ["l9", "⚽", "Bola", "0"], ["l10", "🍽️", "Pinggan", "0"], ["l11", "🧸", "Anak patung", "0"], ["l12", "🥄", "Sudu", "0"]],DARK=[["d1", "📖", "Membaca buku", "terang"], ["d2", "🪜", "Menaiki tangga", "terang"], ["d3", "✏️", "Mencari pensel yang jatuh", "terang"], ["d4", "🚶", "Berjalan di luar rumah", "terang"], ["d5", "🧩", "Menyusun puzzle", "terang"], ["d6", "😴", "Tidur pada waktu malam", "gelap"]],EYE=[["e1", "👀", "Rehatkan mata selepas melihat skrin", "1"], ["e2", "🌳", "Lihat jauh ke luar tingkap selepas main tablet", "1"], ["e3", "📏", "Duduk jauh sedikit dari skrin televisyen", "1"], ["e4", "🌙", "Main telefon dalam gelap sebelum tidur", "0"], ["e5", "📱", "Lihat skrin terlalu dekat dengan mata", "0"], ["e6", "⏰", "Main tablet berjam-jam tanpa rehat", "0"]],SH=[["w1", "🐘", "Gajah"], ["w2", "🐓", "Ayam"], ["w3", "🦌", "Rusa"], ["w4", "🐒", "Monyet"], ["w5", "🐟", "Ikan"], ["w6", "🦋", "Rama-rama"], ["w7", "🌳", "Pokok"], ["w8", "🏠", "Rumah"], ["w9", "🐢", "Kura-kura"], ["w10", "🐈", "Kucing"]];
+let card={em:'',lbl:'',shadow:false,dark:false};
+const YN=(a,b)=>[{id:'1',html:'<span class="b">✅</span>'+a,cls:'ok',phone:'✅ '+a},{id:'0',html:'<span class="b">❌</span>'+b,cls:'no',phone:'❌ '+b}];
+const levels=[
+ {name:'Sumber Cahaya',sub:'5.1.1',make(){const s=pick(SRC);card={em:s[1],lbl:s[2],shadow:false,dark:false};
+   return {text:'Adakah ini sumber cahaya?',opts:YN('Sumber cahaya','Bukan'),answer:s[3],say:[s[0],'q_sumber'],sayAgain:[s[0]],sayAnswer:[s[3]==='1'?'ya':'bukan'],reveal:s[2]+(s[3]==='1'?' ialah sumber cahaya':' bukan sumber cahaya'),phonePic:s[1],phonePrompt:s[2]+': sumber cahaya?'}}},
+ {name:'Terang atau Gelap?',sub:'5.1.2 · 5.1.3',make(){const s=pick(DARK);card={em:s[1],lbl:s[2],shadow:false,dark:true};
+   return {text:'Lebih mudah dalam keadaan terang atau gelap?',opts:[{id:'terang',html:'<span class="b">☀️</span>Terang',cls:'ok',phone:'☀️ Terang'},{id:'gelap',html:'<span class="b">🌑</span>Gelap',cls:'no',phone:'🌑 Gelap'}],answer:s[3],say:[s[0],'q_tg'],sayAgain:[s[0]],sayAnswer:[s[3]],reveal:s[2]+': '+(s[3]==='terang'?'lebih mudah dalam terang ☀️':'lebih selesa dalam gelap 🌑'),phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Jaga Mata',sub:'5.1.4',make(){const s=pick(EYE);card={em:s[1],lbl:s[2],shadow:false,dark:false};
+   return {text:'Baik atau tidak baik untuk mata?',opts:YN('Baik','Tidak baik'),answer:s[3],say:[s[0],'q_mata'],sayAgain:[s[0]],sayAnswer:[s[3]==='1'?'baik':'tak'],reveal:s[3]==='1'?'Baik untuk mata 👀':'Tidak baik untuk mata',phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Teka Bayang',sub:'5.1.7 wayang kulit',make(){const s=pick(SH);card={em:s[1],lbl:'',shadow:true,dark:false};
+   const opts=shuffle([s,...shuffle(SH.filter(x=>x!==s)).slice(0,2)]).map(x=>({id:x[0],html:`<span class="b">${x[1]}</span>${x[2]}`,phone:x[1]+' '+x[2]}));
+   return {text:'Teka bayang-bayang ini!',opts,answer:s[0],say:['q_bayang'],sayAnswer:[s[0]],reveal:s[2],phonePic:'🎭',phonePrompt:'Bayang apa? (lihat skrin)'}}}
+];
+SRSC.create({game:'am-wayang',title:'Wayang Cahaya',lang:'ms',levels,intro:['intro'],startOn:'show',replay:'hear',music:{mel:[440,0,523,587,0,659,587,523,440,0,392,440,0,523,0,0],bass:[110,110,147,131],ms:230,wave:'triangle'},
+ onQuestion(q){$('ask').textContent=q.text;const o=$('obj');o.textContent=card.em;o.classList.toggle('shadow',card.shadow);$('lbl').textContent=card.lbl;$('kelir').classList.toggle('dark',card.dark);$('msg').textContent=''},
+ onRight(){$('obj').classList.remove('shadow');$('kelir').classList.remove('dark');A.sfx.sparkle()},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js"></script>
+</body>
+</html>

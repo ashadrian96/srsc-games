@@ -25,6 +25,10 @@ Each folder has an `index.html` and an `audio/` folder of MP3 voice clips (made 
 | `am-kilang-sortir/` | Kilang Sortir | AM 4.1.1, 4.1.3, 4.1.5, 4.1.7–4.1.8 |
 | `am-wira-selamat/` | Adiwira Selamat | AM 3.1.1–3.1.3, 3.1.7, 3.1.10 |
 | `am-detektif-sihat/` | Detektif Sihat | AM 1.1.4, 1.1.6, 2.1.2, 2.1.7, 2.1.13–2.1.14 |
+| `am-jelajah-mercu/` | Jelajah Mercu Tanda | AM 5.2.1–5.2.3 (Melaka, Malaysia, luar negara) |
+| `am-irama-ceria/` | Irama Ceria | AM 1.1.3, 2.1.12, 4.1.10, 4.1.13 (muzik dan bunyi) |
+| `am-wayang-cahaya/` | Wayang Cahaya | AM 5.1.1–5.1.4, 5.1.7 (cahaya, wayang kulit) |
+| `am-rumah-kasih/` | Rumah Kasih Sayang | AM 1.1.11, 1.1.14, 4.1.15–4.1.16 (keluarga dan emosi) |
 
 They share `shared/core.js` (game engine, class battle, phone mode) and `shared/base.css`. Voices: Malay text read by the free Piper Indonesian voice (id_ID-news_tts), Arabic by the Piper Arabic voice (ar_JO-clartts). Pendidikan Islam games never pronounce huruf hijaiyah or ayat: that stays with the teacher (talaqi dan musyafahah).
 

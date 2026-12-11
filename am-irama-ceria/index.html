@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irama Ceria</title>
+<meta name="claude:search" content="A Year 1 Alam dan Manusia music game. Children listen to body-percussion rhythms (clap, snap, stomp) and pick the matching pattern, count drum beats, choose how each instrument makes sound (hit, blow, pluck, shake, bow) and decide whether a sound is helpful or harmful. Class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: a cheerful music room — clapping, stomping, giggling
+   IDEA: a little stage where the rhythm lights up beat by beat and kids copy it
+   PICTURE: a stage with spotlights, a big drum and beat lights that glow as each sound plays
+   COLOUR and TYPE: stage purple and gold, warm spotlights; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, stage, answer cards, message */
+:root{--bg:light-dark(#f6efff,#1a1030);--ink:light-dark(#2c1a5a,#f1eaff);--panel:light-dark(#fff,#2a1d4a);--soft:light-dark(#6b5a8e,#c3b5e6);--accent:#9b59d0}
+.stage{position:relative;border-radius:26px;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#ffe9a8 0,#ffe9a800 45%),linear-gradient(#3a2470,#5b3aa0);min-height:clamp(250px,28vw,310px);padding:18px;text-align:center;color:#fff}
+.stage .ask{font:800 clamp(19px,2.5vw,26px) "Baloo 2"}
+.big{font-size:clamp(70px,10vw,100px);line-height:1.15;display:inline-block}
+.big.hit{animation:boing .25s}@keyframes boing{50%{transform:scale(1.25)}}
+.beats{display:flex;justify-content:center;gap:12px;margin:12px 0;min-height:70px;flex-wrap:wrap}
+.beats span{width:64px;height:64px;border-radius:50%;background:#ffffff22;display:grid;place-items:center;font-size:36px;transition:.12s}
+.beats span.on{background:#ffd23f;transform:scale(1.15)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:22px;background:#8a5a2b}
+.opt .pat{display:block;font-size:34px;letter-spacing:2px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:22px;padding:12px;min-height:100px;font:800 clamp(19px,2.4vw,25px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .b{display:block;font-size:46px;line-height:1.1}.opt.sm{font-size:clamp(16px,2vw,20px)}
+.opt.ok{background:#2fb35b;color:#fff}.opt.no{background:#ff8a3d;color:#fff}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:44px;font-size:16px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Irama Ceria<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="stage" id="stage">
+    <div class="ask" id="ask"></div>
+    <div class="big" id="big">🥁</div>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <button class="hear" id="hear">🔊 Dengar lagi</button>
+    <div class="floor"></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027): 1.1.3 corak irama dengan perkusi badan (tepuk tangan, petik jari, hentak kaki); 2.1.12 memainkan detik; 4.1.10 cara bunyi dihasilkan (tiupan, ketukan, petikan, gesekan); 4.1.13 bunyi yang berfaedah dan bunyi yang memudaratkan. Suara: suara AI Malaysia membaca teks.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const BODY={"t": ["👏", "tepuk"], "p": ["🫰", "petik jari"], "h": ["🦶", "hentak kaki"]},PATS=["tth", "ttp", "thh", "tpt", "hth", "pph", "ttt", "hhp", "tphh", "ttpp", "thtp", "hhtt", "ptpt", "tthh"],HOW=[["gendang", "🥁", "Gendang", "ketuk"], ["kompang", "🪘", "Kompang", "ketuk"], ["trompet", "🎺", "Trompet", "tiup"], ["seruling", "🪈", "Seruling", "tiup"], ["gitar", "🎸", "Gitar", "petik"], ["sape", "🪕", "Sape", "petik"], ["marakas", "🪇", "Marakas", "goncang"], ["biola", "🎻", "Biola", "gesek"], ["loceng", "🔔", "Loceng", "goncang"], ["tin", "🥫", "Tin berisi pasir", "goncang"]],HOWV={"ketuk": ["🥁", "Ketuk"], "tiup": ["💨", "Tiup"], "petik": ["🤏", "Petik"], "goncang": ["🫨", "Goncang"], "gesek": ["🎻", "Gesek"]},SND=[["s1", "🚑", "Bunyi siren ambulans", "1"], ["s2", "🔔", "Bunyi loceng sekolah waktu rehat", "1"], ["s3", "🔥", "Bunyi loceng kebakaran", "1"], ["s4", "📢", "Guru meniup wisel untuk berkumpul", "1"], ["s5", "⏰", "Jam loceng pagi", "1"], ["s6", "🔊", "Muzik yang terlalu kuat dekat telinga", "0"], ["s7", "🚧", "Bunyi mesin gerudi yang bising", "0"], ["s8", "📯", "Hon kereta dibunyikan tanpa henti", "0"], ["s9", "🗣️", "Kawan menjerit di dalam perpustakaan", "0"], ["s10", "🎧", "Mendengar fon kepala dengan suara paling kuat", "0"]];
+let mode='',pat='',count=0,big='🥁',playing=0;
+// body-percussion sounds made in the browser
+function hitSound(c,t){const ac=A.ac;if(!ac)return;if(c==='t'){A.noise(t,.09,'bandpass',1600,.9);A.noise(t+.005,.05,'highpass',3000,.4)}
+ else if(c==='p'){A.noise(t,.03,'highpass',5000,.7);A.note(2200,t,.04,'sine',.15)}
+ else if(c==='h'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.18);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(A.master);o.start(t);o.stop(t+.25);A.noise(t,.06,'lowpass',400,.4)}
+ else if(c==='d'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(60,t+.2);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(A.master);o.start(t);o.stop(t+.32);A.noise(t,.05,'bandpass',900,.3)}}
+function playSeq(seq,delay){A.init();const id=++playing,step=.48,ac=A.ac;if(!ac)return;const t0=ac.currentTime+(delay||0)+.05;
+ $('beats').innerHTML=[...seq].map(c=>`<span>${mode==='irama'?'♪':'🥁'}</span>`).join('');const dots=[...$('beats').children];
+ [...seq].forEach((c,i)=>{hitSound(c,t0+i*step);setTimeout(()=>{if(id!==playing)return;dots.forEach(d=>d.classList.remove('on'));dots[i]&&dots[i].classList.add('on');const b=$('big');b.textContent=mode==='irama'?'🎶':'🥁';b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')},((delay||0)+.05+i*step)*1000)});
+ setTimeout(()=>{if(id===playing)dots.forEach(d=>d.classList.remove('on'))},((delay||0)+.05+seq.length*step)*1000+200)}
+const patHTML=p=>[...p].map(c=>BODY[c][0]).join(' ');
+const levels=[
+ {name:'Ikut Irama',sub:'1.1.3',make(){mode='irama';pat=pick(PATS);const others=shuffle(PATS.filter(x=>x!==pat&&x.length===pat.length)).slice(0,2);
+   return {text:'Dengar irama ini. Yang mana sama?',opts:shuffle([pat,...others]).map(p=>({id:p,html:`<span class="pat">${patHTML(p)}</span>`,phone:patHTML(p)})),answer:pat,say:['q_irama'],reveal:patHTML(pat),phonePic:'👂',phonePrompt:'Irama yang mana?'}}},
+ {name:'Kira Detik',sub:'2.1.12',make(){mode='detik';count=2+Math.floor(Math.random()*5);pat='d'.repeat(count);const o=shuffle([count,...shuffle([2,3,4,5,6].filter(x=>x!==count)).slice(0,2)]);
+   return {text:'Berapa kali gendang berbunyi?',opts:o.map(n=>({id:String(n),html:`<span class="b">${n}</span>${'🥁'.repeat(Math.min(n,3))}${n>3?'…':''}`,phone:String(n)})),answer:String(count),say:['q_detik'],sayAnswer:['c'+count],reveal:count+' kali',phonePic:'🥁',phonePrompt:'Berapa kali?'}}},
+ {name:'Cara Bunyi',sub:'4.1.10',make(){mode='cara';const it=pick(HOW);big=it[1];pat='';const right=it[3];const vs=shuffle([right,...shuffle(Object.keys(HOWV).filter(v=>v!==right)).slice(0,2)]);
+   return {text:it[2]+': bagaimana bunyinya dihasilkan?',opts:vs.map(v=>({id:v,html:`<span class="b">${HOWV[v][0]}</span>${HOWV[v][1]}`,phone:HOWV[v][0]+' '+HOWV[v][1]})),answer:right,say:['i_'+it[0],'q_cara'],sayAgain:['i_'+it[0]],sayAnswer:['v_'+right],reveal:it[2]+' → '+HOWV[right][1],phonePic:it[1],phonePrompt:it[2]+': cara bunyi?'}}},
+ {name:'Berfaedah?',sub:'4.1.13',make(){mode='bunyi';const s=pick(SND);big=s[1];pat='';
+   return {text:s[2],opts:[{id:'1',html:'<span class="b">👍</span>Berfaedah',cls:'ok',phone:'👍 Berfaedah'},{id:'0',html:'<span class="b">🙉</span>Memudaratkan',cls:'no',phone:'🙉 Memudaratkan'}],answer:s[3],say:[s[0],'q_bunyi'],sayAgain:[s[0]],sayAnswer:[s[3]==='1'?'faedah':'mudarat'],reveal:s[3]==='1'?'Berfaedah 👍':'Memudaratkan 🙉',phonePic:s[1],phonePrompt:s[2]}}}
+];
+SRSC.create({game:'am-irama',title:'Irama Ceria',lang:'ms',levels,intro:['intro'],startOn:'stage',music:{mel:[392,0,392,440,0,392,0,523,494,0,392,0,440,0,392,0],bass:[98,98,131,98],ms:200,wave:'triangle'},
+ onQuestion(q){$('ask').textContent=q.text;$('msg').textContent='';if(mode==='irama'||mode==='detik'){$('big').textContent=mode==='irama'?'🎶':'🥁';playSeq(pat,mode==='irama'?2.4:2.6)}else{$('big').textContent=big;$('beats').innerHTML=''}},
+ onRight(){A.sfx.pop()},
+ onMessage(t){$('msg').textContent=t}});
+$('hear').addEventListener('click',()=>{if(mode==='irama'||mode==='detik')playSeq(pat,0)});
+}
+</script>
+<script src="../shared/menu-btn.js"></script>
+</body>
+</html>

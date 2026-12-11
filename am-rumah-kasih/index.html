@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumah Kasih Sayang</title>
+<meta name="claude:search" content="A Year 1 Alam dan Manusia game about family and feelings. Children name family members (mother, father, grandparents, siblings), choose kind ways to show love, name the feeling in everyday situations (happy, sad, scared, anxious, angry, shy) and choose good ways to manage emotions. Each right answer lights a window of a family house. Class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: warm, gentle and safe — like a hug at home
+   IDEA: a family house whose windows light up with each kind answer
+   PICTURE: a cosy house with a garden, a heart on the roof, a family member or situation card in front
+   COLOUR and TYPE: warm peach, heart pink, garden green; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, house scene with the card, answer buttons, message */
+:root{--bg:light-dark(#fff3ee,#1d1210);--ink:light-dark(#4a2420,#fdeee8);--panel:light-dark(#fff,#2e1d1a);--soft:light-dark(#8a5a50,#e0b8ad);--accent:#e85d75}
+.home{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:16px;align-items:center;border-radius:26px;padding:16px;background:linear-gradient(#bfe6ff 0,#e9f7ff 62%,#9bd28a 62%)}
+.house{position:relative;margin:0 auto;width:min(100%,260px)}
+.house svg{width:100%;height:auto;display:block}
+.win{transition:fill .4s}.win.lit{fill:#ffd23f}
+.card{background:#fff;color:#4a2420;border-radius:22px;padding:16px;text-align:center;box-shadow:0 8px 0 #0002}
+.card .em{font-size:clamp(70px,10vw,100px);line-height:1.1}
+.card .tx{font:800 clamp(18px,2.4vw,24px)/1.25 "Baloo 2"}
+@media(max-width:700px){.home{grid-template-columns:1fr}.house{width:180px}}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:22px;padding:12px;min-height:100px;font:800 clamp(19px,2.4vw,25px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .b{display:block;font-size:46px;line-height:1.1}.opt.sm{font-size:clamp(16px,2vw,20px)}
+.opt.ok{background:#2fb35b;color:#fff}.opt.no{background:#ff8a3d;color:#fff}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:44px;font-size:16px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Rumah Kasih Sayang<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="home" id="home">
+    <div class="house" aria-hidden="true"><svg viewBox="0 0 200 180"><path d="M20 80L100 14l80 66z" fill="#e85d75"/><path d="M100 30c-6-8-18-4-16 6 2 8 16 16 16 16s14-8 16-16c2-10-10-14-16-6z" fill="#fff"/><rect x="32" y="78" width="136" height="96" fill="#ffe2c7"/>
+      <rect class="win" id="w0" x="44" y="92" width="30" height="26" fill="#cfe7f5"/><rect class="win" id="w1" x="85" y="92" width="30" height="26" fill="#cfe7f5"/><rect class="win" id="w2" x="126" y="92" width="30" height="26" fill="#cfe7f5"/>
+      <rect class="win" id="w3" x="44" y="132" width="30" height="26" fill="#cfe7f5"/><rect class="win" id="w4" x="126" y="132" width="30" height="26" fill="#cfe7f5"/><rect x="88" y="128" width="24" height="46" rx="10" fill="#9a5a3a"/></svg></div>
+    <div class="card"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027): 1.1.11 ahli keluarga terdekat; 1.1.14 cara menzahirkan kasih sayang; 4.1.15 emosi berdasarkan situasi; 4.1.16 cara mengurus emosi (contoh daripada nota DKP). Emosi boleh berbeza bagi setiap orang — bincang dengan murid; ambil kira sensitiviti murid (contoh anak yatim atau anak angkat). Suara: suara AI Malaysia membaca teks.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const FAM=[["f_ibu", "👩", "Ibu"], ["f_bapa", "👨", "Bapa"], ["f_datuk", "👴", "Datuk"], ["f_nenek", "👵", "Nenek"], ["f_abang", "👦", "Abang"], ["f_kakak", "👧", "Kakak"], ["f_adik", "👶", "Adik"]],LOVE=[["k1", "🤗", "Memeluk ibu sebelum ke sekolah", "1"], ["k2", "🚗", "Membantu bapa mencuci kereta", "1"], ["k3", "💌", "Membuat kad ucapan untuk nenek", "1"], ["k4", "🙏", "Mengucapkan terima kasih kepada datuk", "1"], ["k5", "🧸", "Berkongsi mainan dengan adik", "1"], ["k6", "😤", "Menjerit kepada adik", "0"], ["k7", "✋", "Merampas mainan abang", "0"], ["k8", "🙈", "Tidak mendengar nasihat ibu", "0"]],EMO={"gembira": "😀", "sedih": "😢", "takut": "😨", "cemas": "😰", "marah": "😠", "malu": "😳"},FEEL=[["p1", "🎁", "Kamu menerima hadiah hari jadi.", "gembira"], ["p2", "🤒", "Ahli keluarga kamu sakit.", "sedih"], ["p3", "👻", "Kamu menonton cerita seram.", "takut"], ["p4", "🍱", "Bekal makanan kamu hilang.", "sedih"], ["p5", "🚨", "Loceng kebakaran berbunyi.", "cemas"], ["p6", "✏️", "Kawan mengambil pensel kamu tanpa izin.", "marah"], ["p7", "🎤", "Kamu tersalah sebut di hadapan kelas.", "malu"], ["p8", "🏆", "Pasukan kamu menang pertandingan.", "gembira"]],CALM=[["m1", "🍱", "Bekal makanan kamu hilang. Apa patut kamu buat?", "Beritahu guru", ["Menangis kuat-kuat", "Ambil bekal kawan"]], ["m2", "🎁", "Kamu menerima hadiah. Apa patut kamu buat?", "Ucap terima kasih", ["Terus buka dan buang kotak", "Minta hadiah lagi"]], ["m3", "🚨", "Loceng kebakaran berbunyi. Apa patut kamu buat?", "Tarik nafas dan ikut arahan guru", ["Lari tanpa arah", "Bersembunyi di bawah meja"]], ["m4", "😠", "Kamu rasa marah dengan kawan. Apa patut kamu buat?", "Tarik nafas dan kira hingga sepuluh", ["Pukul kawan", "Baling barang"]], ["m5", "😢", "Kamu rasa sedih. Apa patut kamu buat?", "Bercerita dengan ibu bapa atau guru", ["Diam dan simpan sendiri", "Merajuk sepanjang hari"]]];
+let card={em:'',tx:''},lit=0;
+const levels=[
+ {name:'Keluargaku',sub:'1.1.11',make(){const s=pick(FAM);card={em:'👂',tx:'Dengar dan pilih!'};
+   const opts=shuffle([s,...shuffle(FAM.filter(x=>x!==s)).slice(0,2)]).map(x=>({id:x[0],html:`<span class="b">${x[1]}</span>${x[2]}`,phone:x[1]+' '+x[2]}));
+   return {text:'Dengar dan pilih ahli keluarga.',opts,answer:s[0],say:['q_fam',s[0]],sayAgain:[s[0]],reveal:s[1]+' '+s[2],phonePic:'👂',phonePrompt:'Dengar dan pilih'}}},
+ {name:'Tanda Sayang',sub:'1.1.14',make(){const s=pick(LOVE);card={em:s[1],tx:s[2]};
+   return {text:s[2],opts:[{id:'1',html:'<span class="b">💗</span>Tanda sayang',cls:'ok',phone:'💗 Tanda sayang'},{id:'0',html:'<span class="b">💔</span>Bukan',cls:'no',phone:'💔 Bukan'}],answer:s[3],say:[s[0],'q_love'],sayAgain:[s[0]],sayAnswer:[s[3]==='1'?'sayang':'tidak'],reveal:s[3]==='1'?'Tanda kasih sayang 💗':'Bukan tanda kasih sayang',phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Apa Perasaannya?',sub:'4.1.15',make(){const s=pick(FEEL);card={em:s[1],tx:s[2]};const es=shuffle([s[3],...shuffle(Object.keys(EMO).filter(e=>e!==s[3])).slice(0,2)]);
+   return {text:s[2],opts:es.map(e=>({id:e,html:`<span class="b">${EMO[e]}</span>${e[0].toUpperCase()+e.slice(1)}`,phone:EMO[e]+' '+e})),answer:s[3],say:[s[0],'q_rasa'],sayAgain:[s[0]],sayAnswer:['e_'+s[3]],reveal:EMO[s[3]]+' '+s[3],phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Tenangkan Diri',sub:'4.1.16',make(){const s=pick(CALM);card={em:s[1],tx:s[2]};
+   return {text:s[2],opts:shuffle([s[3],...s[4]]).map(x=>({id:x,label:x,cls:'sm',phone:x})),answer:s[3],say:[s[0]],reveal:s[3],phonePic:s[1],phonePrompt:s[2]}}}
+];
+SRSC.create({game:'am-rumah',title:'Rumah Kasih Sayang',lang:'ms',levels,intro:['intro'],startOn:'home',replay:'hear',music:{mel:[392,440,494,0,440,392,330,0,349,392,440,0,392,349,330,0],bass:[98,110,131,98],ms:260,wave:'sine'},
+ onQuestion(){$('em').textContent=card.em;$('tx').textContent=card.tx;$('msg').textContent=''},
+ onRight(){const w=$('w'+(lit%5));w.classList.add('lit');lit++;if(lit%5===0){A.sfx.fanfare();SRSC.confetti(60);setTimeout(()=>document.querySelectorAll('.win').forEach(x=>x.classList.remove('lit')),1500)}else A.sfx.sparkle()},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js"></script>
+</body>
+</html>
