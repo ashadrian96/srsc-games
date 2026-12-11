@@ -143,15 +143,21 @@ const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Ma
 const TEAM=[{name:'Harimau',em:'🐅',c:0xff8a1f,css:'#ff8a1f'},{name:'Gajah',em:'🐘',c:0x3d7be0,css:'#3d7be0'}];
 /* ================= audio (volume handled by shared/menu-btn.js) ================= */
 let ac=null,master=null;
-function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);loadSmp()}catch(e){}}
+function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);loadSmp();preloadVox()}catch(e){}}
 function noise(d,type,f,v,t0){if(!ac)return;const t=ac.currentTime+(t0||0),n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t)}
 function tone(f,d,type,v,t0,f2){if(!ac)return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
 // recorded-style sounds (assets/sfx): real racket 'thwack', smash crack, shuttle landing, shoe squeaks, racket swish
-const SMP={},SMPN={hit:3,smash:2,soft:2,swish:3,squeak:3,floor:1,whiff:1};
+const SMP={},SMPN={hit:6,smash:4,soft:4,oops:4,swish:3,squeak:3,floor:1,whiff:1};
 function loadSmp(){for(const [b,n] of Object.entries(SMPN))for(let i=0;i<n;i++){const k=n>1?b+i:b;fetch('assets/sfx/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(buf=>{(SMP[b]=SMP[b]||[]).push(buf)}).catch(()=>{})}}
 function smp(b,vol,rate){const L=SMP[b];if(!ac||!L||!L.length)return false;const src=ac.createBufferSource(),g=ac.createGain();src.buffer=L[Math.floor(Math.random()*L.length)];
  src.playbackRate.value=(rate||1)*(.94+Math.random()*.12);g.gain.value=vol??1;src.connect(g);g.connect(master);src.start();return true}
-const sfx={hit(){if(smp('hit',.95))return;noise(.06,'highpass',2500,.5);tone(900,.06,'triangle',.25,0,500)},swish(){smp('swish',.35)},squeak(){smp('squeak',.32)},smash(){if(smp('smash',1))return;noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
+// English commentator (Kokoro TTS, styled for feeling) — never talks over itself
+const VOX={},VN={smash:3,perfect:3,early:2,weak:2,miss:2,pt_h:2,pt_g:2,rally:2},vState={until:0};
+function vox(b,chance){if(!ac||(chance!=null&&Math.random()>chance))return;const now=performance.now();if(now<vState.until)return;const n=VN[b]||0,key=n?b+Math.floor(Math.random()*n):b;
+ vState.until=now+900;const go=buf=>{const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;s.buffer=buf;s.connect(g);g.connect(master);s.start();vState.until=performance.now()+buf.duration*1000+150};
+ if(VOX[key]){go(VOX[key]);return}fetch('assets/voice/'+key+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(buf=>{VOX[key]=buf;go(buf)}).catch(()=>{})}
+function preloadVox(){for(const [b,n] of Object.entries(VN))for(let i=0;i<n;i++){const k=b+i;fetch('assets/voice/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(buf=>VOX[k]=buf).catch(()=>{})}}
+const sfx={oops(){smp('oops',.75)},hit(){if(smp('hit',.95))return;noise(.06,'highpass',2500,.5);tone(900,.06,'triangle',.25,0,500)},swish(){smp('swish',.35)},squeak(){smp('squeak',.32)},smash(){if(smp('smash',1))return;noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
  soft(){if(smp('soft',.8))return;noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},whiff(){if(smp('whiff',.7))return;noise(.18,'bandpass',900,.25)},serveCue(){tone(880,.09,'triangle',.25);tone(1320,.14,'triangle',.22,.1)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
  floor(){if(smp('floor',.9))return;tone(160,.12,'sine',.4,0,90)},cheer(){noise(1.4,'bandpass',1100,.35);noise(1.2,'lowpass',500,.3,.1)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.3,i*.13))}};
 const clips={};function clip(k){if(!ac)return;const go=b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.start()};if(clips[k]){go(clips[k]);return}fetch('../shared/audio/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>{clips[k]=b;go(b)}).catch(()=>{})}
@@ -395,7 +401,7 @@ function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rot
 function serve(){G.lock=[0,0];G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
  for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
  const sid=G.serveId=(G.serveId||0)+1;if(G.mode==='cpu'&&G.server===1)setTimeout(()=>{if(G.state==='serve'&&G.serveId===sid&&G.mode==='cpu')swing(1,Math.random()<.2,.5)},1300);rotateTurns();drawBoard();
- {const gm=gamePointMsg();pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
+ {const gm=gamePointMsg();if(gm)setTimeout(()=>{vState.until=0;vox(gm.includes('Seri')?'deuce':'gamepoint')},500);else if(G.score[0]+G.score[1]===0)setTimeout(()=>vox('ready'),300);pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
 const now0=()=>performance.now();
 function launch(from,kind,speed,aim){
  const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650,weak:1750}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
@@ -422,27 +428,27 @@ function swing(side,drop,power){
  const p=(now-s.t0)/s.dur;{const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
   if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
    // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
-   P[side].fall=1;sfx.squeak();if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
+   P[side].fall=1;sfx.squeak();sfx.oops();setTimeout(()=>vox(s.miss[side]>=2?'miss':'early'),250);if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
  G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak';
  let kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
  if(kind==='clear'&&(p<.82||p>1.06))kind='weak';   // badly timed: a slow floaty lob to mid-court = free smash chance for the other side
  const speed=Math.max(.55,1-G.rally*.025)*(perfect?.92:1)*(G.rally>=8?.9:1);   // long rallies heat up and get faster
  const aim=kind==='weak'?rnd(-.3,.3):clamp((p-.92)/.16,-1,1);G.stat.hits[side]++;if(kind==='smash')G.stat.smash[side]++;
- if(G.rally>=8&&G.rally%4===0)setTimeout(()=>pop('🔥 Rali Panas! '+G.rally,'#ff9f1c'),450);
+ if(G.rally>=8&&G.rally%4===0)setTimeout(()=>{pop('🔥 Rali Panas! '+G.rally,'#ff9f1c');vox('rally')},450);
  const nc=SHOT_COL[shotType({kind})];P[side].swKind=kind==='weak'?'clear':kind;P[side].swDur={smash:330,drop:540,clear:400,weak:420}[kind];
- if(kind==='smash'){sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side)}
- else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a')}
+ if(kind==='smash'){sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side);vox('smash')}
+ else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a');vox('weak',.7)}
  else if(kind==='drop'){sfx.soft();burst(hp,nc,6,2);word(side,'LEMBUT','#bff4ff')}
- else{sfx.hit();if(perfect){burst(hp,0xffd23f,14,4.5,.26);shock(hp,0xffd23f);shake=Math.max(shake,.35);word(side,'TEPAT!','#ffd23f')}else{burst(hp,nc,8,3);word(side,p<.84?'AWAL':'LEWAT',p<.84?'#7fd8ff':'#ffb36b')}}
+ else{sfx.hit();if(perfect){burst(hp,0xffd23f,14,4.5,.26);shock(hp,0xffd23f);shake=Math.max(shake,.35);word(side,'TEPAT!','#ffd23f');vox('perfect',.5)}else{burst(hp,nc,8,3);word(side,p<.84?'AWAL':'LEWAT',p<.84?'#7fd8ff':'#ffb36b')}}
  notify(side,{t:'hit',kind});launch(side,kind,speed,aim)}
 const turnIdx=[0,0];
 function point(winner){P[winner].cheer=1;P[1-winner].sad=1;G.state='point';G.stat.longest=Math.max(G.stat.longest,G.rally);G.score[winner]++;G.server=winner;turnIdx[0]++;turnIdx[1]++;sfx.floor();setTimeout(()=>{sfx.whistle();sfx.cheer()},150);
- pop('Mata '+TEAM[winner].name+' '+TEAM[winner].em,TEAM[winner].css);notify(winner,{t:'point',mine:true});notify(1-winner,{t:'point',mine:false});drawBoard();
+ pop('Mata '+TEAM[winner].name+' '+TEAM[winner].em,TEAM[winner].css);vState.until=0;setTimeout(()=>vox(winner?'pt_g':'pt_h'),350);notify(winner,{t:'point',mine:true});notify(1-winner,{t:'point',mine:false});drawBoard();
  const won=(G.score[winner]>=G.target&&G.score[winner]-G.score[1-winner]>=2)||G.score[winner]>=G.target+4;   // win by 2 (cap: target + 4)
  if(won){setTimeout(()=>finish(winner),1600);return}setTimeout(serve,2100)}
 function gamePointMsg(){const [a,b]=G.score,cap=G.target+4,gp=s=>{const me=G.score[s]+1,op=G.score[1-s];return (me>=G.target&&me-op>=2)||me>=cap};
  if(a===b&&a>=G.target-1)return '⚖️ Seri! Perlu menang 2 mata';if(gp(0))return '⭐ Mata Permainan: Harimau!';if(gp(1))return '⭐ Mata Permainan: '+(G.mode==='cpu'?'Komputer':'Gajah')+'!';return ''}
-function finish(w){G.state='over';G.winner=w;sfx.win();clip(w?'ms_menang_g':'ms_menang_h');pop(TEAM[w].name+' JUARA! 🏆',TEAM[w].css);confetti();
+function finish(w){G.state='over';G.winner=w;sfx.win();vState.until=0;setTimeout(()=>vox(w?'win_g':'win_h'),300);pop(TEAM[w].name+' JUARA! 🏆',TEAM[w].css);confetti();
  if(PH&&PH.on)PH.conns.forEach(p=>{try{p.conn.send({t:'win',team:w,mine:sideOf(p)===w,score:G.score.slice()})}catch(e){}});drawBoard();setTimeout(()=>{if(G.state==='over')showEnd(w)},3600)}
 function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kind==='smash'?skill-.25:s.kind==='drop'?skill-.08:skill);ok=ok&&G.rally<[14,24,60][G.diff];
  if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4)}
