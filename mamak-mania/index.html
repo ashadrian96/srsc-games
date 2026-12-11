@@ -28,7 +28,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .top{max-width:1080px;margin:0 auto;padding:12px max(3vw,12px) 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .top h1{margin:0 auto 0 0;font-size:clamp(28px,4.4vw,42px);line-height:1;color:var(--gold);text-shadow:0 3px 0 #8a3b12}
 .pill{background:var(--paper);color:var(--ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 #b98a52}
-.pill[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.pill[aria-pressed=false]:not(#phone):not(#rush):not(#battle){opacity:.55;text-decoration:line-through}
 #phone[aria-pressed=true]{background:var(--gold)}#rush[aria-pressed=false]{opacity:1;text-decoration:none}#rush[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1f16}
 .coins{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:24px;color:var(--gold);white-space:nowrap}
 .tabs{max-width:1080px;margin:10px auto 0;padding:0 max(3vw,12px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -367,5 +367,6 @@ try{PH=PhoneHost({game:'mamak',button:$('phone'),
 applyUpgrades();drawTabs();startStage(0);
 }
 </script>
+<script src="../shared/menu-btn.js"></script>
 </body>
 </html>
