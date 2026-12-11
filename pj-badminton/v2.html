@@ -143,12 +143,17 @@ const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Ma
 const TEAM=[{name:'Harimau',em:'🐅',c:0xff8a1f,css:'#ff8a1f'},{name:'Gajah',em:'🐘',c:0x3d7be0,css:'#3d7be0'}];
 /* ================= audio (volume handled by shared/menu-btn.js) ================= */
 let ac=null,master=null;
-function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination)}catch(e){}}
+function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);loadSmp()}catch(e){}}
 function noise(d,type,f,v,t0){if(!ac)return;const t=ac.currentTime+(t0||0),n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t)}
 function tone(f,d,type,v,t0,f2){if(!ac)return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
-const sfx={hit(){noise(.06,'highpass',2500,.5);tone(900,.06,'triangle',.25,0,500)},smash(){noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
- soft(){noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},whiff(){noise(.18,'bandpass',900,.25)},serveCue(){tone(880,.09,'triangle',.25);tone(1320,.14,'triangle',.22,.1)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
- floor(){tone(160,.12,'sine',.4,0,90)},cheer(){noise(1.4,'bandpass',1100,.35);noise(1.2,'lowpass',500,.3,.1)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.3,i*.13))}};
+// recorded-style sounds (assets/sfx): real racket 'thwack', smash crack, shuttle landing, shoe squeaks, racket swish
+const SMP={},SMPN={hit:3,smash:2,soft:2,swish:3,squeak:3,floor:1,whiff:1};
+function loadSmp(){for(const [b,n] of Object.entries(SMPN))for(let i=0;i<n;i++){const k=n>1?b+i:b;fetch('assets/sfx/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(buf=>{(SMP[b]=SMP[b]||[]).push(buf)}).catch(()=>{})}}
+function smp(b,vol,rate){const L=SMP[b];if(!ac||!L||!L.length)return false;const src=ac.createBufferSource(),g=ac.createGain();src.buffer=L[Math.floor(Math.random()*L.length)];
+ src.playbackRate.value=(rate||1)*(.94+Math.random()*.12);g.gain.value=vol??1;src.connect(g);g.connect(master);src.start();return true}
+const sfx={hit(){if(smp('hit',.95))return;noise(.06,'highpass',2500,.5);tone(900,.06,'triangle',.25,0,500)},swish(){smp('swish',.35)},squeak(){smp('squeak',.32)},smash(){if(smp('smash',1))return;noise(.12,'bandpass',1800,.9);tone(1200,.18,'sawtooth',.18,0,200);noise(.3,'lowpass',600,.25,.05)},
+ soft(){if(smp('soft',.8))return;noise(.05,'highpass',3500,.25);tone(1400,.05,'sine',.12)},whiff(){if(smp('whiff',.7))return;noise(.18,'bandpass',900,.25)},serveCue(){tone(880,.09,'triangle',.25);tone(1320,.14,'triangle',.22,.1)},whistle(){tone(2300,.12,'square',.08);tone(2300,.25,'square',.08,.16)},
+ floor(){if(smp('floor',.9))return;tone(160,.12,'sine',.4,0,90)},cheer(){noise(1.4,'bandpass',1100,.35);noise(1.2,'lowpass',500,.3,.1)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.3,i*.13))}};
 const clips={};function clip(k){if(!ac)return;const go=b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.start()};if(clips[k]){go(clips[k]);return}fetch('../shared/audio/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>{clips[k]=b;go(b)}).catch(()=>{})}
 /* ================= 3D scene ================= */
 const cv=$('cv');let renderer;
@@ -344,7 +349,7 @@ const shuttle=new THREE.Group();
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
 const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
-const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='serve')?'chance':'normal';
+const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='serve'||s.kind==='weak')?'chance':'normal';
 const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4fc3ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));glow.scale.set(.9,.9,.9);scene.add(glow);
 const trail=[];for(let i=0;i<16;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));s.scale.setScalar(.42*(1-i/18));scene.add(s);trail.push(s)}
@@ -374,7 +379,7 @@ function confetti(){const cols=[0xffd23f,0xff8a1f,0x3d7be0,0xffffff,0xff5a5f,0x2
 /* ================= game ================= */
 const G={lock:[0,0],stat:{longest:0,smash:[0,0],hits:[0,0]},mode:null,state:'setup',score:[0,0],target:5,diff:1,server:0,rally:0,shot:null,lastSwing:[0,0],cpuAt:null,winner:null,fallen:null};
 // aim: -1 = the hitter's left, +1 = right (early swing goes left, late swing goes right)
-function hitSpot(side,kind,aim){const sgn=side?-1:1,z={drop:2.3,smash:3.9,clear:5.2,serve:4.9}[kind]*sgn;
+function hitSpot(side,kind,aim){const sgn=side?-1:1,z={drop:2.3,smash:3.9,clear:5.2,serve:4.9,weak:3.3}[kind]*sgn;
  const x=aim==null?rnd(-1.9,1.9):(side===1?1:-1)*aim*2.1+rnd(-.35,.35);   // hitter 0 faces -z (its left is -x); hitter 1 faces +z (its left is +x)
  return {x:clamp(x,-CW/2+.6,CW/2-.6),z}}
 function pop(t,c){const p=$('pop');p.textContent=t;p.style.color=c||'#ffd23f';p.classList.remove('on');void p.offsetWidth;p.classList.add('on');clearTimeout(pop.t);pop.t=setTimeout(()=>p.classList.remove('on'),950)}
@@ -393,16 +398,16 @@ function serve(){G.lock=[0,0];G.state='serve';G.shot=null;G.fallen=null;G.rally=
  {const gm=gamePointMsg();pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
 const now0=()=>performance.now();
 function launch(from,kind,speed,aim){
- const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
+ const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650,weak:1750}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
  const h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),off=contactOffset(P[to]);
- const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0}[kind],t0:performance.now(),dur};
+ const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0,weak:6.2}[kind],t0:performance.now(),dur};
  G.shot=s;G.state='flight';P[to].hop=1;if(now0()>G.lock[to]-650)G.lock[to]=0;
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
  if(G.mode==='cpu'&&to===1)s.cpuAt=rnd(.86,.97);   // checked every frame (timers can lag on slow PCs)
  drawBoard();
  setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready',type:shotType(s)})},Math.max(0,dur*.62-120))}
-const DRAG={serve:2.6,clear:2.8,drop:2.2,smash:1.4},RISE={serve:.72,clear:.68,drop:.8,smash:1};
+const DRAG={serve:2.6,clear:2.8,drop:2.2,smash:1.4,weak:3},RISE={serve:.72,clear:.68,drop:.8,smash:1,weak:.62};
 const uOf=(k,p)=>(1-Math.exp(-k*p))/(1-Math.exp(-k)),duEnd=k=>k*Math.exp(-k)/(1-Math.exp(-k));
 function shotPos(s,p,out){const k=DRAG[s.kind]||2.4;
  if(p>1){const q=p-1,v=duEnd(k)*.6;return out.set(s.x1+(s.x1-s.x0)*v*q,s.y1-q*q*14-q*2.6,s.z1+(s.z1-s.z0)*v*q)}   // past the racket: drops almost straight down
@@ -411,20 +416,22 @@ function shotPos(s,p,out){const k=DRAG[s.kind]||2.4;
  return out.set(lerp(s.x0,s.x1,u),y,lerp(s.z0,s.z1,u))}
 function swing(side,drop,power){
  if(G.state==='setup'||G.state==='over')return;
- const now=performance.now();if(now-G.lastSwing[side]<320||now<(G.lock[side]||0))return;G.lastSwing[side]=now;P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
+ const now=performance.now();if(now-G.lastSwing[side]<320||now<(G.lock[side]||0))return;G.lastSwing[side]=now;initAudio();sfx.swish();P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
  if(G.state==='serve'){if(side!==G.server)return;P[side].swKind='serve';P[side].swDur=480;sfx.hit();burst(hp,0xffd23f,7,3);word(side,'SERVIS!','#ffd23f');G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),60);return}
  const s=G.shot;if(!s||G.state!=='flight'||s.to!==side)return;
  const p=(now-s.t0)/s.dur;{const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
   if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
    // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
-   if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+650;word(side,'TERLALU AWAL','#d6dee8')}return}}if(p>1.14)return;
- G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve';
- const kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
+   P[side].fall=1;sfx.squeak();if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
+ G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak';
+ let kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
+ if(kind==='clear'&&(p<.82||p>1.06))kind='weak';   // badly timed: a slow floaty lob to mid-court = free smash chance for the other side
  const speed=Math.max(.55,1-G.rally*.025)*(perfect?.92:1)*(G.rally>=8?.9:1);   // long rallies heat up and get faster
- const aim=clamp((p-.92)/.16,-1,1);G.stat.hits[side]++;if(kind==='smash')G.stat.smash[side]++;
+ const aim=kind==='weak'?rnd(-.3,.3):clamp((p-.92)/.16,-1,1);G.stat.hits[side]++;if(kind==='smash')G.stat.smash[side]++;
  if(G.rally>=8&&G.rally%4===0)setTimeout(()=>pop('🔥 Rali Panas! '+G.rally,'#ff9f1c'),450);
- const nc=SHOT_COL[shotType({kind})];P[side].swKind=kind;P[side].swDur={smash:330,drop:540,clear:400}[kind];
+ const nc=SHOT_COL[shotType({kind})];P[side].swKind=kind==='weak'?'clear':kind;P[side].swDur={smash:330,drop:540,clear:400,weak:420}[kind];
  if(kind==='smash'){sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side)}
+ else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a')}
  else if(kind==='drop'){sfx.soft();burst(hp,nc,6,2);word(side,'LEMBUT','#bff4ff')}
  else{sfx.hit();if(perfect){burst(hp,0xffd23f,14,4.5,.26);shock(hp,0xffd23f);shake=Math.max(shake,.35);word(side,'TEPAT!','#ffd23f')}else{burst(hp,nc,8,3);word(side,p<.84?'AWAL':'LEWAT',p<.84?'#7fd8ff':'#ffb36b')}}
  notify(side,{t:'hit',kind});launch(side,kind,speed,aim)}
@@ -438,7 +445,7 @@ function gamePointMsg(){const [a,b]=G.score,cap=G.target+4,gp=s=>{const me=G.sco
 function finish(w){G.state='over';G.winner=w;sfx.win();clip(w?'ms_menang_g':'ms_menang_h');pop(TEAM[w].name+' JUARA! 🏆',TEAM[w].css);confetti();
  if(PH&&PH.on)PH.conns.forEach(p=>{try{p.conn.send({t:'win',team:w,mine:sideOf(p)===w,score:G.score.slice()})}catch(e){}});drawBoard();setTimeout(()=>{if(G.state==='over')showEnd(w)},3600)}
 function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kind==='smash'?skill-.25:s.kind==='drop'?skill-.08:skill);ok=ok&&G.rally<[14,24,60][G.diff];
- if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='clear'||s.kind==='serve',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4)}
+ if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4)}
 /* ================= loop ================= */
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now();
 // players move on a timed path so they always arrive in time, whatever the frame rate
@@ -452,9 +459,10 @@ function animKid(k,i,dt,t){
  else{const a=1-Math.exp(-dt/140);k.x+=(k.tx-k.x)*a;k.z+=(k.tz-k.z)*a}
  const av=1-Math.exp(-dt/50),ivx=dt>0?(k.x-px)/dt:0,ivz=dt>0?(k.z-pz)/dt:0;k.vx=E(k.vx||0,ivx,av);k.vz=E(k.vz||0,ivz,av);
  const sp=Math.hypot(k.vx,k.vz);k.runA=E(k.runA||0,Math.min(1,sp/.003),1-Math.exp(-dt/80));k.ph=(k.ph||0)+sp*dt*6.2;   // stride follows distance, so feet don't slide
- for(const p of ['swing','jump','cheer','sad'])if(k[p]>0)k[p]=Math.max(0,k[p]-dt/(p==='swing'?(k.swDur||400):{jump:650,cheer:1900,sad:1900}[p]));
+ for(const p of ['swing','jump','cheer','sad','fall'])if(k[p]>0)k[p]=Math.max(0,k[p]-dt/(p==='swing'?(k.swDur||400):{jump:650,cheer:1900,sad:1900,fall:1000}[p]));
  let jy=Math.sin(Math.min(1,k.jump)*Math.PI)*.7;if(k.cheer>0)jy=Math.abs(Math.sin(t/160))*.35;
  if(k.air&&jy<.02)dust(k.x,k.z,6,.35);k.air=jy>.05;
+ {const pv=k.lastSp||0;if(pv>.0034&&sp<pv*.55&&t-(k.sqT||0)>420){k.sqT=t;sfx.squeak()}k.lastSp=sp}   // shoes squeak when stopping hard
  if(sp>.0032){k.dustT=(k.dustT||0)-dt;if(k.dustT<=0){k.dustT=95;dust(k.x,k.z,1,.26)}}
  k.root.position.set(k.x,jy,k.z);
  const run=Math.sin(k.ph),ra=k.runA,ready=k.cheer<=0&&k.sad<=0,A=1-Math.exp(-dt/55),sw=k.swing>0;
@@ -510,6 +518,10 @@ function animKid(k,i,dt,t){
  let hy=Math.sin(t/900+i)*.05,hx2=k.sad>0?.45:k.cheer>0?-.25:0;
  if(shuttle.visible&&ready){const dx=sg*(shuttle.position.x-k.x),dz=sg*(shuttle.position.z-k.z),d=Math.hypot(dx,dz);hy=clamp(Math.atan2(dx,dz),-.7,.7)*(dz>-.5?1:.3);hx2=-clamp(Math.atan2(shuttle.position.y-1.6,Math.max(.5,d)),-.2,.55)}
  k.head.rotation.y=E(k.head.rotation.y,hy,A);k.head.rotation.x=E(k.head.rotation.x,hx2,A)
+ if(k.fall>0){const F2=A*2.2,q=Math.sin(Math.min(1,(1-k.fall)*1.6)*Math.PI/2);   // stumble: drop to one knee, then get back up
+  k.body.position.y=E(k.body.position.y,-.3*q*(k.fall>.25?1:k.fall*4),F2);k.body.rotation.x=E(k.body.rotation.x,.5*q,F2);k.body.rotation.z=E(k.body.rotation.z,.12*Math.sin(t/60)*k.fall,F2);
+  const [Rl,Ll]=k.legs;Rl.hip.rotation.x=E(Rl.hip.rotation.x,-1.3,F2);Rl.knee.rotation.x=E(Rl.knee.rotation.x,1.8,F2);Ll.hip.rotation.x=E(Ll.hip.rotation.x,.2,F2);Ll.knee.rotation.x=E(Ll.knee.rotation.x,1.5,F2);
+  k.arms[0].sh.rotation.x=E(k.arms[0].sh.rotation.x,-.9+Math.sin(t/70)*.4,F2);k.arms[1].sh.rotation.x=E(k.arms[1].sh.rotation.x,-1.4-Math.sin(t/70)*.4,F2);k.head.rotation.x=E(k.head.rotation.x,.3,F2)}
  if(k.tail)k.tail.forEach((g,n)=>{if(n)g.rotation.z=Math.sin(t/(k.tiger?260:200)-n*.7+i)*(.18+ra*.15)*(k.cheer>0?2:1)});
  if(k.trunk)k.trunk.forEach((g,n)=>{if(n)g.rotation.z=Math.sin(t/420-n*.6+i)*.06*(1+ra*2)})}
 function tagAt(el,obj,yOff,text){if(!text){el.hidden=true;return}obj.getWorldPosition(tmp);tmp.y+=yOff;tmp.project(camera);if(tmp.z>1){el.hidden=true;return}
