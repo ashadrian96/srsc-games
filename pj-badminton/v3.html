@@ -116,7 +116,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     </div>
     <div class="setup" id="setup">
       <img src="../shared/img/srsc-logo.png" alt="Logo SRSC" style="position:absolute;left:1.5%;top:2%;width:10%;height:auto;filter:drop-shadow(0 4px 0 #0003)">
-      <div class="winmsg" id="winmsg" hidden></div>
+      <div class="winmsg" id="winmsg" hidden></div><div style="position:absolute;left:63.5%;top:33%;transform:rotate(-8deg);background:#ff5a5f;color:#fff;font:800 clamp(14px,2.4vw,30px) 'Baloo 2',sans-serif;padding:.1em .5em;border-radius:999px;box-shadow:0 4px 0 #b3262b;pointer-events:none">3.0</div>
       <button class="hot a" data-m="cpu" aria-label="Lawan Komputer, 1 pemain"></button>
       <button class="hot b" data-m="duo" aria-label="2 Pemain, main bersama"></button>
       <button class="hot c" data-m="phone" aria-label="Raket Telefon, mod telefon"></button>
@@ -589,7 +589,12 @@ function animKid(k,i,dt,t){
  if(k.trunk)k.trunk.forEach((g,n)=>{if(n)g.rotation.z=Math.sin(t/420-n*.6+i)*.06*(1+ra*2)})}
 function tagAt(el,obj,yOff,text){if(!text){el.hidden=true;return}obj.getWorldPosition(tmp);tmp.y+=yOff;tmp.project(camera);if(tmp.z>1){el.hidden=true;return}
  el.hidden=false;if(el.textContent!==text)el.textContent=text;el.style.left=((tmp.x+1)/2*100)+'%';el.style.top=((1-tmp.y)/2*100)+'%'}
+// slow classroom PC? after a few seconds of low frame rate, drop to a lighter quality automatically
+const QA={prev:0,sum:0,n:0,level:0};
+function autoQuality(ft){if(document.hidden||ft>500||QA.level>=2)return;QA.sum+=ft;QA.n++;if(QA.n<120)return;const avg=QA.sum/QA.n;QA.sum=QA.n=0;
+ if(avg>40){QA.level++;if(QA.level===1){renderer.setPixelRatio(1);resize()}else{renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}console.info('Raket Juara: lighter quality',QA.level)}}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t;
+ autoQuality(t-QA.prev);QA.prev=t;
  for(const i of [0,1]){const s=G.shot;P[i].prep=(G.state==='flight'&&s&&s.to===i&&(t-s.t0)/s.dur>.35)||(G.state==='serve'&&G.server===i)}
  const frozen=performance.now()<(G.stopUntil||0);if(!frozen){animKid(P[0],0,dt,t);animKid(P[1],1,dt,t);updFX(dt)}updSwoosh(dt,frozen);updCrowd(t,G.state==='point'||G.state==='over');
  const ease=1-Math.exp(-dt/260);
