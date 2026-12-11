@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SRSC Games</title>
 <meta name="theme-color" content="#ffcf3f">
+<link rel="icon" href="shared/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -19,6 +20,7 @@ html{scroll-behavior:smooth}
 body{margin:0;font:18px/1.45 Andika,system-ui,sans-serif;color:var(--ink);background:var(--sun);overflow-x:clip}
 a{color:inherit}
 .hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,56px) 16px clamp(70px,9vw,100px);text-align:center;background:radial-gradient(circle at 20% 20%,#fff6c9 0 18%,transparent 19%),radial-gradient(circle at 85% 30%,#ffe78a 0 14%,transparent 15%),var(--sun)}
+.logo{display:block;width:clamp(110px,16vw,170px);height:auto;margin:0 auto 6px;filter:drop-shadow(0 6px 0 #0002);animation:bob 4s ease-in-out infinite}
 .hero h1{margin:0;font:800 clamp(46px,10vw,96px)/.95 "Baloo 2",sans-serif;letter-spacing:-1px;text-shadow:0 5px 0 #fff}
 .hero h1 span{display:inline-block;animation:hop 2.4s ease-in-out infinite}
 .hero h1 span:nth-child(2){animation-delay:.15s;color:#e5483a}.hero h1 span:nth-child(3){animation-delay:.3s;color:#1f9d55}.hero h1 span:nth-child(4){animation-delay:.45s;color:#1f6fd1}
@@ -66,6 +68,7 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
 </head>
 <body>
 <header class="hero">
+  <img class="logo" src="shared/img/srsc-logo.png" alt="Logo Sekolah Rendah Seri Cemerlang" width="300" height="298">
   <h1><span>SRSC</span> <span>G</span><span>a</span><span>mes</span></h1>
   <p>Jom main sambil belajar! Pilih subjek, tekan permainan, dan lawan kawan sekelas.</p>
   <div class="mascots" aria-hidden="true"><span>🦉</span><span>🐅</span><span>🤖</span><span>🐘</span><span>🐪</span><span>🦸</span></div>
@@ -160,8 +163,11 @@ function sched(){while(nextT<ac.currentTime+.25){const i=step%64,t=nextT;
 function start(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.55;bus.connect(ac.destination)}
  try{ac.resume()}catch(e){}if(timer)return;nextT=ac.currentTime+.05;timer=setInterval(sched,60);btn.setAttribute('aria-pressed','true');btn.textContent='🎵 Muzik: Hidup'}
 function stop(){clearInterval(timer);timer=null;btn.setAttribute('aria-pressed','false');btn.textContent='🎵 Muzik: Tutup'}
-btn.textContent=on?'🎵 Tekan untuk muzik':'🎵 Muzik: Tutup';
-btn.onclick=e=>{e.stopPropagation();on=!timer;try{localStorage.setItem('srsc-menu-music',on?'1':'0')}catch(x){}on?start():stop()};
+btn.textContent=on?'🎵 Muzik: Hidup':'🎵 Muzik: Tutup';btn.setAttribute('aria-pressed',on);
+// music is ON by default: try to start straight away (works when the browser allows sound, e.g. coming back from a game);
+// if the browser blocks sound until the first tap, it starts on the first tap or key press anywhere
+if(on){try{start();if(ac.state!=='running'){clearInterval(timer);timer=null;btn.setAttribute('aria-pressed','true');btn.textContent='🎵 Muzik: Hidup'}}catch(e){}}
+btn.onclick=e=>{e.stopPropagation();on=!(timer&&ac&&ac.state==='running');try{localStorage.setItem('srsc-menu-music',on?'1':'0')}catch(x){}on?start():stop()};
 const first=()=>{document.removeEventListener('pointerdown',first,true);document.removeEventListener('keydown',first,true);if(on&&!timer)start()};
 document.addEventListener('pointerdown',first,true);document.addEventListener('keydown',first,true);
 // fade out when leaving to a game so it doesn't cut harshly

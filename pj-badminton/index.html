@@ -84,6 +84,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="pop" id="pop"></div>
     <div class="toast" id="toast" hidden>📱 Nak guna telefon? Tekan <b>Mod Telefon</b> di atas</div>
     <div class="setup" id="setup">
+      <img src="../shared/img/srsc-logo.png" alt="Logo SRSC" style="position:absolute;left:1.5%;top:2%;width:10%;height:auto;filter:drop-shadow(0 4px 0 #0003)">
       <div class="winmsg" id="winmsg" hidden></div>
       <button class="hot a" data-m="cpu" aria-label="Lawan Komputer, 1 pemain"></button>
       <button class="hot b" data-m="duo" aria-label="2 Pemain, main bersama"></button>
@@ -155,6 +156,7 @@ for(let i=-2;i<=2;i++){box(2.4,.12,.5,lampM,i*4.5,11.2,-4);box(.3,.3,40,M(0x7777
 const banner=canvasTex(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);['#ff5a5f','#ffd23f','#2fb35b','#3d7be0'].forEach((c,i)=>gr.addColorStop(i/3,c));g.fillStyle='#fff8ea';g.fillRect(0,0,w,h);g.fillStyle=gr;g.fillRect(0,0,w,26);g.fillRect(0,h-26,w,26);
  g.font='800 150px "Baloo 2", sans-serif';g.textAlign='center';g.textBaseline='middle';const L=['S','R','S','C'],cols=['#e5483a','#2fb35b','#3d7be0','#ff8a1f'];L.forEach((c,i)=>{g.fillStyle=cols[i];g.fillText(c,w/2-165+i*110,h/2+8)});
  g.font='800 34px "Baloo 2"';g.fillStyle='#10243f';g.fillText('★  KEJOHANAN RAKET JUARA  ★',w/2,h-50)});
+{const lg=new Image();lg.onload=()=>{const c=banner.image,g=c.getContext('2d'),s=196,r=lg.width/lg.height;g.drawImage(lg,24,30,s*r,s);g.drawImage(lg,c.width-24-s*r,30,s*r,s);banner.needsUpdate=true};lg.src='../shared/img/srsc-logo.png'}
 const bn=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshStandardMaterial({map:banner,roughness:1}));bn.position.set(0,5.4,-16.6);scene.add(bn);
 const standM=M(0x2f9e7f),seatM=M(0x9aa4b0),boardM=M(0x2b56a8);
 const crowd=[];
