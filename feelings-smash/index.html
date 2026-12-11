@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feelings Smash</title>
+<meta name="claude:search" content="A badminton-style feelings game for Year 1 pupils. Players pick how they feel on their phone and swing it like a racket to smash a feeling shuttlecock onto the big screen, which says 'I am happy!' and adds it to a class mood board. There is no right or wrong answer; it practises saying and talking about feelings. Also known as a mood check-in or emotion game with motion controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bright, warm, safe — a feelings check-in that feels like a sports day, no right or wrong
+   IDEA: a badminton court; every feeling is a shuttlecock the child smashes over the net
+   PICTURE: the court with the net, flying feeling shuttles and the mood jars filling up
+   COLOUR and TYPE: court green and line white, sky blue, one colour per feeling; Baloo 2 + Andika
+   LAYOUT: top bar, court scene with banner, mood board of six jars, player chips */
+:root{color-scheme:light dark;--bg:light-dark(#eaf6ff,#0e1a2b);--ink:light-dark(#14243d,#eef4ff);--panel:light-dark(#fff,#18273d);--soft:light-dark(#5b6b85,#a9b8cf);--court:#2f9e5b;--court2:#268a4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Andika,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px}
+button:focus-visible{outline:4px solid #ff8a00;outline-offset:3px}
+.t{font-family:"Baloo 2",Andika,sans-serif;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1100px;margin:0 auto;padding:12px max(3vw,12px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font-size:clamp(28px,4.4vw,42px);line-height:1;color:#ff6b3d}
+.pill{background:var(--panel);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 light-dark(#c9dbef,#0a1220)}
+#phone{background:#1f6fd1;color:#fff;box-shadow:0 4px 0 #134a8f}#phone[aria-pressed=true]{background:#2fb35b;box-shadow:0 4px 0 #1d7a3c}
+#mus[aria-pressed=false],#voi[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+</style>
+<header class="top">
+  <h1 class="t">Feelings Smash</h1>
+  <button class="pill" id="phone" aria-pressed="false">📱 Phone mode</button>
+  <button class="pill" id="round">New round</button>
+  <button class="pill" id="mus" aria-pressed="true">♪ Music</button>
+  <button class="pill" id="voi" aria-pressed="true">Voice</button>
+</header>
+
+<style>
+.wrap{max-width:1100px;margin:12px auto 0;padding:0 max(3vw,12px)}
+.court{position:relative;height:clamp(320px,44vw,470px);border-radius:26px;overflow:hidden;background:linear-gradient(#8fd3ff,#d9f1ff 42%,transparent 42%)}
+.floor{position:absolute;left:-10%;right:-10%;bottom:0;height:62%;background:linear-gradient(var(--court2),var(--court));clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.floor::before{content:"";position:absolute;inset:6% 12% 0;border:5px solid #ffffffcc;border-bottom:0;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+.floor::after{content:"";position:absolute;left:50%;top:6%;bottom:0;width:5px;background:#ffffffcc;transform:translateX(-50%)}
+.net{position:absolute;left:12%;right:12%;top:44%;height:15%;background:repeating-linear-gradient(90deg,#ffffff55 0 2px,transparent 2px 12px),repeating-linear-gradient(0deg,#ffffff55 0 2px,transparent 2px 12px);border-top:8px solid #fff;z-index:2}
+.net::before,.net::after{content:"";position:absolute;top:-8px;width:8px;height:150%;background:#d9d9d9}
+.net::before{left:-8px}.net::after{right:-8px}
+.crowd{position:absolute;left:0;right:0;top:16%;height:20%;display:flex;justify-content:space-around;align-items:flex-end;font-size:clamp(20px,3vw,32px);opacity:.85}
+.crowd span{animation:cheer 1.6s ease-in-out infinite}.crowd span:nth-child(odd){animation-delay:-.8s}
+@keyframes cheer{50%{transform:translateY(-6px)}}
+.ask{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 20px;font-size:clamp(18px,2.4vw,26px);white-space:nowrap;z-index:5;box-shadow:0 4px 0 #0002}
+.banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--panel);color:var(--ink);border-radius:24px;padding:12px 26px;text-align:center;z-index:6;box-shadow:0 8px 0 #0002;transition:.3s cubic-bezier(.3,1.6,.5,1)}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.banner .who{font-size:16px;color:var(--soft);font-weight:700}
+.banner .say{font-size:clamp(30px,5vw,52px);line-height:1.1}
+.banner .why{font-size:clamp(15px,1.9vw,19px);margin-top:6px;color:var(--soft)}
+.shuttle{position:absolute;z-index:4;font-size:clamp(46px,6vw,70px);line-height:1;pointer-events:none;filter:drop-shadow(0 6px 6px #0004)}
+.shuttle::after{content:"";position:absolute;left:50%;top:-34%;width:70%;height:55%;transform:translateX(-50%);background:repeating-linear-gradient(90deg,#fff 0 4px,#e6e6e6 4px 7px);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);border-radius:4px}
+.boom{position:absolute;z-index:5;pointer-events:none}
+.boom i{position:absolute;width:14px;height:14px;border-radius:50%;animation:burst .9s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+.pads{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:5;padding:0 8px}
+.pad{background:#ffffffee;color:#14243d;border-radius:16px;padding:2px 10px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 0 #0003}
+.pad b{font-size:30px;line-height:1}
+.pad:active{transform:translateY(3px)}
+@media(max-width:600px){.pad span{display:none}.ask{white-space:normal;width:86%;text-align:center}}
+</style>
+<section class="wrap">
+  <div class="court" id="court">
+    <div class="floor"></div>
+    <div class="crowd" aria-hidden="true"><span>🙌</span><span>👏</span><span>🙌</span><span>📣</span><span>👏</span><span>🙌</span><span>👏</span></div>
+    <div class="net"></div>
+    <div class="ask t" id="ask">How do you feel today?</div>
+    <div class="banner" id="banner" aria-live="polite"><div class="who" id="bWho"></div><div class="say t" id="bSay"></div><div class="why" id="bWhy"></div></div>
+    <div class="pads" id="pads" aria-label="Tap a feeling to smash it"></div>
+  </div>
+</section>
+
+<style>
+.board{max-width:1100px;margin:14px auto 0;padding:0 max(3vw,12px)}
+.board h2{margin:0 0 8px;font-size:24px;line-height:1.1}
+.jars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.jar{background:var(--panel);border-radius:18px;padding:8px 6px 10px;text-align:center;box-shadow:0 4px 0 light-dark(#c9dbef,#0a1220)}
+.jar .glass{position:relative;height:110px;margin:0 auto 6px;width:72%;border:4px solid light-dark(#c9dbef,#3a4c68);border-top:0;border-radius:0 0 18px 18px;overflow:hidden}
+.jar .fill{position:absolute;left:0;right:0;bottom:0;transition:height .6s cubic-bezier(.3,1.5,.5,1)}
+.jar .em{font-size:30px;line-height:1}.jar .n{font:800 26px/1 "Baloo 2"}.jar .w{font-size:14px;font-weight:700;color:var(--soft)}
+.players{max-width:1100px;margin:12px auto 30px;padding:0 max(3vw,12px);display:flex;flex-wrap:wrap;gap:6px}
+.players span{background:var(--panel);border-radius:999px;padding:2px 12px;font-weight:700;font-size:15px}
+.foot{max-width:1100px;margin:0 auto 30px;padding:0 max(3vw,12px);font-size:14px;color:var(--soft)}
+@media(max-width:700px){.jars{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="board"><h2 class="t">Our class mood</h2><div class="jars" id="jars"></div></section>
+<div class="players" id="players"></div>
+<p class="foot">No right or wrong answers: every feeling is OK. Supports KP2027 Year 1 All About Me (M5–M8): describing themselves (LS 2.1.1), simple questions about themselves (2.2.2) and the Self-Development competency “express emotions appropriately”. Ask the follow-up on screen, e.g. “Why are you feeling happy?” Players join with 📱 Phone mode and swing their phone like a racket; you can also tap the feelings on the court.</p>
+
+<script src="../phone-host.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=[['happy','😀','#ffc83d'],['sad','😢','#4d9bff'],['angry','😠','#ff5a4a'],['sleepy','😴','#9b7bff'],['scared','😨','#33c3b6'],['excited','🤩','#ff7ac6']];
+const count=Object.fromEntries(F.map(f=>[f[0],0]));
+const last=new Map();let musicOn=true,voiceOn=true,started=false;
+// ---------- audio ----------
+let ac=null,master=null,musGain=null,voGain=null,musT=null;
+function initAudio(){if(ac){try{ac.resume()}catch(e){}return}try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);musGain=ac.createGain();musGain.gain.value=.09;musGain.connect(master);voGain=ac.createGain();voGain.gain.value=1.6;voGain.connect(master);music();F.forEach(f=>{load('f_i_'+f[0]).catch(()=>{});load('f_why_'+f[0]).catch(()=>{})});['f_how','f_swing','f_wow','f_round'].forEach(k=>load(k).catch(()=>{}))}catch(e){ac=null}}
+function note(f,t,d,type='triangle',v=.3,dest){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,type,freq,v){if(!ac)return;const n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+const SFX={
+ whoosh(p){if(!ac)return;const t=ac.currentTime,n=ac.createOscillator(),g=ac.createGain();noise(t,.35,'bandpass',800+p*1600,.5)},
+ smash(p){if(!ac)return;const t=ac.currentTime;noise(t,.18,'lowpass',2500,.9);note(90+p*60,t,.2,'sine',.5);[784,988,1175].forEach((f,i)=>note(f,t+.12+i*.07,.22,'triangle',.2))},
+ crowd(){if(!ac)return;const t=ac.currentTime;noise(t,1.1,'bandpass',1200,.18)}
+};
+function music(){if(!ac||musT)return;const mel=[523,659,784,659,587,698,880,698,523,659,784,1047,988,784,659,0],bs=[131,175,147,196];let s=0;
+ musT=setInterval(()=>{if(!musicOn||!ac)return;const t=ac.currentTime+.02,f=mel[s%16];if(f)note(f,t,.18,'triangle',.45,musGain);if(s%4===0)note(bs[(s/4)%4],t,.4,'sine',.7,musGain);if(s%2)noise(t,.04,'highpass',7000,.04);s++},190)}
+const buf={};let seq=0,src=null;
+function load(k){if(!buf[k])buf[k]=fetch('audio/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a));return buf[k]}
+function tts(t){if(!voiceOn||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}}
+async function say(keys,fb){if(!voiceOn)return;const id=++seq;try{src&&src.stop()}catch(e){}
+ if(!ac){tts(fb);return}musGain.gain.setTargetAtTime(.025,ac.currentTime,.05);
+ for(const k of keys){if(id!==seq)return;let b;try{b=await load(k)}catch(e){tts(fb);break}if(id!==seq)return;
+  await new Promise(r=>{const s=ac.createBufferSource();s.buffer=b;s.connect(voGain);s.onended=r;src=s;s.start()});await new Promise(r=>setTimeout(r,150))}
+ if(id===seq)musGain.gain.setTargetAtTime(.09,ac.currentTime,.3)}
+// ---------- court ----------
+$('pads').innerHTML=F.map(f=>`<button class="pad" data-f="${f[0]}"><b>${f[1]}</b><span>${f[0]}</span></button>`).join('');
+function drawJars(){const max=Math.max(4,...Object.values(count));$('jars').innerHTML=F.map(f=>`<div class="jar"><div class="em">${f[1]}</div><div class="glass"><div class="fill" style="height:${count[f[0]]/max*100}%;background:${f[2]}"></div></div><div class="n">${count[f[0]]}</div><div class="w">${f[0]}</div></div>`).join('')}
+function drawPlayers(){const ps=[...last.entries()];$('players').innerHTML='';ps.forEach(([n,f])=>{const s=document.createElement('span');const e=F.find(x=>x[0]===f);s.textContent=(e?e[1]+' ':'')+n;$('players').appendChild(s)})}
+let queue=[],busy=false;
+function smash(name,feel,power){queue.push([name,feel,power]);if(!busy)nextSmash()}
+function nextSmash(){
+ const job=queue.shift();if(!job){busy=false;return}busy=true;
+ const [name,feel,power]=job,f=F.find(x=>x[0]===feel);if(!f){nextSmash();return}
+ const c=$('court'),W=c.clientWidth,H=c.clientHeight,el=document.createElement('div');el.className='shuttle';el.textContent=f[1];c.appendChild(el);
+ const sx=W*(.2+Math.random()*.6),sy=H*.95,ex=W*(.25+Math.random()*.5),ey=H*.2,peak=H*(.05-power*.05),dur=1100-power*500;
+ SFX.whoosh(power);const t0=performance.now();
+ (function fly(t){const k=Math.min(1,(t-t0)/dur),x=sx+(ex-sx)*k,y=(1-k)*(1-k)*sy+2*(1-k)*k*peak+k*k*ey;el.style.left=x-30+'px';el.style.top=y-30+'px';el.style.transform=`rotate(${k*540}deg) scale(${1-.35*k})`;
+  if(k<1)requestAnimationFrame(fly);else{el.remove();boom(ex,ey,f[2],power);land(name,f)}})(t0);
+}
+function boom(x,y,col,p){const b=document.createElement('div');b.className='boom';b.style.left=x+'px';b.style.top=y+'px';const n=14+Math.round(p*16);b.innerHTML=[...Array(n)].map((_,i)=>{const a=i/n*6.283,r=60+p*90;return `<i style="background:${i%3?col:'#fff'};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px"></i>`}).join('');$('court').appendChild(b);setTimeout(()=>b.remove(),1000);SFX.smash(p);if(p>.75)SFX.crowd()}
+function land(name,f){
+ count[f[0]]++;drawJars();if(name){last.set(name,f[0]);drawPlayers()}
+ $('bWho').textContent=name?name+' says:':'';$('bSay').textContent='I am '+f[0]+'! '+f[1];$('bWhy').textContent='Ask: “Why are you feeling '+f[0]+'?”';
+ const bn=$('banner');bn.classList.add('show');
+ say(['f_i_'+f[0]],'I am '+f[0]);
+ setTimeout(()=>{bn.classList.remove('show');setTimeout(nextSmash,250)},2300);
+}
+$('pads').addEventListener('click',e=>{const b=e.target.closest('.pad');if(!b)return;initAudio();started=true;smash('',b.dataset.f,.6)});
+$('court').addEventListener('click',e=>{if(started||e.target.closest('button'))return;initAudio();started=true;say(['f_how'],'How do you feel today?')});
+$('round').onclick=()=>{initAudio();started=true;F.forEach(f=>count[f[0]]=0);last.clear();drawJars();drawPlayers();$('ask').textContent='How do you feel now?';say(['f_round'],'New round! How do you feel now?');PH&&PH.on&&PH.all({t:'round'})};
+$('mus').onclick=()=>{initAudio();musicOn=!musicOn;$('mus').setAttribute('aria-pressed',musicOn)};
+$('voi').onclick=()=>{voiceOn=!voiceOn;$('voi').setAttribute('aria-pressed',voiceOn);if(!voiceOn){seq++;try{src&&src.stop();speechSynthesis.cancel()}catch(e){}}};
+// ---------- phones as rackets ----------
+const lastHit=new Map();
+let PH=null;
+try{PH=PhoneHost({game:'smash',button:$('phone'),phoneUrl:'racket.html?room=',
+ intro:'Scan with a phone camera to join. Pick how you feel on your phone, then swing it like a badminton racket to smash your feeling onto the screen. There is no right or wrong!',
+ onOpen(){initAudio();started=true},
+ onJoin(p){SFX.whoosh(.3)},
+ onStart(){say(['f_how','f_swing'],'How do you feel today? Pick a feeling, then swing your phone to smash it!')},
+ onAnswer(){return true},
+ onMessage(p,m,reply){
+  if(m.t!=='smash')return;const now=Date.now();if(now-(lastHit.get(p.conn.peer)||0)<1500)return;lastHit.set(p.conn.peer,now);
+  if(!F.some(f=>f[0]===m.feel))return;const pw=Math.max(.2,Math.min(1,Number(m.power)||.5));
+  smash(p.name,m.feel,pw);reply({t:'hit',feel:m.feel})}})}catch(e){PH=null}
+drawJars();
+}
+</script>
+</body>
+</html>

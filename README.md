@@ -6,6 +6,7 @@ Three browser games, made by Adrian Poh for SRSC. Plain HTML/CSS/JavaScript: no 
 |---|---|---|
 | `kampung-river-rescue/` | Kampung River Rescue | Listening and vocabulary (RPT M1, M5–M9; LS 1.2.1–1.2.3) |
 | `mamak-mania/` | Mamak Mania | Phonics: first sounds and CVC blending (DKP27 Phonics Table a–d) |
+| `feelings-smash/` | Feelings Smash | Feelings check-in, no right or wrong (All About Me, LS 2.1.1, 2.2.2); phones act as badminton rackets |
 | `phonics-fun-with-pip/` | Phonics Fun with Pip | Phonics: first sounds and word building |
 
 Each folder has an `index.html` and an `audio/` folder of MP3 voice clips (made with the open-source Kokoro voice model). The top-level `index.html` is a menu linking to all three.

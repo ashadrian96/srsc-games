@@ -17,7 +17,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 window.PhoneHost=function(opt){
  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  const m=document.createElement('div');m.className='phM';m.hidden=true;
- m.innerHTML=`<div class="phS" role="dialog" aria-label="Phone mode"><h2>Phone mode</h2><p>Scan with a phone camera to join. Everyone answers on their phone; the first right answer wins the point for their team.</p>
+ m.innerHTML=`<div class="phS" role="dialog" aria-label="Phone mode"><h2>Phone mode</h2><p>${opt.intro||'Scan with a phone camera to join. Everyone answers on their phone; the first right answer wins the point for their team.'}</p>
  <div class="phG"><div class="phQ"></div><div><div>Room code</div><div class="phC">····</div><div class="phU"></div><p class="phT" style="font-weight:700;color:#1b2a44">Connecting…</p><div class="phP"></div></div></div>
  <button class="phB phGo">Start playing</button><button class="phB phEnd" style="background:#e5483a">End phone mode</button></div>`;
  document.body.appendChild(m);
@@ -35,7 +35,7 @@ window.PhoneHost=function(opt){
   const code=String(Math.floor(1000+Math.random()*9000));
   const peer=new Peer(`srsc-${opt.game}-${code}`);H.peer=peer;
   peer.on('open',()=>{H.on=true;opt.button&&opt.button.setAttribute('aria-pressed',true);
-   const url=new URL(`../phone.html?game=${opt.game}&room=${code}`,location.href).href;
+   const url=new URL((opt.phoneUrl||`../phone.html?game=${opt.game}&room=`)+code,location.href).href;
    q('.phC').textContent=code;q('.phU').textContent=url;q('.phQ').innerHTML='';
    new QRCode(q('.phQ'),{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
    q('.phT').textContent='Ready! Waiting for phones…';list();opt.onOpen&&opt.onOpen()});
@@ -44,7 +44,8 @@ window.PhoneHost=function(opt){
    conn.on('data',msg=>{const p=H.conns.get(conn.peer);if(!p||!msg||typeof msg!=='object')return;
     if(msg.t==='join'){p.name=String(msg.name||'Player').slice(0,16);p.team=msg.team===1?1:0;list();opt.onJoin&&opt.onJoin(p);if(H.cur)send(conn,H.cur);return}
     if(msg.t==='ans'){if(!H.cur||msg.qid!==H.cur.qid||H.tried.has(conn.peer))return;H.tried.add(conn.peer);
-     const ok=opt.onAnswer(p,msg);if(!ok)send(conn,{t:'wrong'})}});
+     const ok=opt.onAnswer(p,msg);if(!ok)send(conn,{t:'wrong'});return}
+    opt.onMessage&&opt.onMessage(p,msg,m2=>send(conn,m2))});
    conn.on('close',()=>{H.conns.delete(conn.peer);list()})});
  }
  H.stop=()=>{H.on=false;try{H.all({t:'end'});H.peer&&H.peer.destroy()}catch(e){}H.conns.clear();H.peer=null;opt.button&&opt.button.setAttribute('aria-pressed',false);m.hidden=true;chip.hidden=true;opt.onStop&&opt.onStop()};
