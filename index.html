@@ -55,7 +55,10 @@ a{color:inherit}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
 .tags span{font-size:13px;font-weight:700;background:#eef2ff;border-radius:999px;padding:2px 10px}
 .new{position:absolute;top:10px;right:10px;z-index:2;background:#e5483a;color:#fff;font:800 14px "Baloo 2",sans-serif;padding:2px 12px;border-radius:999px;border:2px solid #fff;transform:rotate(6deg)}
-.en{--bg:#d8f1ff;--head:#14286b}.mt{--bg:#ffe1e1;--head:#7a1c2b}.pi{--bg:#d9f5e3;--head:#0f5132}.ba{--bg:#fff0d6;--head:#7a3d00}.am{--bg:#ece3ff;--head:#3d2580}
+.en{--bg:#d8f1ff;--head:#14286b}.mt{--bg:#ffe1e1;--head:#7a1c2b}.pi{--bg:#d9f5e3;--head:#0f5132}.ba{--bg:#fff0d6;--head:#7a3d00}.am{--bg:#ece3ff;--head:#3d2580}.pj{--bg:#d4f7ee;--head:#0b5345}
+.music{position:absolute;top:14px;right:14px;z-index:3;min-height:48px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:#fff;color:var(--ink);font:800 18px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line);cursor:pointer}
+.music[aria-pressed=true]{background:#e5483a;color:#fff}
+.music[aria-pressed=true]::after{content:" ♪";display:inline-block;animation:hop 1s infinite}
 footer{background:var(--ink);color:#fff;text-align:center;padding:26px 16px 34px;font-size:15px}
 footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
@@ -66,8 +69,9 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
   <h1><span>SRSC</span> <span>G</span><span>a</span><span>mes</span></h1>
   <p>Jom main sambil belajar! Pilih subjek, tekan permainan, dan lawan kawan sekelas.</p>
   <div class="mascots" aria-hidden="true"><span>🦉</span><span>🐅</span><span>🤖</span><span>🐘</span><span>🐪</span><span>🦸</span></div>
+  <button class="music" id="music" aria-pressed="false">🎵 Muzik</button>
   <nav class="chips" aria-label="Subjek">
-    <a href="#english">🔤 English</a><a href="#matematik">🔢 Matematik</a><a href="#islam">🕌 Pendidikan Islam</a><a href="#arab">🐪 Bahasa Arab</a><a href="#alam">🌿 Alam dan Manusia</a>
+    <a href="#english">🔤 English</a><a href="#matematik">🔢 Matematik</a><a href="#islam">🕌 Pendidikan Islam</a><a href="#arab">🐪 Bahasa Arab</a><a href="#alam">🌿 Alam dan Manusia</a><a href="#pj">🏸 Pendidikan Jasmani</a>
   </nav>
   <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z" fill="#d8f1ff"/></svg>
 </header>
@@ -121,6 +125,49 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
   </div>
 </div></section>
 
+<section class="band pj" id="pj"><div class="inner">
+  <h2><span class="ic">🏸</span>Pendidikan Jasmani</h2>
+  <p class="lead">Bergerak, hayun dan bersukan · telefon jadi raket</p>
+  <div class="grid">
+    <a class="card" href="pj-badminton/"><span class="new">BARU</span><div class="art" style="--c:#16a085"><span class="sm s1">🏆</span><span class="big">🏸</span><span class="sm s2">📱</span></div><div class="tx"><b>Raket Juara</b><small>Hayun telefon macam raket dan menangi rali badminton!</small><div class="tags"><span>🏸 Badminton</span><span>📱 Hayun</span><span>🤖 Lawan komputer</span></div></div></a>
+  </div>
+</div></section>
+
 <footer><b>SRSC Games</b><br>Dibina untuk murid Sekolah Rendah Seri Cemerlang · ikut DKP KP2027<br>Mod telefon: tekan 📱 dalam permainan dan imbas kod QR.</footer>
+<script src="shared/menu-btn.js" data-nohome></script>
+<script>
+/* Menu music: a cheerful chiptune loop made in the browser (no files). Starts on the first tap (browsers block sound before that). */
+{
+const btn=document.getElementById('music');
+let on=true;try{on=localStorage.getItem('srsc-menu-music')!=='0'}catch(e){}
+let ac=null,bus=null,timer=null,step=0,nextT=0;
+const N=n=>440*Math.pow(2,(n-69)/12);
+// C major, 16th-note steps; 0 = rest
+const MEL=[72,0,76,0,79,0,76,77,79,0,81,79,77,76,74,0, 72,0,76,0,79,0,84,0,83,81,79,77,76,74,72,0,
+           74,0,77,0,81,0,77,79,81,0,83,81,79,77,76,0, 79,0,77,76,74,0,72,74,76,0,74,0,72,0,0,0];
+const BASS=[48,48,55,55,45,45,52,52,41,41,48,48,43,43,50,50];
+const CH=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+function tone(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.02)}
+function hat(t,v){const n=Math.floor(ac.sampleRate*.04),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);s.connect(f);f.connect(g);g.connect(bus);s.start(t)}
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.2)}
+const SP=60/132/4;
+function sched(){while(nextT<ac.currentTime+.25){const i=step%64,t=nextT;
+  if(MEL[i])tone(N(MEL[i]),t,SP*1.8,'square',.07);
+  if(i%4===0){tone(N(BASS[(i/4)%16]),t,SP*3.5,'triangle',.18);kick(t)}
+  if(i%8===4)CH[(Math.floor(i/16))%4].forEach(n=>tone(N(n),t,SP*3,'triangle',.035));
+  if(i%2===1)hat(t,.05);
+  step++;nextT+=SP}}
+function start(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.55;bus.connect(ac.destination)}
+ try{ac.resume()}catch(e){}if(timer)return;nextT=ac.currentTime+.05;timer=setInterval(sched,60);btn.setAttribute('aria-pressed','true');btn.textContent='🎵 Muzik: Hidup'}
+function stop(){clearInterval(timer);timer=null;btn.setAttribute('aria-pressed','false');btn.textContent='🎵 Muzik: Tutup'}
+btn.textContent=on?'🎵 Tekan untuk muzik':'🎵 Muzik: Tutup';
+btn.onclick=e=>{e.stopPropagation();on=!timer;try{localStorage.setItem('srsc-menu-music',on?'1':'0')}catch(x){}on?start():stop()};
+const first=()=>{document.removeEventListener('pointerdown',first,true);document.removeEventListener('keydown',first,true);if(on&&!timer)start()};
+document.addEventListener('pointerdown',first,true);document.addEventListener('keydown',first,true);
+// fade out when leaving to a game so it doesn't cut harshly
+document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a&&timer&&bus){bus.gain.setTargetAtTime(0,ac.currentTime,.08)}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&bus&&timer)bus.gain.value=.55});
+}
+</script>
 </body>
 </html>

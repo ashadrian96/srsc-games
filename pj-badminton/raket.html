@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Raket Juara · Raket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10243f;--c:#0f4c5c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--c);color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px;-webkit-user-select:none;user-select:none;overflow-x:hidden;transition:background .3s}
+body.t0{--c:#c75c00}body.t1{--c:#1f4f9e}body.go{animation:flash .5s infinite alternate}
+@keyframes flash{to{background:#ffd23f;color:var(--ink)}}
+h1{font:800 30px/1.05 "Baloo 2",sans-serif;margin:4px 0 12px;text-align:center}
+.card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:420px;box-shadow:0 8px 0 #0003}
+label{font-weight:700;display:block;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:3px solid #dde6ee;margin-bottom:14px}
+button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tm{min-height:90px;font:800 22px "Baloo 2";background:#eef3f8;box-shadow:0 5px 0 #c9d6e2}
+.tm span{display:block;font-size:40px;line-height:1.1}
+.tm[aria-pressed=true]{background:#ffd23f}
+.go-b{width:100%;min-height:58px;background:#2fb35b;color:#fff;font:800 22px "Baloo 2";box-shadow:0 5px 0 #1d7a3c}.go-b:disabled{opacity:.5}
+.status{text-align:center;font:800 26px/1.2 "Baloo 2";margin:6px 0 10px;min-height:32px}
+.sub{text-align:center;font-weight:700;opacity:.9;min-height:24px}
+.play{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:420px}
+.rk{font-size:130px;line-height:1;transition:transform .15s}
+.rk.sw{animation:sw .35s}@keyframes sw{40%{transform:rotate(-50deg) scale(1.2)}}
+.meter{width:100%;height:20px;border-radius:10px;background:#ffffff33;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#ffd23f;transition:width .08s}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.b{min-height:96px;font:800 22px "Baloo 2";background:#fff;color:var(--ink);box-shadow:0 6px 0 #0004}
+.b small{display:block;font:700 13px Andika}
+.b.soft[aria-pressed=true]{background:#bff}
+.b:active{transform:translateY(4px)}
+.me{position:fixed;bottom:8px;right:10px;font-size:14px;opacity:.9}
+.tip{font-size:15px;opacity:.9;text-align:center}
+</style>
+</head>
+<body>
+<div class="me" id="me"></div>
+<h1>Raket Juara 🏸</h1>
+<div class="card" id="join">
+  <label for="name">Nama kamu</label>
+  <input id="name" maxlength="16" autocomplete="off" placeholder="cth. Aisyah">
+  <label>Pilih pasukan</label>
+  <div class="teams"><button class="tm" data-t="0" aria-pressed="true"><span>🐅</span>Harimau</button><button class="tm" data-t="1" aria-pressed="false"><span>🐘</span>Gajah</button></div>
+  <button class="go-b" id="go">Ambil raket saya</button>
+  <p class="sub" id="jstat" style="color:var(--ink)"></p>
+</div>
+<div class="play" id="play" hidden>
+  <div class="status" id="stat">Tunggu…</div>
+  <div class="sub" id="sub"></div>
+  <div class="rk" id="rk">🏸</div>
+  <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+  <div class="btns">
+    <button class="b soft" id="soft" aria-pressed="false">🪶 Lembut<small>Tahan sambil hayun</small></button>
+    <button class="b" id="tap">👆 Pukul<small>Kalau tak boleh hayun</small></button>
+  </div>
+  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH!</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const room=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
+let conn=null,team=0,myTurn=true,lastSwing=0,soft=false,motionOk=false,gx=0,gy=0,gz=0;
+try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('name').value=s.name||'';if(s.team===1)pickTeam(1)}}catch(e){}
+function pickTeam(t){team=t;document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===t))}
+document.querySelectorAll('.tm').forEach(b=>b.onclick=()=>pickTeam(+b.dataset.t));
+if(!room)$('jstat').textContent='Tiada kod bilik. Imbas kod QR di skrin besar.';
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const stat=(t,s)=>{$('stat').textContent=t;if(s!=null)$('sub').textContent=s};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function askMotion(){
+ try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
+ if(typeof DeviceMotionEvent==='undefined')return false;window.addEventListener('devicemotion',onMotion);return true}
+function onMotion(e){let x,y,z;
+ if(e.acceleration&&e.acceleration.x!=null){x=e.acceleration.x;y=e.acceleration.y;z=e.acceleration.z}
+ else if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;gx=gx*.9+a.x*.1;gy=gy*.9+a.y*.1;gz=gz*.9+a.z*.1;x=a.x-gx;y=a.y-gy;z=a.z-gz}else return;
+ const mag=Math.sqrt(x*x+y*y+z*z);$('meter').style.width=Math.min(100,mag/36*100)+'%';
+ if(mag>14&&Date.now()-lastSwing>450)send(Math.min(1,(mag-14)/22),false)}
+function send(power,tap){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;conn.send({t:'swing',power,drop:soft,tap});const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
+const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v)};
+$('soft').addEventListener('pointerdown',e=>{e.preventDefault();softOn(true)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('soft').addEventListener(ev,()=>softOn(false)));
+$('tap').addEventListener('pointerdown',e=>{e.preventDefault();if(Date.now()-lastSwing>300)send(.5,true)});
+$('go').onclick=async()=>{
+ const name=$('name').value.trim()||'Pemain';if(!room)return;
+ try{localStorage.setItem('srsc-player',JSON.stringify({name,team}))}catch(e){}
+ $('go').disabled=true;$('jstat').textContent='Sedang masuk…';
+ motionOk=await askMotion();  // must run inside this tap for iPhone
+ try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Tidak dapat sambung. Semak internet.';$('go').disabled=false;return}
+ const peer=new Peer();
+ peer.on('open',()=>{conn=peer.connect('srsc-badminton-'+room,{reliable:true});
+  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai. Mod telefon sudah dibuka?';$('go').disabled=false}},9000);
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
+   $('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('Kamu dah masuk!','Lihat skrin besar.');if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'});
+  conn.on('data',m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
+   if(m.t==='turn'){myTurn=m.on;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
+   else if(m.t==='serve'){stat('SERVIS! Hayun sekarang 🏸','');buzz([40,40,40])}
+   else if(m.t==='ready'){document.body.classList.add('go');stat('HAYUN SEKARANG! 💥','');buzz(120)}
+   else if(m.t==='hit'){stat(m.kind==='smash'?'SMASH! 💥':m.kind==='drop'?'Lembut 🪶':'Bagus! 👍','Bersedia untuk pukulan seterusnya')}
+   else if(m.t==='point'){stat(m.mine?'MATA untuk kamu! 🎉':'Alamak! Cuba lagi 💪','');buzz(m.mine?[80,50,200]:300)}
+   else if(m.t==='win'){stat(m.team===team?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
+   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}});
+  conn.on('close',()=>{myTurn=false;stat('Terputus.','Imbas kod QR semula untuk masuk.')})});
+ peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+'). Cuba lagi atau guna data mudah alih.';$('go').disabled=false})};
+}
+</script>
+</body>
+</html>
