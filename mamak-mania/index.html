@@ -29,7 +29,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .top h1{margin:0 auto 0 0;font-size:clamp(28px,4.4vw,42px);line-height:1;color:var(--gold);text-shadow:0 3px 0 #8a3b12}
 .pill{background:var(--paper);color:var(--ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 #b98a52}
 .pill[aria-pressed=false]{opacity:.55;text-decoration:line-through}
-#rush[aria-pressed=false]{opacity:1;text-decoration:none}#rush[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1f16}
+#phone[aria-pressed=true]{background:var(--gold)}#rush[aria-pressed=false]{opacity:1;text-decoration:none}#rush[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1f16}
 .coins{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:24px;color:var(--gold);white-space:nowrap}
 .tabs{max-width:1080px;margin:10px auto 0;padding:0 max(3vw,12px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:none;border-radius:14px;padding:4px 14px;background:rgba(255,255,255,.12);font-weight:700;font-size:16px;line-height:1.2;text-align:left}
@@ -41,6 +41,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
   <span class="coins" aria-live="polite">RM <span id="coins">0</span></span>
   <button class="pill" id="shopBtn">Upgrade stall</button>
   <button class="pill" id="rush" aria-pressed="false">⚔ Rush Hour</button>
+  <button class="pill" id="phone" aria-pressed="false">📱 Phone mode</button>
   <button class="pill" id="mus" aria-pressed="true">♪ Music</button>
   <button class="pill" id="voi" aria-pressed="true">Voice</button>
 </header>
@@ -214,6 +215,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 <div class="modal" id="shop" hidden><div class="sheet" role="dialog" aria-label="Upgrade your stall"><h2 class="sign">Upgrade your stall</h2><p>Every order you cook earns RM 2. Spend it to make your stall the best in town! Saved on this tablet.</p><div class="shop" id="shopList"></div><button class="close" id="closeShop">Back to cooking</button></div></div>
 <p class="foot">Words and sounds follow DKP27 Bahasa Inggeris SK Tahun 1, Appendix B Phonics Table a–d, in RPT order (M2 s a t p, M3 i n m d; blending 3.1.2–3.1.4). Voice: natural AI voice (Kokoro), whole words only, never single letter sounds.</p>
 
+<script src="../phone-host.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -272,7 +274,7 @@ function confetti(n=44){const cols=['#e03b2e','#ffc83d','#2bb24c','#5ad1ff','#ff
 function coinPop(){const r=$('cust').getBoundingClientRect();for(let i=0;i<2;i++){const c=document.createElement('div');c.className='coin';c.textContent='🪙';c.style.left=(r.left+r.width/2-20+i*26)+'px';c.style.top=(r.top+20)+'px';c.style.animationDelay=i*.12+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
 function smoke(){const s=$('smoke');s.innerHTML=[...Array(7)].map((_,i)=>`<i style="--x:${(i-3)*22}px;left:${(i-3)*16}px;animation-delay:${i*.08}s"></i>`).join('')}
 function applyUpgrades(){const sc=$('scene');UPG.forEach(u=>sc.classList.toggle('own-'+u[0],save.own.includes(u[0])));$('board').classList.toggle('neon',save.own.includes('neon'));$('coins').textContent=save.coins}
-function drawScore(){for(const i of [0,1]){$('n'+i).textContent=bt.s[i];$('t'+i).classList.toggle('on',bt.on&&!bt.over&&bt.t===i)}const tn=$('turn');tn.hidden=!bt.on||bt.over;tn.textContent='Team '+TEAMS[bt.t][0]+"'s order!"}
+function drawScore(){for(const i of [0,1]){$('n'+i).textContent=bt.s[i];$('t'+i).classList.toggle('on',bt.on&&!bt.over&&bt.t===i)}const tn=$('turn');tn.hidden=!bt.on||bt.over||(typeof PH!=='undefined'&&PH&&PH.on);tn.textContent='Team '+TEAMS[bt.t][0]+"'s order!"}
 // ---------- game ----------
 function item(){return STAGES[st].items[order[qi]]}
 function startStage(n){st=n;qi=0;order=shuffle(STAGES[n].items.map((_,i)=>i));drawTabs();newOrder()}
@@ -284,10 +286,12 @@ function newOrder(){
   const opts=shuffle([it[0],...shuffle(S.set.filter(x=>x!==it[0])).slice(0,2)]);
   $('desk').innerHTML=`<p class="q">Which cup has the first sound?</p><div class="cups">${opts.map(x=>`<button class="cup" data-c="${x}" aria-label="Cup ${x}"><span>${x}</span></button>`).join('')}</div><div class="acts"><button class="ghost" id="skip">Next customer ➜</button></div>`;
   chef(bt.on?'Team '+TEAMS[bt.t][0]+', which cup?':'Listen to the order! Which cup?');
+  if(PH&&PH.on){chef('Phones ready! Which cup has the first sound?');PH.question(round,{kind:'pick',pic:it[2],prompt:'Which cup has the first sound?',opts:opts.map(x=>({id:x,label:x}))})}
  }else{
   const g=parts(it),balls=shuffle([...g,...shuffle(S.set.filter(x=>!g.includes(x))).slice(0,2)]);
   $('desk').innerHTML=`<p class="q">Slap the sounds on the griddle in order!</p><div class="grid"><div class="griddle" id="griddle"></div><div class="balls" id="balls">${balls.map((x,i)=>`<button class="ball" data-i="${i}" data-c="${x}">${x}</button>`).join('')}</div></div><div class="acts"><button class="ghost" id="clear">Scrape</button><button class="flip" id="flip">Flip! 🍳</button><button class="ghost" id="skip">Next ➜</button></div>`;
   drawGriddle();chef(bt.on?'Team '+TEAMS[bt.t][0]+', make the roti!':'Slap the dough in sound order, then flip!');
+  if(PH&&PH.on){chef('Phones ready! Build the word!');PH.question(round,{kind:'build',pic:it[1],n:g.length,tiles:balls})}
  }
  drawScore();
  if(started)setTimeout(()=>say([...(bt.on?[TEAMS[bt.t][1]]:['m_next']),'w_'+w],w),300);
@@ -313,7 +317,7 @@ function reveal(){const S=STAGES[st],it=item();
  else{built=parts(it).map(c=>({c,i:-1}));drawGriddle(built.map(()=>'ok'))}}
 $('desk').addEventListener('click',ev=>{
  initAudio();if(!started){started=true}
- const b=ev.target.closest('button');if(!b)return;const S=STAGES[st],it=item(),w=wordOf(it);
+ const b=ev.target.closest('button');if(!b)return;if(PH&&PH.on&&b.id!=='skip')return;const S=STAGES[st],it=item(),w=wordOf(it);
  if(b.id==='skip'){if(bt.on){if(bt.over){bt.s=[0,0];bt.over=false}bt.t^=1}qi++;if(qi>=order.length){qi=0;order=shuffle(order)}newOrder();return}
  if(locked)return;
  if(b.classList.contains('cup')){
@@ -344,6 +348,22 @@ $('rush').onclick=()=>{round++;initAudio();started=true;bt.on=!bt.on;bt.s=[0,0];
 $('rst').onclick=()=>{bt.s=[0,0];bt.t=0;bt.over=false;newOrder()};
 $('mus').onclick=()=>{initAudio();musicOn=!musicOn;$('mus').setAttribute('aria-pressed',musicOn)};
 $('voi').onclick=()=>{voiceOn=!voiceOn;$('voi').setAttribute('aria-pressed',voiceOn);if(!voiceOn){seqId++;try{cur&&cur.stop();speechSynthesis.cancel()}catch(e){}}};
+let PH=null;
+try{PH=PhoneHost({game:'mamak',button:$('phone'),
+ onOpen(){initAudio();started=true},
+ onStart(){bt.on=true;bt.s=[0,0];bt.t=0;bt.over=false;$('rush').setAttribute('aria-pressed',true);$('score').hidden=false;newOrder()},
+ onAnswer(p,m){
+  if(locked||bt.over)return true;const S=STAGES[st],it=item(),w=wordOf(it);
+  const ok=S.mode==='first'?m.id===it[0]:Array.isArray(m.word)&&m.word.join(' ')===it[0];
+  if(!ok){SFX.oops();return false}
+  locked=true;bt.t=p.team;const rd=round;
+  if(S.mode==='first'){const c=[...document.querySelectorAll('.cup')].find(x=>x.dataset.c===it[0]);c&&c.classList.add('right');const pr=$('pour');pr.classList.remove('go');void pr.offsetWidth;pr.classList.add('go');SFX.pour();setTimeout(()=>{pr.classList.remove('go');if(rd===round)served(w)},1450)}
+  else{built=parts(it).map(c=>({c,i:-1}));drawGriddle(built.map(()=>'ok'));const r=$('roti');r.textContent=w;r.classList.add('show');SFX.sizzle();setTimeout(()=>{if(rd===round)served(w)},900)}
+  chef(p.name+' got it for Team '+TEAMS[p.team][0]+'!','dance');
+  PH.result({name:p.name,team:p.team,id:S.mode==='first'?it[0]:'',answer:w});
+  setTimeout(()=>{if(rd===round&&!bt.over){qi++;if(qi>=order.length){qi=0;order=shuffle(order)}newOrder()}},3800);
+  return true},
+ onStop(){}})}catch(e){PH=null}
 applyUpgrades();drawTabs();startStage(0);
 }
 </script>

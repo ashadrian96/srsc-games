@@ -29,7 +29,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 .tog{display:flex;gap:8px;align-items:center}
 .tog button{background:var(--board);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 3px 0 var(--line)}
 #mus[aria-pressed=false],#voi[aria-pressed=false]{opacity:.55;text-decoration:line-through}
-.tog{flex-wrap:wrap}#bat[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 3px 0 #a82a1b}
+.tog{flex-wrap:wrap}#phone[aria-pressed=true]{background:var(--ink);color:var(--bg)}#bat[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 3px 0 #a82a1b}
 .score{font-weight:700;font-size:22px;white-space:nowrap}
 .lv{max-width:1040px;margin:10px auto 0;padding:0 max(4vw,14px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .lv button{flex:none;background:var(--board);border-radius:14px;padding:4px 14px;font-weight:700;font-size:16px;line-height:1.2;box-shadow:0 3px 0 var(--line);text-align:left}
@@ -43,6 +43,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
     <button id="mus" aria-pressed="true">♪ Music</button>
     <button id="voi" aria-pressed="true">Voice</button>
     <button id="bat" aria-pressed="false">⚔ Class battle</button>
+    <button id="phone" aria-pressed="false">📱 Phone mode</button>
     <button id="alb">Stickers <span id="stc">0</span>/16</button>
   </div>
   <div class="score" aria-live="polite"><span id="stars">0</span> ★</div>
@@ -148,6 +149,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 </style>
 <p class="foot">Sounds follow DKP27 Bahasa Inggeris SK Tahun 1, Appendix B Phonics Table a–d, in the order of your RPT (M2 s a t p, M3 i n m d, blending from M6/M10: 3.1.2–3.1.4). The voice is a natural AI voice (Kokoro), pre-recorded as sound files, so it sounds the same on every tablet. It says whole words only, never single letter sounds.</p>
 
+<script src="../phone-host.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -225,19 +227,22 @@ const teamName=()=>'Team '+TEAMS[bt.t][0];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startLevel(n){lv=n;qi=0;order=shuffle(LEVELS[n].items.map((_,i)=>i));renderLevels();newQ()}
 function item(){return LEVELS[lv].items[order[qi]]}
+let qround=0;
 function newQ(){
-  locked=false;built=[];const L=LEVELS[lv],it=item();
+  qround++;locked=false;built=[];const L=LEVELS[lv],it=item();
   if(L.mode==='first'){
     $('emoji').textContent=it[2];
     const opts=shuffle([it[0],...shuffle(L.set.filter(c=>c!==it[0])).slice(0,2)]);
     $('task').innerHTML=`<p class="q">What sound does it start with?</p><div class="tray" id="tray">${opts.map(c=>`<button class="tile big" data-c="${c}">${c}</button>`).join('')}</div><div class="acts"><button class="ghost" id="next">Next ➜</button></div>`;
     pip(bt.on?teamName()+', your turn! What is the first sound?':'Listen! What is the first sound?');
+    if(PH&&PH.on){pip('Phones ready! What is the first sound?');PH.question(qround,{kind:'pick',pic:it[2],prompt:'What sound does it start with?',opts:opts.map(x=>({id:x,label:x}))})}
     if(started)setTimeout(()=>say([...intro(),'w_'+it[1]],it[1]),250);
   }else{
     $('emoji').textContent=it[1];const g=parts(it);
     const tiles=shuffle([...g,...shuffle(L.set.filter(c=>!g.includes(c))).slice(0,2)]);
     $('task').innerHTML=`<p class="q">Build the word!</p><div class="slots" id="slots"></div><div class="tray" id="tray">${tiles.map((c,i)=>`<button class="tile" data-i="${i}" data-c="${c}">${c}</button>`).join('')}</div><div class="acts"><button class="ghost" id="clear">Clear</button><button class="go" id="check">Check</button><button class="ghost" id="next">Next ➜</button></div>`;
     drawSlots();pip(bt.on?teamName()+', your turn! Build the word!':'Tap the sounds to build the word!');
+    if(PH&&PH.on){pip('Phones ready! Build the word!');PH.question(qround,{kind:'build',pic:it[1],n:g.length,tiles})}
     if(started)setTimeout(()=>say([...intro(),'w_'+wordOf(it)],wordOf(it)),250);
   }
 }
@@ -255,7 +260,7 @@ function miss(word){if(bt.on){locked=true;SFX.oops();pip('Oh no! The answer is '
   SFX.oops();const t=pick(TRY);pip(t[1],'droop');setTimeout(()=>say([t[0],'s_'+word],word),400);$('card').classList.remove('shake');void $('card').offsetWidth;$('card').classList.add('shake')}
 $('task').addEventListener('click',ev=>{
   initAudio();started=true;
-  const L=LEVELS[lv],it=item(),b=ev.target.closest('button');if(!b)return;
+  const L=LEVELS[lv],it=item(),b=ev.target.closest('button');if(!b)return;if(PH&&PH.on&&b.id!=='next')return;
   if(b.id==='next'){$('say').classList.remove('winner');if(bt.on){if(bt.over)resetBattle();else bt.t^=1;drawBattle()}qi++;if(qi>=order.length&&bt.on){startLevel(lv);return}if(qi>=order.length){SFX.level();confetti();pip('Level done! You are a phonics star!','bounce');say(['lvl'],'Level done! You are a phonics star!');setTimeout(()=>startLevel(lv),2600)}else newQ();return}
   if(locked)return;
   if(L.mode==='first'&&b.dataset.c){
@@ -277,6 +282,21 @@ $('voi').onclick=()=>{voiceOn=!voiceOn;$('voi').setAttribute('aria-pressed',voic
 $('bat').onclick=()=>{initAudio();started=true;bt.on=!bt.on;$('bat').setAttribute('aria-pressed',bt.on);$('battle').hidden=!bt.on;resetBattle();SFX.pop(4);newQ()};
 $('rst').onclick=()=>{resetBattle();SFX.drop();newQ()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('album').hidden=true});
+let PH=null;
+try{PH=PhoneHost({game:'pip',button:$('phone'),
+ onOpen(){initAudio();started=true},
+ onStart(){bt.on=true;$('bat').setAttribute('aria-pressed',true);$('battle').hidden=false;resetBattle();newQ()},
+ onAnswer(p,m){
+  if(locked||bt.over)return true;const L=LEVELS[lv],it=item();
+  const ok=L.mode==='first'?m.id===it[0]:Array.isArray(m.word)&&m.word.join('|')===parts(it).join('|');
+  if(!ok){SFX.oops();return false}
+  bt.t=p.team;const w=L.mode==='first'?it[1]:wordOf(it),q=qround;
+  if(L.mode==='first')$('tray').querySelectorAll('.tile').forEach(x=>{if(x.dataset.c===it[0])x.classList.add('right')});
+  else{built=parts(it).map(c=>({c,i:-1}));drawSlots(built.map(()=>'ok'))}
+  win(w);pip(p.name+' got it for Team '+TEAMS[p.team][0]+'!','bounce');
+  PH.result({name:p.name,team:p.team,id:L.mode==='first'?it[0]:'',answer:w});
+  setTimeout(()=>{if(q===qround&&!bt.over){qi++;if(qi>=order.length)startLevel(lv);else newQ()}},3600);
+  return true}})}catch(e){PH=null}
 saveStk();renderLevels();startLevel(0);
 }
 </script>

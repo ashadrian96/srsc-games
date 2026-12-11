@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SRSC Games · Join</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#1aa3b8;--b:#0d7b8f;--sun:#ffcf3f;--ink:#1b2a44}
+body[data-g=mamak]{--a:#1d7487;--b:#0f4c5c}body[data-g=pip]{--a:#ffd43b;--b:#f2b705}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--a),var(--b));color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:18px 14px;-webkit-user-select:none;user-select:none}
+body[data-g=pip]{color:#14286b}
+h1{font:800 30px/1.05 "Baloo 2",sans-serif;margin:6px 0 14px;text-align:center}
+.card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:420px;box-shadow:0 8px 0 #0003}
+label{font-weight:700;display:block;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:3px solid #dde6ee;margin-bottom:14px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+button{font:inherit;border:0;cursor:pointer;min-height:56px;border-radius:16px;color:inherit}
+.tm{background:#eef3f8;font-weight:800;font-size:18px}.tm[aria-pressed=true]{background:#0d7b8f;color:#fff}
+.go{width:100%;background:var(--sun);color:var(--ink);font:800 22px "Baloo 2";box-shadow:0 5px 0 #c99a14}.go:disabled{opacity:.5}
+.status{text-align:center;font-weight:700;margin:12px 0;min-height:26px}
+.area{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.pic{background:#fff;border-radius:18px;text-align:center;font-size:70px;line-height:1.3}
+.pads{display:grid;gap:12px}
+.pad{background:#fff;color:var(--ink);border-radius:20px;min-height:clamp(84px,16vh,130px);font:800 clamp(52px,11vh,84px)/1 "Baloo 2",sans-serif;box-shadow:0 7px 0 #0003}
+.pad:active{transform:translateY(4px)}.pad.no{opacity:.3}.pad.yes{outline:6px solid var(--sun)}
+.slots{display:flex;justify-content:center;gap:10px}
+.slot{width:72px;height:72px;border-radius:16px;border:3px dashed #fff;background:#ffffff22;font:800 40px/1 Andika,sans-serif;color:var(--ink)}
+.slot.full{background:#fff;border-style:solid}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tile{width:72px;height:72px;border-radius:50%;background:#fff;color:var(--ink);font:800 38px/1 Andika,sans-serif;box-shadow:0 5px 0 #0003}.tile:disabled{opacity:.25}
+.send{background:var(--sun);color:var(--ink);font:800 22px "Baloo 2";box-shadow:0 5px 0 #c99a14}
+.me{position:fixed;top:8px;right:10px;font-size:14px;opacity:.9}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="me" id="me"></div>
+<h1 id="title">SRSC Games</h1>
+<div class="card" id="join">
+  <label for="name">Your name</label>
+  <input id="name" maxlength="16" autocomplete="off" placeholder="e.g. Aisyah">
+  <label>Your team</label>
+  <div class="teams"><button class="tm" data-t="0" aria-pressed="true">🐅 Harimau</button><button class="tm" data-t="1" aria-pressed="false">🐘 Gajah</button></div>
+  <button class="go" id="go">Join the game</button>
+  <p class="status" id="jstat" style="color:var(--ink)"></p>
+</div>
+<p class="status" id="stat" hidden></p>
+<div class="area" id="area"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=new URLSearchParams(location.search);
+const GAMES={mamak:'Mamak Mania',pip:'Phonics Fun with Pip',rescue:'Kampung River Rescue'};
+const game=GAMES[P.get('game')]?P.get('game'):'mamak';
+const room=(P.get('room')||'').replace(/\D/g,'').slice(0,4);
+document.body.dataset.g=game;$('title').textContent=GAMES[game];document.title=GAMES[game]+' · Join';
+let team=0,conn=null,qid=null,done=false,build=null;
+try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('name').value=s.name||'';team=s.team===1?1:0}}catch(e){}
+const drawTeams=()=>document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===team));drawTeams();
+document.querySelector('.teams').onclick=e=>{const b=e.target.closest('.tm');if(b){team=+b.dataset.t;drawTeams()}};
+if(!room)$('jstat').textContent='No room code. Please scan the QR code on the big screen.';
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const stat=t=>{$('stat').textContent=t};
+$('go').onclick=async()=>{
+ const name=$('name').value.trim()||'Player';if(!room)return;
+ try{localStorage.setItem('srsc-player',JSON.stringify({name,team}))}catch(e){}
+ $('go').disabled=true;$('jstat').textContent='Joining…';
+ try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Could not connect. Check your internet.';$('go').disabled=false;return}
+ const peer=new Peer();
+ peer.on('open',()=>{
+  conn=peer.connect(`srsc-${game}-${room}`,{reliable:true});
+  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Could not find room '+room+'. Is phone mode on?';$('go').disabled=false}},9000);
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('stat').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('You are in! Look at the big screen.')});
+  conn.on('data',onMsg);
+  conn.on('close',()=>{stat('Disconnected. Scan the QR again to rejoin.');$('area').innerHTML=''});
+ });
+ peer.on('error',e=>{$('jstat').textContent='Connection problem ('+e.type+'). Try again or switch to mobile data.';$('go').disabled=false});
+};
+function send(ans){if(!conn||!conn.open||done)return;done=true;conn.send({t:'ans',qid,...ans});stat('Answer sent!')}
+function drawBuild(){
+ const s=$('slots'),t=$('tiles');if(!s)return;
+ s.innerHTML='';for(let i=0;i<build.n;i++){const v=build.picked[i];const b=el('button','slot'+(v?' full':''),v?build.tiles[v.i].c:'');b.dataset.k=i;s.appendChild(b)}
+ t.querySelectorAll('.tile').forEach(b=>b.disabled=build.picked.some(p=>p.i===+b.dataset.i));
+}
+function onMsg(m){
+ if(!m||typeof m!=='object')return;const a=$('area');
+ if(m.t==='q'){qid=m.qid;done=false;a.innerHTML='';
+  if(m.pic)a.appendChild(el('div','pic',m.pic));
+  if(m.kind==='build'){
+   stat('Tap the sounds in order, then Send!');
+   build={n:m.n|0,tiles:(m.tiles||[]).map((c,i)=>({c:String(c),i})),picked:[]};
+   const s=el('div','slots');s.id='slots';a.appendChild(s);
+   const t=el('div','tiles');t.id='tiles';build.tiles.forEach(x=>{const b=el('button','tile',x.c);b.dataset.i=x.i;t.appendChild(b)});a.appendChild(t);
+   const go=el('button','send','Send ➜');go.id='sendBtn';a.appendChild(go);drawBuild();
+  }else{
+   build=null;stat(m.prompt||'Tap the right answer!');
+   const pads=el('div','pads');(m.opts||[]).forEach(o=>{const b=el('button','pad',o.label);b.dataset.id=String(o.id);pads.appendChild(b)});a.appendChild(pads);
+  }}
+ else if(m.t==='wrong'){stat('Oops! Not that one. Wait for the next one.');buzz([80,60,80]);a.classList.add('shake');setTimeout(()=>a.classList.remove('shake'),400)}
+ else if(m.t==='res'){done=true;const mine=m.team===team;
+  a.querySelectorAll('.pad').forEach(b=>b.classList.add(b.dataset.id===String(m.id)?'yes':'no'));
+  stat(String(m.name||'Someone')+' got it! '+(m.answer?'('+String(m.answer)+') ':'')+(mine?'+1 for your team! 🎉':''));if(mine)buzz(150)}
+ else if(m.t==='end'){stat('The game has ended. Thanks for playing!');a.innerHTML=''}
+}
+$('area').addEventListener('click',e=>{
+ const pad=e.target.closest('.pad');
+ if(pad){if(done||pad.classList.contains('no'))return;$('area').querySelectorAll('.pad').forEach(x=>{if(x!==pad)x.classList.add('no')});send({id:pad.dataset.id});return}
+ if(!build||done)return;
+ const tile=e.target.closest('.tile');if(tile&&build.picked.length<build.n){build.picked.push({i:+tile.dataset.i});drawBuild();return}
+ const slot=e.target.closest('.slot');if(slot){const k=+slot.dataset.k;if(build.picked[k]){build.picked.splice(k,1);drawBuild()}return}
+ if(e.target.id==='sendBtn'){if(build.picked.length<build.n){stat('Fill every box first!');return}send({word:build.picked.map(p=>build.tiles[p.i].c)})}
+});
+}
+</script>
+</body>
+</html>

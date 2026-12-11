@@ -31,9 +31,9 @@ The games load the voice clips with `fetch()`, which browsers block when you dou
 
 From inside the folder: `python -m http.server 8000`, then open http://localhost:8000.
 
-## Phone mode (Kampung River Rescue)
+## Phone mode (all three games)
 
-Tap **📱 Phone mode** on the big screen. A QR code and a 4-digit room code appear. Players scan it, type a name, pick Team Harimau or Team Gajah, and answer on their phones; the first right answer wins the point for their team. It needs internet on the big screen and the phones (it uses the free PeerJS service to connect them). If school Wi-Fi blocks it, try mobile data or a phone hotspot.
+Tap **📱 Phone mode** on the big screen. A QR code and a 4-digit room code appear. Players scan it, type a name, pick Team Harimau or Team Gajah, and answer on their phones (picking a picture or sound, or building the word sound by sound); the first right answer wins the point for their team. It needs internet on the big screen and the phones (it uses the free PeerJS service to connect them). If school Wi-Fi blocks it, try mobile data or a phone hotspot.
 
 ## Adding new words with the same voice
 
