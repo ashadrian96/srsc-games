@@ -246,7 +246,7 @@ function drawRace(){for(const i of [0,1]){$('P'+i).textContent=bt.s[i];$('B'+i).
 function startUnit(n){un=n;queue=[];done=0;aboard=[];drawSeats();drawTabs();$('home').classList.remove('show');nextQ()}
 function nextQ(){
  round++;locked=false;const U=UNITS[un];
- if(!queue.length)queue=shuffle(U.items.slice());
+ if(!queue.length){queue=shuffle(U.items.slice());if(cur&&queue.length>1&&queue[queue.length-1][0]===cur[0])queue.unshift(queue.pop())}
  cur=queue.pop();friend=pick(FRIENDS);
  const rk=$('rock');rk.classList.remove('gone');$('who').textContent=friend[0];
  const opts=shuffle([cur,...shuffle(U.items.filter(x=>x[0]!==cur[0])).slice(0,2)]);

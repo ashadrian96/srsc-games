@@ -94,7 +94,7 @@ const SETS={
 const RS=[['Niat','rukun','niat'],['Basuh muka','rukun','w_muka'],['Basuh kedua-dua tangan hingga siku','rukun','w_siku'],['Sapu sebahagian kepala','rukun','w_kepala'],['Basuh kedua-dua kaki hingga buku lali','rukun','w_kaki'],['Tertib (ikut urutan)','rukun','tertib'],['Baca Bismillah','sunat','w_bismillah'],['Berkumur-kumur','sunat','w_kumur'],['Masukkan air ke dalam hidung','sunat','w_hidung'],['Sapu kedua-dua telinga','sunat','w_telinga'],['Basuh tangan hingga pergelangan','sunat','w_tangan1'],['Baca doa selepas wuduk','sunat','w_doa']];
 let set='wuduk',idx=0,water=100;
 const cardOpts=(arr,key)=>arr.map(s=>({id:s[0],html:`<span class="ic">${key==='wuduk'?s[1]:key==='solat'?'🕌':'🌙'}</span><span>${s[2]}</span>`,phone:s[2]}));
-function seqLevel(name,sub,key){return {name,sub,make(G){
+function seqLevel(name,sub,key){return {name,sub,seq:true,make(G){
   if(set!==key){set=key;idx=0;resetScene()}
   const S=SETS[key].steps;if(idx>=S.length){idx=0;resetScene()}
   const ans=S[idx],rest=S.filter((s,i)=>i>idx),others=S.filter((s,i)=>i<idx);

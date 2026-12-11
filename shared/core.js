@@ -72,7 +72,11 @@ window.SRSC={$,shuffle,pick,esc,A,confetti,
   tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.init();G.started=true;A.sfx.tap();G.lv=+b.dataset.l;drawTabs();G.next()});
   // question flow
   G.next=function(){
-   G.round++;G.locked=false;const q=cfg.levels[G.lv].make(G);G.q=q;
+   G.round++;G.locked=false;
+   // no repeats: every question in a level is used once before any comes back, and never twice in a row
+   const L=cfg.levels[G.lv],H=L._seen||(L._seen={set:new Set(),last:null});const key=x=>[x.text,x.answer,(x.say||[]).join(),x.phonePrompt,x.phonePic].join('|');
+   let q,k;for(let i=0;i<(L.seq?1:60);i++){q=L.make(G);k=key(q);if(!H.set.has(k))break;if(i===39){H.set.clear();H.set.add(H.last)}if(i>=39&&k!==H.last)break}
+   H.set.add(k);H.last=k;G.q=q;
    const o=$('opts');o.innerHTML='';
    q.opts.forEach(op=>{const b=document.createElement('button');b.className='opt'+(op.cls?' '+op.cls:'');b.dataset.id=op.id;if(op.html!=null)b.innerHTML=op.html;else b.textContent=op.label;if(op.aria)b.setAttribute('aria-label',op.aria);o.appendChild(b)});
    cfg.onQuestion&&cfg.onQuestion(q,G);
@@ -121,7 +125,7 @@ window.SRSC={$,shuffle,pick,esc,A,confetti,
   const first=()=>{if(G.started)return;A.init();G.started=true;cfg.intro?A.say(cfg.intro,'',cfg.lang):0;setTimeout(()=>G.q&&A.say(G.q.say,G.q.sayText,G.q.lang),cfg.intro?3800:200)};
   if(cfg.startOn)$(cfg.startOn).addEventListener('click',e=>{if(!e.target.closest('button'))first()});
   setTimeout(()=>G.next(),0);
-  return G;
+  window.SRSC._G=G;return G;
  }
 };
 })();
