@@ -28,6 +28,10 @@ Each folder has an `index.html` and an `audio/` folder of MP3 voice clips (made 
 
 They share `shared/core.js` (game engine, class battle, phone mode) and `shared/base.css`. Voices: Malay text read by the free Piper Indonesian voice (id_ID-news_tts), Arabic by the Piper Arabic voice (ar_JO-clartts). Pendidikan Islam games never pronounce huruf hijaiyah or ayat: that stays with the teacher (talaqi dan musyafahah).
 
+## Matematik
+
+`dunia-matematik/` holds four maths games for Tahun 1–3: Pop Belon, Kedai Runcit, Jam Ajaib and Kereta Api Nombor. Tahun 1 follows KP2027; Tahun 2 and 3 follow KSSR (DLP). The voices are recorded human voices embedded in the file. It also has class battle, phone mode (multiple-choice questions only; money and clock questions are answered on the big screen) and no repeated questions.
+
 ## Important: serve it from a web host
 
 The games load the voice clips with `fetch()`, which browsers block when you double-click `index.html` from a folder (`file://`). Opened that way, the games still work but fall back to the device's built-in robotic voice. Put the whole folder on a web host to get the natural voice.
