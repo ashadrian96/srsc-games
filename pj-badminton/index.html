@@ -38,12 +38,12 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .pop{z-index:4;position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.3) rotate(-6deg);opacity:0;font:800 clamp(36px,7vw,84px) "Baloo 2";color:#ffd23f;-webkit-text-stroke:3px #10243f;pointer-events:none;transition:.25s cubic-bezier(.3,1.7,.5,1);white-space:nowrap;text-shadow:0 6px 0 #10243f}
 .pop.on{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}
 .tag{position:absolute;padding:2px 12px;border-radius:999px;background:#000a;font:800 clamp(12px,1.6vw,18px) "Baloo 2";pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap}
-.setup{position:absolute;inset:0;background:#0f3d4c url(assets/start.jpg) center/cover no-repeat}
+.setup{z-index:5;position:absolute;inset:0;background:#0f3d4c url(assets/start.jpg) center/cover no-repeat}
 .hot{position:absolute;top:57.3%;height:34.1%;border-radius:4.5%/8%;background:transparent;transition:transform .15s,box-shadow .15s}
 .hot:hover{transform:translateY(-2%) scale(1.03);box-shadow:0 0 0 6px #fff9,0 0 40px #fff8}
 .hot:active{transform:scale(.98)}
 .hot.a{left:16%;width:21.1%}.hot.b{left:39.4%;width:21.2%}.hot.c{left:62.9%;width:21.1%}
-.opts{position:absolute;left:50%;bottom:1.6%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;background:#10243fd9;color:#fff;border-radius:999px;padding:5px 16px;font-weight:700;font-size:clamp(12px,1.5vw,16px)}
+.opts{position:absolute;left:50%;bottom:.8%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;background:#10243fd9;color:#fff;border-radius:22px;max-width:92%;padding:5px 16px;font-weight:700;font-size:clamp(12px,1.5vw,16px)}
 .opts select{font:inherit;padding:2px 6px;border-radius:10px;border:0;background:#fff;color:var(--ink);min-height:34px}
 .winmsg{position:absolute;left:50%;top:3%;transform:translateX(-50%);background:#ffd23f;color:var(--ink);font:800 clamp(18px,3vw,32px) "Baloo 2";padding:4px 20px;border-radius:999px;box-shadow:0 5px 0 #0004;white-space:nowrap}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
@@ -57,6 +57,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .how b{color:#fff}
 .split{position:absolute;inset:0;pointer-events:none}.split i{position:absolute;left:calc(50% - 3px);top:0;bottom:0;width:6px;background:#10243f}
 .hl{position:absolute;bottom:3%;padding:4px 16px;border-radius:999px;font:800 clamp(14px,2vw,22px) "Baloo 2";color:#fff;box-shadow:0 4px 0 #0004}.hl.h{left:2%;background:#ff8a1f}.hl.g{right:2%;background:#3d7be0}
+.toast{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:4;background:#fff;color:#10243f;font:800 clamp(14px,1.8vw,20px) "Baloo 2";padding:6px 18px;border-radius:999px;box-shadow:0 5px 0 #0004;white-space:nowrap}
 .err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#0f3d4c}
 @media(max-width:700px){.side{grid-template-columns:1fr}.hit{min-height:62px}.sb{width:92%}}
 </style>
@@ -81,6 +82,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="split" id="splitUI" hidden><i></i><span class="hl h" id="hl0">🐅 Harimau</span><span class="hl g" id="hl1">🐘 Gajah</span></div>
     <div class="tag" id="tag0" hidden></div><div class="tag" id="tag1" hidden></div>
     <div class="pop" id="pop"></div>
+    <div class="toast" id="toast" hidden>📱 Nak guna telefon? Tekan <b>Mod Telefon</b> di atas</div>
     <div class="setup" id="setup">
       <div class="winmsg" id="winmsg" hidden></div>
       <button class="hot a" data-m="cpu" aria-label="Lawan Komputer, 1 pemain"></button>
@@ -96,7 +98,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="side h"><button class="hit" data-s="0" data-d="0">🏸 Pukul<small>Harimau · A</small></button><button class="hit soft" data-s="0" data-d="1">🪶 Lembut<small>S</small></button><div class="who" id="wH"></div></div>
     <div class="side g"><button class="hit" data-s="1" data-d="0">🏸 Pukul<small>Gajah · L</small></button><button class="hit soft" data-s="1" data-d="1">🪶 Lembut<small>K</small></button><div class="who" id="wG"></div></div>
   </div>
-  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan kuning (hijau = tepat!). Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut.</p>
+  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan kuning (hijau = tepat!). Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
 </main>
 <p class="how" style="max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px">Pendidikan Jasmani: kemahiran manipulasi (memukul objek dengan alatan), masa tindak balas dan semangat kesukanan. Permainan asli SRSC; reka bentuk watak dibantu Gemini. Komputer perlahan? Cuba versi <a href="klasik.html" style="color:#ffd23f">2D</a>.</p>
 <script src="../phone-host.js"></script>
@@ -297,7 +299,7 @@ function point(winner){P[winner].cheer=1;P[1-winner].sad=1;G.state='point';G.sco
  pop('Mata '+TEAM[winner].name+' '+TEAM[winner].em,TEAM[winner].css);notify(winner,{t:'point',mine:true});notify(1-winner,{t:'point',mine:false});drawBoard();
  if(G.score[winner]>=G.target){setTimeout(()=>finish(winner),1600);return}setTimeout(serve,2100)}
 function finish(w){G.state='over';G.winner=w;sfx.win();clip(w?'ms_menang_g':'ms_menang_h');pop(TEAM[w].name+' JUARA! 🏆',TEAM[w].css);confetti();
- if(PH&&PH.on)PH.all({t:'win',team:w,score:G.score.slice()});drawBoard();setTimeout(()=>{if(G.state==='over')openSetup('🏆 '+TEAM[w].name+' juara! '+G.score[0]+' : '+G.score[1])},4200)}
+ if(PH&&PH.on)PH.conns.forEach(p=>{try{p.conn.send({t:'win',team:w,mine:sideOf(p)===w,score:G.score.slice()})}catch(e){}});drawBoard();setTimeout(()=>{if(G.state==='over')openSetup('🏆 '+TEAM[w].name+' juara! '+G.score[0]+' : '+G.score[1])},4200)}
 function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kind==='smash'?skill-.25:s.kind==='drop'?skill-.08:skill);ok=ok&&G.rally<[14,24,60][G.diff];
  if(!ok){P[1].swing=1;sfx.whiff();return}const high=s.kind==='clear'||s.kind==='serve',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4)}
 /* ================= loop ================= */
@@ -373,20 +375,22 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),s=(e.cl
 function openSetup(msg){G.state='setup';$('setup').hidden=false;const w=$('winmsg');if(msg){w.textContent=msg;w.hidden=false}else w.hidden=true}
 function setSplit(v){SPLIT.on=v;$('splitUI').hidden=!v;$('splitB').setAttribute('aria-pressed',v);$('splitB').textContent=v?'🖥 2 Skrin':'🖥 1 Skrin'}
 $('splitB').onclick=()=>setSplit(!SPLIT.on);
-function begin(mode){initAudio();G.mode=mode;setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;$('setup').hidden=true;
+function begin(mode){initAudio();G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;$('setup').hidden=true;
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
-document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){if(PH)$('phone').click();return}begin(m)});
+document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){G.mode='phone';if(PH)$('phone').click();return}begin(m)});
 $('setupB').onclick=()=>openSetup();
 /* ================= phone rackets ================= */
-function teamPlayers(s){return PH&&PH.on?[...PH.conns.values()].filter(p=>p.name&&p.team===s):[]}
+// against the computer every phone plays for Harimau (side 0); the computer is Gajah
+const sideOf=p=>G.mode==='cpu'?0:p.team;
+function teamPlayers(s){return PH&&PH.on?[...PH.conns.values()].filter(p=>p.name&&sideOf(p)===s):[]}
 function activePlayer(s){const l=teamPlayers(s);return l.length?l[turnIdx[s]%l.length]:null}
 function rotateTurns(){for(const s of [0,1]){const l=teamPlayers(s);if(!l.length)continue;const a=activePlayer(s);l.forEach(p=>{try{p.conn.send({t:'turn',on:p===a,team:s,name:a.name})}catch(e){}})}}
 function notify(s,msg){const a=activePlayer(s);if(a)try{a.conn.send(msg)}catch(e){}}
 let PH=null;
 try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket.html?room=',
- intro:'Imbas kod QR dengan kamera telefon. Pilih pasukan Harimau atau Gajah, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata.',
- onJoin(){drawBoard();rotateTurns()},onStart(){begin('phone')},onStop(){drawBoard()},onAnswer(){return true},
- onMessage(p,m){if(m.t!=='swing')return;const a=activePlayer(p.team);if(a&&a!==p)return;swing(p.team,!!m.drop,m.tap?null:clamp(+m.power||0,0,1))}})}catch(e){PH=null}
+ intro:'Imbas kod QR dengan kamera telefon, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata. Lawan Komputer: semua telefon jadi pasukan Harimau melawan komputer.',
+ onJoin(){drawBoard();rotateTurns()},onStart(){$('toast').hidden=true;begin(G.mode==='cpu'?'cpu':'phone')},onStop(){drawBoard()},onAnswer(){return true},
+ onMessage(p,m){if(m.t!=='swing')return;const sd=sideOf(p);if(G.mode==='cpu'&&sd===1)return;const a=activePlayer(sd);if(a&&a!==p)return;swing(sd,!!m.drop,m.tap?null:clamp(+m.power||0,0,1))}})}catch(e){PH=null}
 window.__BM=G;
 </script>
 <script src="../shared/menu-btn.js"></script>

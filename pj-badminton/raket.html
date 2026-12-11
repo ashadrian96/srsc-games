@@ -103,12 +103,12 @@ $('go').onclick=async()=>{
   conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
    $('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('Kamu dah masuk!','Lihat skrin besar.');if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'});
   conn.on('data',m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
-   if(m.t==='turn'){myTurn=m.on;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
+   if(m.t==='turn'){myTurn=m.on;if(m.team!=null)document.body.className='t'+m.team;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
    else if(m.t==='serve'){stat('SERVIS! Hayun sekarang 🏸','');buzz([40,40,40])}
    else if(m.t==='ready'){document.body.classList.add('go');stat('HAYUN SEKARANG! 💥','');buzz(120)}
    else if(m.t==='hit'){stat(m.kind==='smash'?'SMASH! 💥':m.kind==='drop'?'Lembut 🪶':'Bagus! 👍','Bersedia untuk pukulan seterusnya')}
    else if(m.t==='point'){stat(m.mine?'MATA untuk kamu! 🎉':'Alamak! Cuba lagi 💪','');buzz(m.mine?[80,50,200]:300)}
-   else if(m.t==='win'){stat(m.team===team?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
+   else if(m.t==='win'){stat((m.mine!=null?m.mine:m.team===team)?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
    else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}});
   conn.on('close',()=>{myTurn=false;stat('Terputus.','Imbas kod QR semula untuk masuk.')})});
  peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+'). Cuba lagi atau guna data mudah alih.';$('go').disabled=false})};
