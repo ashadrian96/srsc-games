@@ -31,6 +31,10 @@ The games load the voice clips with `fetch()`, which browsers block when you dou
 
 From inside the folder: `python -m http.server 8000`, then open http://localhost:8000.
 
+## Phone mode (Kampung River Rescue)
+
+Tap **📱 Phone mode** on the big screen. A QR code and a 4-digit room code appear. Players scan it, type a name, pick Team Harimau or Team Gajah, and answer on their phones; the first right answer wins the point for their team. It needs internet on the big screen and the phones (it uses the free PeerJS service to connect them). If school Wi-Fi blocks it, try mobile data or a phone hotspot.
+
 ## Adding new words with the same voice
 
 `tools/make_voice_clips.py` makes new MP3 clips with the same free Kokoro voice. Setup steps are at the top of the script. You don't need it just to deploy.

@@ -29,7 +29,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 .top h1{margin:0 auto 0 0;font-size:clamp(26px,4.2vw,40px);line-height:1;color:var(--deep)}
 .pill{background:var(--panel);border-radius:999px;padding:0 16px;font-weight:700;font-size:16px;box-shadow:0 4px 0 light-dark(#bfe0cf,#0a1f19)}
 #mus[aria-pressed=false],#voi[aria-pressed=false]{opacity:.5;text-decoration:line-through}
-#race[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c2a20}
+#phone[aria-pressed=true]{background:var(--deep);color:#fff}#race[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c2a20}
 .tabs{max-width:1080px;margin:10px auto 0;padding:0 max(3vw,12px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:none;border-radius:14px;padding:4px 14px;background:var(--panel);font-weight:700;font-size:16px;line-height:1.2;text-align:left}
 .tabs button small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
@@ -39,6 +39,7 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
   <h1 class="t">Kampung River Rescue</h1>
   <button class="pill" id="kamp">My kampung <span id="cnt">0</span></button>
   <button class="pill" id="race" aria-pressed="false">⚔ Boat race</button>
+  <button class="pill" id="phone" aria-pressed="false">📱 Phone mode</button>
   <button class="pill" id="mus" aria-pressed="true">♪ Music</button>
   <button class="pill" id="voi" aria-pressed="true">Voice</button>
 </header>
@@ -158,6 +159,23 @@ button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 .foot{max-width:1080px;margin:0 auto 30px;padding:0 max(3vw,12px);font-size:14px;color:var(--soft)}
 </style>
 <div class="modal" id="zooM" hidden><div class="sheet" role="dialog" aria-label="My kampung"><h2 class="t">My kampung</h2><p>Every friend you rescue comes to live in your kampung. Saved on this tablet.</p><div class="zoo" id="zoo"></div><button class="close" id="closeZ">Back to the river</button></div></div>
+<style>
+.qr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+#qrBox{background:#fff;padding:10px;border-radius:14px;width:220px;height:220px}
+#qrBox img,#qrBox canvas{width:200px!important;height:200px!important}
+.code{font:800 40px/1 "Baloo 2";letter-spacing:4px;color:var(--deep)}
+.url{font-size:14px;word-break:break-all;color:var(--soft)}
+.players{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.players span{background:var(--bg);border-radius:999px;padding:2px 10px;font-weight:700;font-size:15px}
+.pstat{font-weight:700;margin:6px 0}
+.chip{position:fixed;right:12px;bottom:12px;z-index:25;background:var(--deep);color:#fff;border-radius:999px;padding:0 16px;font-weight:700;box-shadow:0 4px 0 #074552}
+.chip[hidden]{display:none}
+@media(max-width:600px){.qr{grid-template-columns:1fr}}
+</style>
+<div class="modal" id="phM" hidden><div class="sheet" role="dialog" aria-label="Phone mode"><h2 class="t">Phone mode</h2><p>Scan with a phone camera to join. Everyone answers on their phone; the first right answer wins the point for their team.</p>
+<div class="qr"><div id="qrBox"></div><div><div>Room code</div><div class="code" id="room">····</div><div class="url" id="joinUrl"></div><p class="pstat" id="pstat">Connecting…</p><div class="players" id="players"></div></div></div>
+<button class="close" id="phStart">Start playing</button> <button class="close" id="phStop" style="background:var(--red)">End phone mode</button></div></div>
+<button class="chip" id="phChip" hidden>📱 <span id="phN">0</span> phones · show QR</button>
 <p class="foot">Follows the KP2027 Year 1 RPT, World of Self, Family and Friends: Classroom Routines (M1, LS 1.2.2 instructions), All About Me (M5–M8, LS 1.2.1 words and numbers, 1.2.3 simple questions and statements) and My Family &amp; Friends (M9–M12, LS 1.2.3, he/she and Who questions). Voice: natural AI voice (Kokoro). The words are hidden until the answer, so pupils listen first.</p>
 
 <script>
@@ -233,7 +251,7 @@ function nextQ(){
  const rk=$('rock');rk.classList.remove('gone');$('who').textContent=friend[0];
  const opts=shuffle([cur,...shuffle(U.items.filter(x=>x[0]!==cur[0])).slice(0,2)]);
  $('rafts').innerHTML=opts.map(o=>`<button class="raft" data-id="${o[0]}" aria-label="Picture"><span class="card ${/^\d+$/.test(o[1])?'num':''}">${o[1]}</span></button>`).join('');
- $('said').textContent='';drawDots();drawRace();
+ $('said').textContent='';drawDots();drawRace();ph.question(opts);
  bubble(bt.on?'Team '+TEAMS[bt.t][0]+', listen and find!':friend[1]+' needs help! Listen and tap the right raft.');
  if(started)setTimeout(()=>say([...(bt.on?[TEAMS[bt.t][1]]:[]),'p_'+cur[0]],cur[2]),350);
 }
@@ -253,7 +271,7 @@ function wrong(btn){
  setTimeout(()=>say(['r_again','p_'+cur[0]],cur[2]),300);
 }
 function goHome(){locked=true;rowOn();$('gang').textContent=aboard.map(f=>f[0]).join(' ');setTimeout(()=>{$('home').classList.add('show');SFX.fanfare();confetti(80);say(['r_home'],'We made it home')},1300)}
-$('rafts').addEventListener('click',e=>{initAudio();started=true;const b=e.target.closest('.raft');if(!b||locked)return;b.dataset.id===cur[0]?right(b):wrong(b)});
+$('rafts').addEventListener('click',e=>{initAudio();started=true;const b=e.target.closest('.raft');if(!b||locked||ph.on)return;b.dataset.id===cur[0]?right(b):wrong(b)});
 $('listen').onclick=()=>{initAudio();if(!started){started=true}say(['p_'+cur[0]],cur[2]);bubble('Listen carefully…')};
 $('skip').onclick=()=>{initAudio();started=true;if(bt.on){if(bt.over){bt.s=[0,0];bt.over=false}bt.t^=1}rowOn();nextQ()};
 $('again').onclick=()=>{done=0;aboard=[];drawSeats();$('home').classList.remove('show');nextQ()};
@@ -272,6 +290,50 @@ $('zooM').addEventListener('click',e=>{if(e.target.id==='zooM')$('zooM').hidden=
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('zooM').hidden=true});
 $('mus').onclick=()=>{initAudio();musicOn=!musicOn;$('mus').setAttribute('aria-pressed',musicOn)};
 $('voi').onclick=()=>{voiceOn=!voiceOn;$('voi').setAttribute('aria-pressed',voiceOn);if(!voiceOn){seq++;try{src&&src.stop();speechSynthesis.cancel()}catch(e){}}};
+// ---------- phone mode (PeerJS, needs internet) ----------
+const ph={on:false,peer:null,conns:new Map(),code:'',tried:new Set(),
+ send(c,m){try{c.open&&c.send(m)}catch(e){}},
+ all(m){this.conns.forEach(p=>this.send(p.conn,m))},
+ list(){const ps=[...this.conns.values()].filter(p=>p.name);$('phN').textContent=ps.length;$('players').innerHTML=ps.map(p=>`<span>${p.team?'🐘':'🐅'} ${esc(p.name)}</span>`).join('')||'<span>No phones yet</span>'},
+ question(opts){if(!this.on)return;this.tried=new Set();this.cur={qid:round,opts:opts.map(o=>({id:o[0],pic:o[1]}))};this.all({t:'q',...this.cur})}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function phoneStart(){
+ $('phM').hidden=false;$('pstat').textContent='Connecting…';
+ try{await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js')}catch(e){$('pstat').textContent='Could not load phone mode. Check the internet connection.';return}
+ const code=String(Math.floor(1000+Math.random()*9000));
+ const peer=new Peer('srsc-rescue-'+code);ph.peer=peer;
+ peer.on('open',()=>{ph.on=true;ph.code=code;$('phone').setAttribute('aria-pressed',true);
+  const url=new URL('controller.html?room='+code,location.href).href;$('room').textContent=code;$('joinUrl').textContent=url;
+  $('qrBox').innerHTML='';new QRCode($('qrBox'),{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
+  $('pstat').textContent='Ready! Waiting for phones…';ph.list();
+  if(!bt.on){bt.on=true;bt.s=[0,0];bt.over=false;$('race').setAttribute('aria-pressed',true);$('track').hidden=false}drawRace()});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();phoneStart();return}$('pstat').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
+ peer.on('connection',conn=>{
+  ph.conns.set(conn.peer,{conn,name:'',team:0});
+  conn.on('data',m=>onPhone(conn,m));
+  conn.on('close',()=>{ph.conns.delete(conn.peer);ph.list()});
+ });
+}
+function onPhone(conn,m){
+ const p=ph.conns.get(conn.peer);if(!p||!m||typeof m!=='object')return;
+ if(m.t==='join'){p.name=String(m.name||'Player').slice(0,16);p.team=m.team===1?1:0;ph.list();SFX.hop();if(ph.cur)ph.send(conn,{t:'q',...ph.cur});return}
+ if(m.t==='ans'){
+  if(!ph.cur||m.qid!==ph.cur.qid||locked||bt.over||ph.tried.has(conn.peer))return;
+  ph.tried.add(conn.peer);
+  const btn=[...document.querySelectorAll('.raft')].find(b=>b.dataset.id===m.id);if(!btn)return;
+  if(m.id===cur[0]){bt.t=p.team;right(btn);bubble(p.name+' got it for Team '+TEAMS[p.team][0]+'!');
+   ph.all({t:'res',name:p.name,team:p.team,id:cur[0],pic:cur[1],scores:bt.s});ph.cur=null;
+   const r=round;setTimeout(()=>{if(r===round&&!bt.over){rowOn();nextQ()}},3200)}
+  else{SFX.splash();ph.send(conn,{t:'wrong'})}
+ }
+}
+function phoneStop(){ph.on=false;try{ph.all({t:'end'});ph.peer&&ph.peer.destroy()}catch(e){}ph.conns.clear();ph.peer=null;$('phone').setAttribute('aria-pressed',false);$('phM').hidden=true;$('phChip').hidden=true}
+$('phone').onclick=()=>{initAudio();started=true;if(ph.on){$('phM').hidden=false}else phoneStart()};
+$('phStart').onclick=()=>{$('phM').hidden=true;$('phChip').hidden=false;bt.s=[0,0];bt.over=false;nextQ()};
+$('phStop').onclick=phoneStop;
+$('phChip').onclick=()=>{$('phM').hidden=false};
 $('cnt').textContent=save.total;drawTabs();startUnit(0);
 }
 </script>
