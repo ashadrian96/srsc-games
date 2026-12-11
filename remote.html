@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="icon" href="shared/img/favicon.png">
+<title>SRSC Games · Alat Kawalan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* phone remote for the SRSC Games menu: pick a game here, it opens on the big screen */
+:root{--ink:#14286b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#ffcf3f;color:var(--ink);font:18px/1.4 Andika,system-ui,sans-serif;padding:14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}header img{width:52px;height:52px}
+h1{margin:0;font:800 26px/1 "Baloo 2",sans-serif}h1 small{display:block;font:700 13px Andika}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 0 #0002}
+button{font:inherit;border:0;cursor:pointer;color:inherit}
+.go{width:100%;min-height:58px;border-radius:18px;background:#2fb35b;color:#fff;font:800 22px "Baloo 2";box-shadow:0 5px 0 #1d7a3c}
+.stat{text-align:center;font-weight:800;margin:8px 0}
+h2{font:800 20px "Baloo 2";margin:16px 4px 8px}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g{min-height:96px;border-radius:20px;background:#fff;box-shadow:0 5px 0 #0002;font:800 16px/1.15 "Baloo 2";padding:8px;text-align:center}
+.g span{display:block;font-size:36px;line-height:1.2}
+.g[aria-pressed=true]{background:#14286b;color:#fff}
+.bar{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(#ffcf3f00,#ffcf3f 30%)}
+.open{width:100%;min-height:70px;border-radius:22px;background:#e5483a;color:#fff;font:800 24px "Baloo 2";box-shadow:0 6px 0 #a3271c}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.nav button{min-height:52px;border-radius:16px;background:#fff;font-weight:800;box-shadow:0 4px 0 #0002}
+</style>
+</head>
+<body>
+<header><img src="shared/img/logo-96.png" alt="Logo SRSC"><h1>SRSC Games<small>Alat kawalan menu</small></h1></header>
+<div class="card" id="join"><p style="margin-top:0">Telefon ini akan jadi alat kawalan menu di skrin besar.</p><button class="go" id="go">Sambung</button><p class="stat" id="jstat"></p></div>
+<div id="ui" hidden>
+  <p class="stat" id="stat">Pilih permainan</p>
+  <div id="sections"></div>
+  <div class="bar"><button class="open" id="open" disabled>▶ Buka permainan</button>
+    <div class="nav"><button id="up">⬆️ Atas</button><button id="mus">🎵 Muzik</button></div></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const room=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
+let conn=null,sel=null,opened=false;
+if(!room)$('jstat').textContent='Tiada kod bilik. Imbas kod QR di skrin besar.';
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(list){$('sections').innerHTML=list.map(s=>`<h2>${esc(s.icon)} ${esc(s.title)}</h2><div class="list">${s.games.map(g=>`<button class="g" data-h="${esc(g.href)}" data-n="${esc(g.name)}"><span>${esc(g.em)}</span>${esc(g.name)}</button>`).join('')}</div>`).join('')}
+$('sections').addEventListener('click',e=>{const b=e.target.closest('.g');if(!b||!conn)return;sel=b.dataset.h;document.querySelectorAll('.g').forEach(x=>x.setAttribute('aria-pressed',x===b));$('open').disabled=false;$('open').textContent='▶ Buka: '+b.dataset.n;conn.send({t:'focus',href:sel});buzz(15)});
+$('open').onclick=()=>{if(sel&&conn)conn.send({t:'open',href:sel});buzz(60)};
+$('up').onclick=()=>conn&&conn.send({t:'top'});$('mus').onclick=()=>conn&&conn.send({t:'music'});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+$('go').onclick=async()=>{if(!room)return;$('go').disabled=true;$('jstat').textContent='Menyambung…';
+ try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Tidak dapat sambung. Semak internet.';$('go').disabled=false;return}
+ const peer=new Peer();
+ peer.on('open',()=>{conn=peer.connect('srsc-menu-'+room,{reliable:true});
+  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai.';$('go').disabled=false}},9000);
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name:'Alat kawalan',team:0});$('join').hidden=true;$('ui').hidden=false});
+  conn.on('data',m=>{if(!m||typeof m!=='object')return;
+   if(m.t==='list')draw(m.list);
+   else if(m.t==='opened'){opened=true;$('stat').textContent='✅ '+m.name+' dibuka di skrin besar! Tekan 🏠 Menu di skrin untuk pilih lagi.';buzz([40,40,80])}
+   else if(m.t==='end'){$('stat').textContent='Alat kawalan ditutup.'}});
+  conn.on('close',()=>{$('stat').textContent=opened?'✅ Permainan dibuka di skrin besar! Untuk pilih permainan lain, kembali ke menu dan imbas kod QR sekali lagi.':'Terputus. Imbas kod QR di menu untuk sambung semula.'})});
+ peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+').';$('go').disabled=false})};
+}
+</script>
+</body>
+</html>

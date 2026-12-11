@@ -58,6 +58,9 @@ a{color:inherit}
 .tags span{font-size:13px;font-weight:700;background:#eef2ff;border-radius:999px;padding:2px 10px}
 .new{position:absolute;top:10px;right:10px;z-index:2;background:#e5483a;color:#fff;font:800 14px "Baloo 2",sans-serif;padding:2px 12px;border-radius:999px;border:2px solid #fff;transform:rotate(6deg)}
 .en{--bg:#d8f1ff;--head:#14286b}.mt{--bg:#ffe1e1;--head:#7a1c2b}.pi{--bg:#d9f5e3;--head:#0f5132}.ba{--bg:#fff0d6;--head:#7a3d00}.am{--bg:#ece3ff;--head:#3d2580}.pj{--bg:#d4f7ee;--head:#0b5345}
+.remote{position:absolute;top:72px;right:14px;z-index:3;min-height:48px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:#fff;color:var(--ink);font:800 16px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line);cursor:pointer}
+.remote[aria-pressed=true]{background:#2fb35b;color:#fff}
+.card.focus{outline:6px solid #e5483a;outline-offset:4px;transform:translateY(-6px) scale(1.03)}
 .music{position:absolute;top:14px;right:14px;z-index:3;min-height:48px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:#fff;color:var(--ink);font:800 18px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line);cursor:pointer}
 .music[aria-pressed=true]{background:#e5483a;color:#fff}
 .music[aria-pressed=true]::after{content:" ♪";display:inline-block;animation:hop 1s infinite}
@@ -73,6 +76,7 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
   <p>Jom main sambil belajar! Pilih subjek, tekan permainan, dan lawan kawan sekelas.</p>
   <div class="mascots" aria-hidden="true"><span>🦉</span><span>🐅</span><span>🤖</span><span>🐘</span><span>🐪</span><span>🦸</span></div>
   <span id="srscVolSlot" style="position:absolute;top:14px;left:14px;z-index:3"></span>
+  <button class="remote" id="remoteB" aria-pressed="false">📱 Kawal dengan telefon</button>
   <button class="music" id="music" aria-pressed="false">🎵 Muzik</button>
   <nav class="chips" aria-label="Subjek">
     <a href="#english">🔤 English</a><a href="#matematik">🔢 Matematik</a><a href="#islam">🕌 Pendidikan Islam</a><a href="#arab">🐪 Bahasa Arab</a><a href="#alam">🌿 Alam dan Manusia</a><a href="#pj">🏸 Pendidikan Jasmani</a>
@@ -137,7 +141,7 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
   <h2><span class="ic">🏸</span>Pendidikan Jasmani</h2>
   <p class="lead">Bergerak, hayun dan bersukan · telefon jadi raket</p>
   <div class="grid">
-    <a class="card" href="pj-badminton/"><span class="new">3D</span><div class="art" style="--c:#16a085;background:#16a085 url(pj-badminton/assets/start.jpg) center/cover"></div><div class="tx"><b>Raket Juara 3D</b><small>Hayun telefon macam raket dan menangi rali badminton!</small><div class="tags"><span>🏸 Badminton</span><span>📱 Hayun</span><span>🤖 Lawan komputer</span></div></div></a>
+    <a class="card" href="pj-badminton/" data-em="🏸"><span class="new">3D</span><div class="art" style="--c:#16a085;background:#16a085 url(pj-badminton/assets/start.jpg) center/cover"></div><div class="tx"><b>Raket Juara 3D</b><small>Hayun telefon macam raket dan menangi rali badminton!</small><div class="tags"><span>🏸 Badminton</span><span>📱 Hayun</span><span>🤖 Lawan komputer</span></div></div></a>
   </div>
 </div></section>
 
@@ -178,6 +182,25 @@ document.addEventListener('pointerdown',first,true);document.addEventListener('k
 // fade out when leaving to a game so it doesn't cut harshly
 document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a&&timer&&bus){bus.gain.setTargetAtTime(0,ac.currentTime,.08)}});
 window.addEventListener('pageshow',e=>{if(e.persisted&&bus&&timer)bus.gain.value=.55});
+}
+</script>
+<script src="phone-host.js"></script>
+<script>
+/* phone remote for this menu: scan the QR, pick a game on the phone, it opens here */
+{
+const btn=document.getElementById('remoteB');
+const list=[...document.querySelectorAll('.band')].map(s=>({title:[...s.querySelector('h2').childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(),icon:(s.querySelector('h2 .ic')||{}).textContent||'',
+ games:[...s.querySelectorAll('a.card')].map(a=>({href:a.getAttribute('href'),name:a.querySelector('b').textContent,em:a.dataset.em||(a.querySelector('.big')||{textContent:'🎮'}).textContent}))}));
+const card=h=>document.querySelector(`a.card[href="${CSS.escape(h)}"]`);
+let PH=null;
+try{PH=PhoneHost({game:'menu',button:btn,phoneUrl:'remote.html?room=',
+ intro:'Imbas kod QR dengan telefon. Pilih permainan di telefon, dan ia akan dibuka di skrin besar ini.',
+ onJoin(p){try{p.conn.send({t:'list',list})}catch(e){}},onStart(){},onAnswer(){return true},
+ onMessage(p,m,reply){
+  if(m.t==='focus'){const c=card(m.href);if(!c)return;document.querySelectorAll('a.card.focus').forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(m.t==='open'){const c=card(m.href);if(!c)return;reply({t:'opened',name:c.querySelector('b').textContent});setTimeout(()=>location.href=c.href,400)}
+  else if(m.t==='top')window.scrollTo({top:0,behavior:'smooth'});
+  else if(m.t==='music')document.getElementById('music').click()}})}catch(e){btn.hidden=true}
 }
 </script>
 </body>
