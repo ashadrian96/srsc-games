@@ -111,7 +111,7 @@ $('go').onclick=async()=>{
  const peer=new Peer();
  peer.on('open',()=>{conn=peer.connect('srsc-badminton-'+room,{reliable:true});
   const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai. Mod telefon sudah dibuka?';$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: a fresh box has no typing history, so shaking the phone won't pop up 'Undo Typing' */$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
    $('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('Kamu dah masuk!','Lihat skrin besar.');if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'});
   conn.on('data',m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
    if(m.t==='turn'){myTurn=m.on;if(m.team!=null)document.body.className='t'+m.team;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
