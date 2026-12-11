@@ -25,6 +25,7 @@ h2{font:800 20px "Baloo 2";margin:16px 4px 8px}
 .g[aria-pressed=true]{background:#14286b;color:#fff}
 .bar{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(#ffcf3f00,#ffcf3f 30%)}
 .open{width:100%;min-height:70px;border-radius:22px;background:#e5483a;color:#fff;font:800 24px "Baloo 2";box-shadow:0 6px 0 #a3271c}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:12px}.big{min-height:120px;border-radius:22px;background:#fff;box-shadow:0 6px 0 #0002;font-size:38px;padding:10px}.big b{display:block;font:800 18px/1.15 "Baloo 2"}.big small{display:block;font:700 12px Andika;opacity:.8}.big.home{grid-column:1/-1;background:#14286b;color:#fff}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.nav button{min-height:52px;border-radius:16px;background:#fff;font-weight:800;box-shadow:0 4px 0 #0002}
 </style>
 </head>
@@ -33,8 +34,19 @@ h2{font:800 20px "Baloo 2";margin:16px 4px 8px}
 <div class="card" id="join"><p style="margin-top:0">Telefon ini akan jadi alat kawalan menu di skrin besar.</p><button class="go" id="go">Sambung</button><p class="stat" id="jstat"></p></div>
 <div id="ui" hidden>
   <p class="stat" id="stat">Pilih permainan</p>
+  <div id="game" hidden>
+    <h2 id="gtitle">Permainan</h2>
+    <div class="pad">
+      <button class="big" id="cQr">📱<b>Tunjuk QR murid</b><small>Murid imbas untuk main dengan telefon</small></button>
+      <button class="big" id="cBattle">⚔️<b>Lawan Kelas</b><small>Harimau lawan Gajah</small></button>
+      <button class="big" id="cPrev">⬅️<b>Tahap sebelum</b></button>
+      <button class="big" id="cNext">➡️<b>Tahap seterusnya</b></button>
+      <button class="big" id="cClose">❎<b>Tutup kod QR</b></button>
+      <button class="big home" id="cMenu">🏠<b>Kembali ke menu</b></button>
+    </div>
+  </div>
   <div id="sections"></div>
-  <div class="bar"><button class="open" id="open" disabled>▶ Buka permainan</button>
+  <div class="bar" id="menuBar"><button class="open" id="open" disabled>▶ Buka permainan</button>
     <div class="nav"><button id="up">⬆️ Atas</button><button id="mus">🎵 Muzik</button></div></div>
 </div>
 <script>
@@ -51,18 +63,23 @@ $('sections').addEventListener('click',e=>{const b=e.target.closest('.g');if(!b|
 $('open').onclick=()=>{if(sel&&conn)conn.send({t:'open',href:sel});buzz(60)};
 $('up').onclick=()=>conn&&conn.send({t:'top'});$('mus').onclick=()=>conn&&conn.send({t:'music'});
 document.addEventListener('contextmenu',e=>e.preventDefault());
+let peer=null,retry=0,timer=null;
+function connect(){if(!peer||peer.destroyed)return;try{conn&&conn.close()}catch(e){}
+ conn=peer.connect('srsc-menu-'+room,{reliable:true});const c=conn;
+ const t=setTimeout(()=>{if(!c.open){if(++retry<40){$('stat').textContent='Menyambung semula… ('+retry+')';timer=setTimeout(connect,1500)}else $('stat').textContent='Tidak dapat sambung. Imbas kod QR di skrin besar sekali lagi.'}},5000);
+ c.on('open',()=>{clearTimeout(t);retry=0;$('join').hidden=true;$('ui').hidden=false;c.send({t:'hello'})});
+ c.on('data',m=>{if(!m||typeof m!=='object')return;
+  if(m.t==='page'){if(m.menu){draw(m.list);$('sections').hidden=false;$('menuBar').hidden=false;$('game').hidden=true;$('stat').textContent='Pilih permainan';sel=null;$('open').disabled=true;$('open').textContent='▶ Buka permainan'}
+   else{$('sections').hidden=true;$('menuBar').hidden=true;$('game').hidden=false;$('gtitle').textContent='🎮 '+m.title;$('stat').textContent='Kawal permainan di skrin besar';
+    $('cQr').hidden=!m.can.qr;$('cBattle').hidden=!m.can.battle;$('cPrev').hidden=$('cNext').hidden=!m.can.levels}}
+  else if(m.t==='opening'){$('stat').textContent='⏳ Membuka '+m.name+'…';buzz([40,40,80])}});
+ c.on('close',()=>{clearTimeout(t);$('stat').textContent='⏳ Skrin besar bertukar halaman… menyambung semula';clearTimeout(timer);timer=setTimeout(connect,1200)})}
 $('go').onclick=async()=>{if(!room)return;$('go').disabled=true;$('jstat').textContent='Menyambung…';
  try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Tidak dapat sambung. Semak internet.';$('go').disabled=false;return}
- const peer=new Peer();
- peer.on('open',()=>{conn=peer.connect('srsc-menu-'+room,{reliable:true});
-  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai.';$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name:'Alat kawalan',team:0});$('join').hidden=true;$('ui').hidden=false});
-  conn.on('data',m=>{if(!m||typeof m!=='object')return;
-   if(m.t==='list')draw(m.list);
-   else if(m.t==='opened'){opened=true;$('stat').textContent='✅ '+m.name+' dibuka di skrin besar! Tekan 🏠 Menu di skrin untuk pilih lagi.';buzz([40,40,80])}
-   else if(m.t==='end'){$('stat').textContent='Alat kawalan ditutup.'}});
-  conn.on('close',()=>{$('stat').textContent=opened?'✅ Permainan dibuka di skrin besar! Untuk pilih permainan lain, kembali ke menu dan imbas kod QR sekali lagi.':'Terputus. Imbas kod QR di menu untuk sambung semula.'})});
- peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+').';$('go').disabled=false})};
+ peer=new Peer();peer.on('open',connect);
+ peer.on('error',e=>{if(e.type==='peer-unavailable'){if(++retry<40){$('stat').textContent='Menunggu skrin besar… ('+retry+')';clearTimeout(timer);timer=setTimeout(connect,1500)}}else{$('jstat').textContent='Masalah sambungan ('+e.type+').';$('go').disabled=false}})};
+const cmd=t=>()=>{conn&&conn.open&&conn.send(t);buzz(20)};
+$('cQr').onclick=cmd({t:'qr'});$('cBattle').onclick=cmd({t:'battle'});$('cPrev').onclick=cmd({t:'level',d:-1});$('cNext').onclick=cmd({t:'level',d:1});$('cClose').onclick=cmd({t:'closeqr'});$('cMenu').onclick=cmd({t:'menu'});
 }
 </script>
 </body>

@@ -184,24 +184,6 @@ document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a&&t
 window.addEventListener('pageshow',e=>{if(e.persisted&&bus&&timer)bus.gain.value=.55});
 }
 </script>
-<script src="phone-host.js"></script>
-<script>
-/* phone remote for this menu: scan the QR, pick a game on the phone, it opens here */
-{
-const btn=document.getElementById('remoteB');
-const list=[...document.querySelectorAll('.band')].map(s=>({title:[...s.querySelector('h2').childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(),icon:(s.querySelector('h2 .ic')||{}).textContent||'',
- games:[...s.querySelectorAll('a.card')].map(a=>({href:a.getAttribute('href'),name:a.querySelector('b').textContent,em:a.dataset.em||(a.querySelector('.big')||{textContent:'🎮'}).textContent}))}));
-const card=h=>document.querySelector(`a.card[href="${CSS.escape(h)}"]`);
-let PH=null;
-try{PH=PhoneHost({game:'menu',button:btn,phoneUrl:'remote.html?room=',
- intro:'Imbas kod QR dengan telefon. Pilih permainan di telefon, dan ia akan dibuka di skrin besar ini.',
- onJoin(p){try{p.conn.send({t:'list',list})}catch(e){}},onStart(){},onAnswer(){return true},
- onMessage(p,m,reply){
-  if(m.t==='focus'){const c=card(m.href);if(!c)return;document.querySelectorAll('a.card.focus').forEach(x=>x.classList.remove('focus'));c.classList.add('focus');c.scrollIntoView({behavior:'smooth',block:'center'})}
-  else if(m.t==='open'){const c=card(m.href);if(!c)return;reply({t:'opened',name:c.querySelector('b').textContent});setTimeout(()=>location.href=c.href,400)}
-  else if(m.t==='top')window.scrollTo({top:0,behavior:'smooth'});
-  else if(m.t==='music')document.getElementById('music').click()}})}catch(e){btn.hidden=true}
-}
-</script>
+<script src="shared/remote-host.js"></script>
 </body>
 </html>
