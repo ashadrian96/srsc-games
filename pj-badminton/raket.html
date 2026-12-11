@@ -65,7 +65,7 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
     <button class="b" id="tap">👆 Pukul<small>Kalau tak boleh hayun</small></button>
     <button class="soft" id="soft" aria-pressed="false"><span>🪶</span>Lembut<small id="softS">TUTUP</small></button>
   </div>
-  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH! Tekan butang bulat 🪶 sebelum hayun untuk pukulan lembut (ia tutup sendiri selepas satu pukulan). Warna: 🔵 biasa · 🟡 boleh SMASH · 🩷 smash datang.</p>
+  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH! Pukulan lembut: pusing pergelangan tangan semasa hayun, atau tekan butang bulat 🪶 sebelum hayun (ia tutup sendiri selepas satu pukulan). Pukul awal = ke kiri, pukul lewat = ke kanan. Warna: 🔵 biasa · 🟡 boleh SMASH · 🩷 smash datang.</p>
 </div>
 <script>
 {
@@ -82,12 +82,15 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 async function askMotion(){
  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
  if(typeof DeviceMotionEvent==='undefined')return false;window.addEventListener('devicemotion',onMotion);return true}
-function onMotion(e){let x,y,z;
+// twist the wrist (rotate the phone around its long side) while swinging = Lembut shot
+let rr=[];
+function onMotion(e){let x,y,z;const now=Date.now();
+ if(e.rotationRate){rr.push({t:now,b:Math.abs(e.rotationRate.beta||0),g:Math.abs(e.rotationRate.gamma||0)});while(rr.length&&now-rr[0].t>300)rr.shift()}
  if(e.acceleration&&e.acceleration.x!=null){x=e.acceleration.x;y=e.acceleration.y;z=e.acceleration.z}
  else if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;gx=gx*.9+a.x*.1;gy=gy*.9+a.y*.1;gz=gz*.9+a.z*.1;x=a.x-gx;y=a.y-gy;z=a.z-gz}else return;
  const mag=Math.sqrt(x*x+y*y+z*z);$('meter').style.width=Math.min(100,mag/36*100)+'%';
- if(mag>14&&Date.now()-lastSwing>450)send(Math.min(1,(mag-14)/12),false)}
-function send(power,tap){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;conn.send({t:'swing',power,drop:soft,tap});if(soft)setTimeout(()=>softOn(false),150);const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
+ if(mag>14&&Date.now()-lastSwing>450){const gM=Math.max(0,...rr.map(r=>r.g)),bM=Math.max(0,...rr.map(r=>r.b));send(Math.min(1,(mag-14)/12),false,gM>350&&gM>bM*1.2)}}
+function send(power,tap,twist){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;conn.send({t:'swing',power,drop:soft||!!twist,tap});if(twist)stat('Pusing! Lembut 🪶','');if(soft)setTimeout(()=>softOn(false),150);const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
 const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v);$('softS').textContent=v?'HIDUP':'TUTUP';buzz(20)};
 $('soft').addEventListener('click',e=>{e.preventDefault();softOn(!soft)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
