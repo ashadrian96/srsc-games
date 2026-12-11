@@ -322,14 +322,24 @@ function makeKid(team,opt){opt=opt||{};
  }
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.2}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);
  scene.add(root);return {opt,root,body,torso,legs,arms,head,rk,tail:tsegs,trunk:root.userData.trunk,tiger,swing:0,jump:0,cheer:0,sad:0,x:0,z:0,tx:0,tz:0}}
-const P=[makeKid(0),makeKid(1)];window.__R={camera,P};
+const P=[makeKid(0),makeKid(1)];window.__R={camera,P,get shuttle(){return shuttle},get renderer(){return renderer},get scene(){return scene},THREE};
 P[0].root.rotation.y=Math.PI;
 const HOME=[{x:.4,z:4.6},{x:-.4,z:-4.6}];
 /* ---------- shuttle ---------- */
 const shuttle=new THREE.Group();
-{const cork=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),M(0xffffff,{flatShading:false}));cork.position.z=.06;shuttle.add(cork);
- const band=new THREE.Mesh(new THREE.CylinderGeometry(.072,.072,.03,12),M(0xe53935));band.rotation.x=Math.PI/2;band.position.z=.02;shuttle.add(band);
- const sk=new THREE.Mesh(new THREE.ConeGeometry(.14,.24,12,1,true),new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:.6}));sk.rotation.x=-Math.PI/2;sk.position.z=-.12;shuttle.add(sk);
+{// real shuttlecock built from the Gemini photos: leather cork, red band, 16 goose feathers, two thread rings
+ const TL=new THREE.TextureLoader(),tx=(u,srgb=true)=>{const t=TL.load(u);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+ const corkT=tx('assets/cork.jpg'),featherT=tx('assets/feather.png'),bandT=tx('assets/band.jpg');bandT.wrapS=THREE.RepeatWrapping;bandT.repeat.set(3,1);
+ const corkM=new THREE.MeshStandardMaterial({map:corkT,roughness:.75});
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(.068,20,12,0,Math.PI*2,0,Math.PI/2),corkM);dome.rotation.x=Math.PI/2;dome.position.z=.035;shuttle.add(dome);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.068,.068,.05,20,1,true),corkM);base.rotation.x=Math.PI/2;base.position.z=.01;shuttle.add(base);
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.0695,.0695,.018,20,1,true),new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.5}));band.rotation.x=Math.PI/2;band.position.z=-.006;shuttle.add(band);
+ const cap=new THREE.Mesh(new THREE.CircleGeometry(.068,20),new THREE.MeshStandardMaterial({color:0xece6da,roughness:.9}));cap.rotation.y=Math.PI;cap.position.z=-.015;shuttle.add(cap);
+ const L=.27,TILT=.36,featherM=new THREE.MeshStandardMaterial({map:featherT,alphaTest:.45,side:THREE.DoubleSide,roughness:.85,emissive:0x3a3a3a}),fg=new THREE.PlaneGeometry(.075,L);fg.translate(0,L/2,0);
+ const yD=new THREE.Vector3(Math.sin(TILT),0,-Math.cos(TILT)),zN=new THREE.Vector3(0,1,0),xD=new THREE.Vector3().crossVectors(yD,zN),basis=new THREE.Matrix4().makeBasis(xD,yD,zN);
+ for(let i=0;i<16;i++){const g=new THREE.Group();g.rotation.z=i*Math.PI/8;shuttle.add(g);const m=new THREE.Mesh(fg,featherM);m.quaternion.setFromRotationMatrix(basis);m.rotateY(.18);m.position.set(.058,0,-.012);g.add(m)}
+ const ringM=new THREE.MeshStandardMaterial({map:bandT,roughness:.9});
+ for(const d of [.085,.13]){const r=.058+Math.sin(TILT)*d,ring=new THREE.Mesh(new THREE.TorusGeometry(r,.0045,6,32),ringM);ring.position.z=-.012-Math.cos(TILT)*d;shuttle.add(ring)}
  shuttle.traverse(o=>{if(o.isMesh)o.castShadow=true})}
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
