@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotak Ajaib</title>
+<meta name="claude:search" content="An Arabic vocabulary game for Year 1 Bahasa Arab. A magic box shakes and says an Arabic word; children pick the matching picture, then the box opens to show the word with its harakat and Malay meaning. Themes: family, classroom, stationery and people at school, plus a reading round. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: playful, curious, magical — guessing what is inside the box
+   IDEA: a magic gift box that speaks Arabic and opens to reveal the word
+   PICTURE: a big wobbling purple box with a gold ribbon; picture cards below
+   COLOUR and TYPE: magic purple, ribbon gold, mint; Baloo 2 + Andika, Amiri for Arabic
+   LAYOUT: top bar, theme tabs, stage with box and reveal, picture cards, message */
+:root{--bg:light-dark(#f5f0ff,#1a1230);--ink:light-dark(#2d1f55,#f1ecff);--panel:light-dark(#fff,#2a1f4a);--soft:light-dark(#6a5d93,#bbb0dd);--accent:#7c4dff;--gold:#ffc83d}
+.stage{position:relative;border-radius:26px;background:radial-gradient(circle at 50% 30%,light-dark(#fff,#3b2b6b),light-dark(#e6dcff,#1f1640));padding:clamp(16px,3vw,28px);text-align:center;overflow:hidden}
+.spark{position:absolute;font-size:22px;opacity:.6;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.box{position:relative;width:clamp(150px,22vw,200px);height:clamp(130px,19vw,170px);margin:20px auto 0;cursor:pointer}
+.box .body{position:absolute;bottom:0;left:6%;right:6%;height:68%;background:linear-gradient(#9b6bff,#6a3fe0);border-radius:12px;box-shadow:0 10px 0 #4a28a8}
+.box .lid{position:absolute;top:8%;left:0;right:0;height:28%;background:linear-gradient(#b48aff,#8656f5);border-radius:10px;transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-origin:10% 100%}
+.box .rib{position:absolute;left:50%;top:8%;bottom:0;width:18%;transform:translateX(-50%);background:var(--gold)}
+.box .bow{position:absolute;left:50%;top:-4%;transform:translateX(-50%);font-size:44px}
+.box.shake{animation:shake .6s ease-in-out infinite}
+@keyframes shake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.box.open .lid{transform:rotate(-35deg) translateY(-30px)}
+.reveal{min-height:96px;margin-top:10px}
+.reveal .ar{font-size:clamp(46px,7vw,68px);line-height:1.2;color:var(--accent)}
+.reveal .ms{font:800 20px "Baloo 2";color:var(--soft)}
+.reveal .read{font-size:clamp(56px,9vw,84px);line-height:1.2;color:var(--ink)}
+.ask{font-weight:800;font-size:clamp(18px,2.4vw,24px);margin:6px 0}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:44px}
+#opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2.5vw,24px);margin-top:18px}
+.opt{background:var(--panel);border-radius:24px;aspect-ratio:1.1;display:grid;place-items:center;font-size:clamp(60px,10vw,96px);line-height:1;box-shadow:0 8px 0 light-dark(#d6c9ff,#120c26)}
+.opt svg{width:62%;height:62%}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Kotak Ajaib<span class="sub">Bahasa Arab · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tema"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="stage" id="stage">
+    <span class="spark" style="left:8%;top:12%">✨</span><span class="spark" style="right:10%;top:20%;animation-delay:-1.5s">⭐</span><span class="spark" style="left:16%;bottom:18%;animation-delay:-2.5s">✨</span>
+    <p class="ask" id="ask"></p>
+    <div class="box shake" id="box" role="button" aria-label="Dengar semula"><div class="body"></div><div class="rib"></div><div class="lid"></div><div class="bow">🎀</div></div>
+    <div class="reveal" id="reveal" aria-live="polite"></div>
+    <button class="hear" id="hear">🔊 Dengar lagi</button>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Bahasa Arab Tahun 1 (KP2027): 1.2.1 mendengar dan memberi respons kepada perkataan dalam tema (أسرتي، في الفصل، الأدوات الدراسية، الأشخاص في المدرسة); 3.2.1 membaca perkataan dalam tema. Kosa kata diambil daripada senarai cadangan DKP. Suara Arab: suara AI (bahasa Arab standard); guru boleh membetulkan sebutan.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const S={
+ desk:'<svg viewBox="0 0 100 100"><rect x="10" y="30" width="80" height="12" rx="3" fill="#b07a45"/><rect x="16" y="42" width="8" height="44" fill="#8a5a2b"/><rect x="76" y="42" width="8" height="44" fill="#8a5a2b"/><rect x="52" y="44" width="24" height="22" rx="3" fill="#c98f55"/></svg>',
+ board:'<svg viewBox="0 0 100 100"><rect x="8" y="18" width="84" height="56" rx="4" fill="#2f6b4a" stroke="#8a5a2b" stroke-width="6"/><path d="M22 40h30M22 52h44" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="40" y="78" width="20" height="6" fill="#8a5a2b"/></svg>',
+ duster:'<svg viewBox="0 0 100 100"><rect x="18" y="34" width="64" height="22" rx="6" fill="#8a5a2b"/><rect x="18" y="56" width="64" height="12" rx="3" fill="#555"/></svg>',
+ eraser:'<svg viewBox="0 0 100 100"><g transform="rotate(-20 50 50)"><rect x="18" y="38" width="64" height="26" rx="6" fill="#ff8fb1"/><rect x="18" y="38" width="22" height="26" rx="6" fill="#4d9bff"/></g></svg>',
+ sharpener:'<svg viewBox="0 0 100 100"><rect x="26" y="30" width="48" height="40" rx="8" fill="#ffc83d"/><circle cx="50" cy="50" r="11" fill="#333"/><rect x="58" y="34" width="14" height="6" fill="#bbb"/></svg>'};
+const T=[
+ ['Keluargaku','أُسْرَتِي',[['ab','أَبٌ','bapa','👨'],['umm','أُمٌّ','ibu','👩'],['akh','أَخٌ','abang / adik lelaki','👦'],['ukht','أُخْتٌ','kakak / adik perempuan','👧'],['jadd','جَدٌّ','datuk','👴'],['jadda','جَدَّةٌ','nenek','👵']]],
+ ['Di Kelas','فِي الْفَصْلِ',[['kursi','كُرْسِيٌّ','kerusi','🪑'],['maktab','مَكْتَبٌ','meja','svg:desk'],['bab','بَابٌ','pintu','🚪'],['nafidza','نَافِذَةٌ','tingkap','🪟'],['sabbura','سَبُّورَةٌ','papan tulis','svg:board'],['mimsaha','مِمْسَحَةٌ','pemadam papan','svg:duster']]],
+ ['Alat Tulis','الْأَدَوَاتُ الدِّرَاسِيَّةُ',[['qalam','قَلَمٌ','pen / pensel','✏️'],['kitab','كِتَابٌ','buku','📕'],['mimhah','مِمْحَاةٌ','pemadam','svg:eraser'],['haqiba','حَقِيبَةٌ','beg','🎒'],['mistara','مِسْطَرَةٌ','pembaris','📏'],['mibrah','مِبْرَاةٌ','pengasah pensel','svg:sharpener']]],
+ ['Di Sekolah','الْأَشْخَاصُ فِي الْمَدْرَسَةِ',[['muallim','مُعَلِّمٌ','cikgu lelaki','👨‍🏫'],['muallima','مُعَلِّمَةٌ','cikgu perempuan','👩‍🏫'],['tilmidz','تِلْمِيذٌ','murid lelaki','👦🎒'],['tilmidza','تِلْمِيذَةٌ','murid perempuan','👧🎒']]]
+];
+const pic=p=>p.startsWith('svg:')?S[p.slice(4)]:p;
+let mode='listen',cur=null;
+const mk=(items,read)=>()=>{const w=pick(items);cur=w;mode=read?'read':'listen';const d=shuffle(items.filter(x=>x!==w)).slice(0,2);
+ const opts=shuffle([w,...d]).map(x=>({id:x[0],html:pic(x[3]),aria:x[2],phone:x[3].startsWith('svg:')?x[2]:x[3]}));
+ return {text:read?'Baca perkataan ini. Pilih gambar.':'Dengar! Apa di dalam kotak?',opts,answer:w[0],say:read?['i_baca']:['w_'+w[0]],sayAgain:['w_'+w[0]],sayAnswer:['w_'+w[0]],reveal:w[1]+' = '+w[2],phonePic:read?w[1]:'🔊',phonePrompt:read?'Pilih gambar':'Dengar skrin besar!',word:w}};
+const levels=T.map(t=>({name:t[0],sub:t[1],make:mk(t[2])}));
+levels.push({name:'Baca Perkataan',sub:'3.2.1 · semua tema',make:mk(T.flatMap(t=>t[2]),true)});
+const G=SRSC.create({game:'ba-kotak',title:'Kotak Ajaib',lang:'ar',levels,intro:['intro'],startOn:'stage',replay:'hear',
+ music:{mel:[659,0,784,0,880,784,659,0,587,0,659,0,523,0,0,0],bass:[110,147,131,165],ms:210,wave:'triangle'},
+ onQuestion(q){$('ask').textContent=q.text;const b=$('box');b.classList.remove('open');b.classList.add('shake');
+  $('reveal').innerHTML=mode==='read'?`<div class="read ar">${q.word[1]}</div>`:'';$('msg').textContent=''},
+ onRight(q){const b=$('box');b.classList.remove('shake');b.classList.add('open');A.sfx.sparkle();
+  $('reveal').innerHTML=`<div class="ar">${q.word[1]}</div><div class="ms">${q.word[2]}</div>`},
+ onMessage(t){$('msg').textContent=t}});
+$('box').addEventListener('click',()=>{A.init();G.started=true;cur&&A.say(['w_'+cur[0]],'')});
+}
+</script>
+</body>
+</html>

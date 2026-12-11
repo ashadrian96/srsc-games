@@ -1,0 +1,25 @@
+/* Shared layout for the SRSC games. Pages set --bg, --ink, --panel, --accent, --accent2 and their own scene. */
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Andika,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:48px}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.t{font-family:"Baloo 2",Andika,sans-serif;font-weight:800}
+.ar{font-family:Amiri,"Noto Naskh Arabic","Scheherazade New",serif;direction:rtl;unicode-bidi:isolate}
+.top{max-width:1100px;margin:0 auto;padding:12px max(3vw,12px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font-size:clamp(26px,4.2vw,40px);line-height:1;color:var(--accent)}
+.top .sub{display:block;font:700 13px/1.2 Andika,sans-serif;color:var(--soft);letter-spacing:0}
+.pill{background:var(--panel);border-radius:999px;padding:0 15px;font-weight:700;font-size:15px;box-shadow:0 4px 0 #0002}
+#sBattle[aria-pressed=true]{background:#e5483a;color:#fff}#sPhone[aria-pressed=true]{background:#2fb35b;color:#fff}
+.tabs{max-width:1100px;margin:10px auto 0;padding:0 max(3vw,12px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border-radius:14px;padding:4px 14px;background:var(--panel);font-weight:700;font-size:16px;line-height:1.2;text-align:left;box-shadow:0 3px 0 #0002}
+.tabs button small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.tabs button[aria-pressed=true]{background:var(--accent);color:#fff}.tabs button[aria-pressed=true] small{color:#ffffffcc}
+#battle{max-width:1100px;margin:10px auto 0;padding:0 max(3vw,12px)}
+.wrap{max-width:1100px;margin:12px auto 0;padding:0 max(3vw,12px)}
+.msg{min-height:34px;text-align:center;font-weight:700;font-size:clamp(18px,2.4vw,24px);margin:10px 0 0}
+.opt{transition:transform .12s,opacity .2s}.opt:active{transform:translateY(4px)}
+.opt.right{outline:6px solid #2fb35b;outline-offset:2px}.opt.wrong{opacity:.35;filter:grayscale(.6)}
+.foot{max-width:1100px;margin:16px auto 30px;padding:0 max(3vw,12px);font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

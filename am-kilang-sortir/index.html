@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilang Sortir</title>
+<meta name="claude:search" content="A sorting game for Year 1 Alam dan Manusia. Items ride a conveyor belt in a robot factory and children sort them into bins: living or non-living things, needs or wants, and the basic needs of plants, people and animals. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: busy, clanky, cheerful — a toy factory
+   IDEA: a robot sorting factory; every item rides the conveyor into the right bin
+   PICTURE: a conveyor belt with a box carrying the item, a helper robot, big labelled bins
+   COLOUR and TYPE: factory yellow and grey, bin green and orange; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, factory scene, bins as answers, message */
+:root{--bg:light-dark(#fff8e1,#1f1a0c);--ink:light-dark(#3b3110,#fbf3d9);--panel:light-dark(#fff,#2f2812);--soft:light-dark(#7d6c35,#d2c38f);--accent:#f2a900}
+.fac{position:relative;border-radius:26px;overflow:hidden;background:repeating-linear-gradient(90deg,light-dark(#f4ecd2,#262010) 0 60px,light-dark(#efe5c6,#2a2412) 60px 120px);min-height:clamp(300px,34vw,360px);padding:16px}
+.robot{position:absolute;left:3%;top:18px;font-size:clamp(70px,10vw,100px);line-height:1;animation:bob 1.8s ease-in-out infinite}
+.robot.yay{animation:yay .7s}
+@keyframes bob{50%{transform:translateY(-6px)}}@keyframes yay{40%{transform:translateY(-24px) rotate(12deg)}}
+.q{position:relative;z-index:2;text-align:center;font:800 clamp(20px,2.6vw,28px)/1.2 "Baloo 2";margin:4px 0 0 18%}
+.hear{background:var(--accent);color:#3b3110;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-left:8px;font-size:16px;vertical-align:middle}
+.belt{position:absolute;left:0;right:0;bottom:46px;height:34px;background:repeating-linear-gradient(90deg,#555 0 18px,#666 18px 36px);border-top:6px solid #333;border-bottom:6px solid #333;animation:run 1s linear infinite}
+@keyframes run{to{background-position:36px 0}}
+.wheels{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:space-around}.wheels i{width:26px;height:26px;border-radius:50%;background:#333;border:5px solid #777}
+.item{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);width:clamp(120px,16vw,150px);aspect-ratio:1;background:#d7a35f;border-radius:14px;box-shadow:inset 0 -10px 0 #b7843f;display:grid;place-items:center;font-size:clamp(64px,9vw,88px);line-height:1;z-index:2;animation:slide .7s ease-out}
+.item small{position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 18px "Baloo 2";color:var(--ink)}
+@keyframes slide{from{left:-20%}}
+.item.drop{transition:transform .6s ease-in,opacity .6s;transform:translate(-50%,120px) scale(.4);opacity:0}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-top:16px}
+.opt{border-radius:0 0 26px 26px;border-top:12px solid #0003;padding:16px 10px;min-height:110px;font:800 clamp(20px,2.6vw,28px)/1.2 "Baloo 2";color:#fff;box-shadow:0 8px 0 #0003}
+.opt .b{display:block;font-size:44px;line-height:1.1}
+.opt.c0{background:#2fb35b}.opt.c1{background:#ff8a3d}.opt.c2{background:#1f6fd1}.opt.c3{background:#9b59d0}
+.opt.pic{font-size:clamp(50px,8vw,70px)}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Kilang Sortir<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="fac" id="fac">
+    <div class="robot" id="robot" role="img" aria-label="Robot">🤖</div>
+    <p class="q"><span id="ask"></span><button class="hear" id="hear">🔊 Dengar</button></p>
+    <div class="item" id="item"></div>
+    <div class="belt"></div><div class="wheels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027), Tema 4 Indahnya Alam: 4.1.1 benda hidup dan bukan hidup; 4.1.3 dan 4.1.5 keperluan asas manusia, haiwan dan tumbuhan; 4.1.7 dan 4.1.8 keperluan asas dan kehendak. Suara: suara AI (bahasa Indonesia) membaca teks Melayu.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const K={"LIVE": [["l1", "🐱", "kucing", 1], ["l2", "🌳", "pokok", 1], ["l3", "👦", "budak lelaki", 1], ["l4", "🐟", "ikan", 1], ["l5", "🌻", "bunga matahari", 1], ["l6", "🐦", "burung", 1], ["l7", "🐜", "semut", 1], ["l8", "🐄", "lembu", 1], ["l9", "🪑", "kerusi", 0], ["l10", "🎈", "belon", 0], ["l11", "🧸", "patung beruang", 0], ["l12", "✏️", "pensel", 0], ["l13", "📱", "telefon", 0], ["l14", "⚽", "bola", 0], ["l15", "🚗", "kereta", 0], ["l16", "🪨", "batu", 0]], "NEEDS": [["n1", "🌱", "tumbuhan", ["💧", "💨", "☀️"], {"💧": "air", "💨": "udara", "☀️": "cahaya matahari"}], ["n2", "🧒", "manusia", ["💧", "💨", "🍚", "🏠"], {"💧": "air", "💨": "udara", "🍚": "makanan", "🏠": "tempat perlindungan"}], ["n3", "🐄", "haiwan", ["💧", "💨", "🍚", "🏠"], {"💧": "air", "💨": "udara", "🍚": "makanan", "🏠": "tempat perlindungan"}]], "WANTS": [["🧸", "mainan"], ["📱", "telefon pintar"], ["🎮", "permainan video"], ["🍭", "gula-gula"]], "NW": [["k1", "🍚", "makanan", 1], ["k2", "💧", "air", 1], ["k3", "🏠", "tempat perlindungan", 1], ["k4", "💨", "udara", 1], ["k5", "🧸", "mainan", 0], ["k6", "📱", "telefon pintar", 0], ["k7", "🎮", "permainan video", 0], ["k8", "🍦", "aiskrim", 0]]};
+let itemHTML='';
+const NV={'💧':'air','💨':'udara','☀️':'cahaya matahari','🍚':'makanan','🏠':'tempat perlindungan'};
+const levels=[
+ {name:'Hidup atau Bukan?',sub:'4.1.1',make(){const it=pick(K.LIVE);itemHTML=`${it[1]}<small>${it[2]}</small>`;
+   return {text:'Benda hidup atau bukan hidup?',opts:[{id:'1',html:'<span class="b">🌱</span>Benda hidup',cls:'c0',phone:'🌱 Hidup'},{id:'0',html:'<span class="b">🧱</span>Benda bukan hidup',cls:'c1',phone:'🧱 Bukan hidup'}],answer:String(it[3]),say:[it[0],'q_live'],sayAgain:[it[0]],sayAnswer:[it[3]?'hidup':'bukan'],reveal:it[2]+': '+(it[3]?'benda hidup':'benda bukan hidup'),phonePic:it[1],phonePrompt:it[2]}}},
+ {name:'Keperluan Asas',sub:'4.1.3 · 4.1.5',make(){const n=pick(K.NEEDS);const good=pick(n[3]);const bad=shuffle(K.WANTS).slice(0,2);itemHTML=`${n[1]}<small>${n[2]}</small>`;
+   const opts=shuffle([[good,NV[good]],...bad]).map((x,i)=>({id:x[0],html:`<span class="b">${x[0]}</span>${x[1]}`,cls:'c'+(i+1),phone:x[0]+' '+x[1]}));
+   return {text:'Apakah keperluan asas '+n[2]+'?',opts,answer:good,say:[n[0]],sayAnswer:['nv_'+NV[good].replace(' ','_')],reveal:NV[good]+' ialah keperluan asas '+n[2],phonePic:n[1],phonePrompt:'Keperluan asas '+n[2]+'?'}}},
+ {name:'Keperluan atau Kehendak?',sub:'4.1.7 · 4.1.8',make(){const it=pick(K.NW);itemHTML=`${it[1]}<small>${it[2]}</small>`;
+   return {text:'Keperluan asas atau kehendak?',opts:[{id:'1',html:'<span class="b">✅</span>Keperluan asas',cls:'c2',phone:'✅ Keperluan'},{id:'0',html:'<span class="b">💭</span>Kehendak',cls:'c3',phone:'💭 Kehendak'}],answer:String(it[3]),say:[it[0],'q_nw'],sayAgain:[it[0]],sayAnswer:[it[3]?'perlu':'mahu'],reveal:it[2]+': '+(it[3]?'keperluan asas (mesti ada untuk hidup)':'kehendak (tidak semestinya dipenuhi)'),phonePic:it[1],phonePrompt:it[2]}}}
+];
+const G=SRSC.create({game:'am-kilang',title:'Kilang Sortir',lang:'ms',levels,intro:['intro'],startOn:'fac',replay:'hear',
+ music:{mel:[523,523,659,523,784,0,698,0,523,523,659,523,880,0,784,0],bass:[131,131,175,196],ms:180,wave:'square'},
+ onQuestion(q){const it=$('item');it.className='item';void it.offsetWidth;it.innerHTML=itemHTML;$('ask').textContent=q.text;$('msg').textContent='';A.sfx.whoosh()},
+ onRight(){$('item').classList.add('drop');const r=$('robot');r.classList.remove('yay');void r.offsetWidth;r.classList.add('yay')},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+</body>
+</html>

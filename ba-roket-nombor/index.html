@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roket Nombor</title>
+<meta name="claude:search" content="An Arabic numbers game for Year 1 Bahasa Arab. Children hear or read Arabic numbers one to ten and pick the right number of stars; every right answer fuels a rocket, and after five the class counts down from ten in Arabic and the rocket launches. Includes listening, reading numerals and matching words to numerals, with a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: exciting, space mission — counting to blast off
+   IDEA: a rocket on a launch pad that fills with fuel; countdown in Arabic
+   PICTURE: night launch pad with a tall rocket and a fuel gauge; star-count cards as answers
+   COLOUR and TYPE: space navy, rocket red and white, fuel orange; Baloo 2 + Andika, Amiri for Arabic
+   LAYOUT: top bar, tabs, launch scene (rocket + prompt), answer cards, message */
+:root{--bg:light-dark(#edf3ff,#070d22);--ink:light-dark(#152246,#e8eeff);--panel:light-dark(#fff,#141d3d);--soft:light-dark(#5b6890,#a6b1d6);--accent:#ff5a3c;--fuel:#ff9f1c}
+.pad{position:relative;border-radius:26px;overflow:hidden;background:radial-gradient(circle at 70% 20%,#26357a,#070d22 70%);min-height:clamp(330px,40vw,420px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;padding:16px clamp(12px,3vw,30px);color:#fff}
+.stars{position:absolute;inset:0;pointer-events:none}.stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:.8}
+.rocketWrap{position:relative;height:clamp(280px,34vw,360px);display:flex;justify-content:center;align-items:flex-end}
+.rocket{width:clamp(90px,12vw,120px);transition:transform 2.2s cubic-bezier(.6,0,.9,.5)}
+.rocket.go{transform:translateY(-700px)}
+.flame{transform-origin:50% 0;animation:fl .15s infinite alternate;opacity:0}
+.rocket.go .flame,.rocket.ready .flame{opacity:1}
+@keyframes fl{to{transform:scaleY(1.3)}}
+.gauge{position:absolute;left:4%;bottom:10%;width:22px;height:70%;border-radius:12px;background:#ffffff22;overflow:hidden;border:2px solid #ffffff55}
+.gauge i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffd23f,var(--fuel));transition:height .5s}
+.ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:#2b3557}
+.say{text-align:center}
+.say .big{font-size:clamp(70px,12vw,120px);line-height:1.1;color:#ffd23f}
+.say .big.rumi{font:800 clamp(70px,12vw,120px)/1 "Baloo 2"}
+.say .ask{font-weight:800;font-size:clamp(18px,2.3vw,24px)}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:44px;margin-top:8px}
+.count{position:absolute;inset:0;display:none;place-items:center;font-size:clamp(90px,16vw,170px);color:#ffd23f;z-index:5;text-shadow:0 0 30px #ff9f1c}
+.count.on{display:grid}
+#opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2.5vw,24px);margin-top:18px}
+.opt{background:var(--panel);border-radius:22px;min-height:120px;padding:10px;display:grid;place-items:center;font-size:clamp(18px,2.8vw,30px);line-height:1;box-shadow:0 8px 0 light-dark(#c8d4f5,#030716)}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.opt.num{font-size:clamp(58px,9vw,90px)}
+@media(max-width:640px){.pad{grid-template-columns:1fr}.rocketWrap{height:200px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Roket Nombor<span class="sub">Bahasa Arab · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="pad" id="pad">
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <div class="rocketWrap">
+      <div class="gauge" aria-label="Minyak roket"><i id="fuel" style="height:0"></i></div>
+      <svg class="rocket" id="rocket" viewBox="0 0 100 200" aria-hidden="true">
+        <path class="flame" d="M38 168q12 40 24 0z" fill="#ffb02e"/><path class="flame" d="M44 168q6 22 12 0z" fill="#fff3a0"/>
+        <path d="M50 6q30 30 30 90v62H20V96q0-60 30-90z" fill="#f4f6fb"/><path d="M50 6q14 14 22 40H28q8-26 22-40z" fill="#ff5a3c"/>
+        <circle cx="50" cy="80" r="14" fill="#4d9bff" stroke="#c9d3ea" stroke-width="5"/>
+        <path d="M20 120L4 160h16zM80 120l16 40H80z" fill="#ff5a3c"/><rect x="34" y="152" width="32" height="16" rx="4" fill="#9aa5c0"/>
+      </svg>
+      <div class="ground"></div>
+    </div>
+    <div class="say"><div class="big" id="big"></div><div class="ask" id="ask"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+    <div class="count ar" id="count"></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Bahasa Arab Tahun 1 (KP2027): 1.4.1 mendengar dan memberi respons kepada nombor; 3.4.1 membaca nombor; 2.4.1 menyebut nombor (murid ikut menyebut semasa kiraan detik). Nombor 1–10 seperti senarai DKP. Suara Arab: suara AI (bahasa Arab standard).</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const AR=['١','٢','٣','٤','٥','٦','٧','٨','٩','١٠'];
+const W=['وَاحِدٌ','اِثْنَانِ','ثَلَاثَةٌ','أَرْبَعَةٌ','خَمْسَةٌ','سِتَّةٌ','سَبْعَةٌ','ثَمَانِيَةٌ','تِسْعَةٌ','عَشَرَةٌ'];
+$('stars').innerHTML=[...Array(50)].map(()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*80}%"></i>`).join('');
+const dots=n=>'<span class="dots">'+'<span>⭐</span>'.repeat(n)+'</span>';
+const three=n=>{const s=new Set([n]);while(s.size<3)s.add(1+Math.floor(Math.random()*10));return shuffle([...s])};
+let show='';
+const levels=[
+ {name:'Dengar & Kira',sub:'1.4.1',make(){const n=1+Math.floor(Math.random()*10);show='<span class="big">🔊</span>';
+   return {text:'Dengar nombor. Pilih bilangan bintang!',opts:three(n).map(x=>({id:String(x),html:dots(x),aria:String(x),phone:String(x)})),answer:String(n),say:['n'+n],sayAnswer:['n'+n],reveal:AR[n-1]+' '+W[n-1]+' = '+n,phonePic:'🔊',phonePrompt:'Dengar skrin besar!'}}},
+ {name:'Baca Nombor',sub:'3.4.1',make(){const n=1+Math.floor(Math.random()*10);show=`<span class="ar">${AR[n-1]}</span>`;
+   return {text:'Baca nombor ini. Berapa bintang?',opts:three(n).map(x=>({id:String(x),html:dots(x),aria:String(x),phone:String(x)})),answer:String(n),say:['i_baca'],sayAnswer:['n'+n],reveal:AR[n-1]+' = '+n,phonePic:AR[n-1],phonePrompt:'Berapa?'}}},
+ {name:'Padankan',sub:'Perkataan ↔ nombor',make(){const n=1+Math.floor(Math.random()*10);show=`<span class="ar" style="font-size:.6em">${W[n-1]}</span>`;
+   return {text:'Padankan perkataan dengan nombor.',opts:three(n).map(x=>({id:String(x),label:AR[x-1],cls:'num ar',phone:AR[x-1]})),answer:String(n),say:['i_padan','n'+n],sayAnswer:['n'+n],reveal:W[n-1]+' = '+AR[n-1],phonePic:W[n-1],phonePrompt:'Nombor yang mana?'}}}
+];
+let fuel=0;
+async function launch(){
+ const c=$('count'),r=$('rocket');c.classList.add('on');r.classList.add('ready');
+ for(let i=10;i>=1;i--){c.textContent=AR[i-1];A.sfx.tap();await A.say(['n'+i],'');await new Promise(z=>setTimeout(z,A.voiceOn&&A.ac?150:600))}
+ c.textContent='🚀';A.sfx.boom();r.classList.add('go');SRSC.confetti(80);A.say(['lancar'],'');
+ await new Promise(z=>setTimeout(z,2600));c.classList.remove('on');r.classList.remove('go','ready');fuel=0;$('fuel').style.height='0';G.next();
+}
+const G=SRSC.create({game:'ba-roket',title:'Roket Nombor',lang:'ar',levels,intro:['intro'],startOn:'pad',replay:'hear',
+ music:{mel:[440,0,523,0,659,0,523,0,440,0,392,0,440,0,0,0],bass:[110,110,98,98],ms:200,wave:'square'},
+ onQuestion(q){$('big').innerHTML=show;$('ask').textContent=q.text;$('msg').textContent=''},
+ onRight(q,G){fuel++;$('fuel').style.height=(fuel/5*100)+'%';if(fuel>=5&&!G.bt.on){G.cfg.autoNext=false;setTimeout(()=>{G.cfg.autoNext=true;launch()},1800)}else if(fuel>=5){fuel=0;setTimeout(()=>$('fuel').style.height='0',1500)}},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+</body>
+</html>

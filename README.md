@@ -1,4 +1,4 @@
-# SRSC English Games (KP2027 Year 1)
+# SRSC Games (KP2027 Year 1)
 
 Three browser games, made by Adrian Poh for SRSC. Plain HTML/CSS/JavaScript: no build step, no server code, no accounts.
 
@@ -10,6 +10,23 @@ Three browser games, made by Adrian Poh for SRSC. Plain HTML/CSS/JavaScript: no 
 | `phonics-fun-with-pip/` | Phonics Fun with Pip | Phonics: first sounds and word building |
 
 Each folder has an `index.html` and an `audio/` folder of MP3 voice clips (made with the open-source Kokoro voice model). The top-level `index.html` is a menu linking to all three.
+
+
+## Pendidikan Islam, Bahasa Arab, Alam dan Manusia (9 games)
+
+| Folder | Game | DKP |
+|---|---|---|
+| `pi-bintang-huruf/` | Bintang Huruf | PI 1.1.1 huruf hijaiyah; 7.1 jawi (padanan rumi–jawi, dua suku kata) |
+| `pi-susun-tertib/` | Susun Ikut Tertib | PI 4.1.2 wuduk (rukun/sunat, tertib, jimat air); 3.1.1 rukun iman; 3.1.2 rukun Islam; 4.2.1 solat |
+| `pi-adab-harian/` | Pokok Kebaikan | PI 5.1.1–5.1.4 adab, zikir, keluarga; 2.1.1 salam |
+| `ba-kotak-ajaib/` | Kotak Ajaib | BA 1.2.1, 3.2.1 kosa kata tema |
+| `ba-roket-nombor/` | Roket Nombor | BA 1.4.1, 2.4.1, 3.4.1 nombor 1–10 |
+| `ba-jom-bersapa/` | Jom Bersapa | BA 1.3, 2.3 ibarat dan arahan kelas |
+| `am-kilang-sortir/` | Kilang Sortir | AM 4.1.1, 4.1.3, 4.1.5, 4.1.7–4.1.8 |
+| `am-wira-selamat/` | Adiwira Selamat | AM 3.1.1–3.1.3, 3.1.7, 3.1.10 |
+| `am-detektif-sihat/` | Detektif Sihat | AM 1.1.4, 1.1.6, 2.1.2, 2.1.7, 2.1.13–2.1.14 |
+
+They share `shared/core.js` (game engine, class battle, phone mode) and `shared/base.css`. Voices: Malay text read by the free Piper Indonesian voice (id_ID-news_tts), Arabic by the Piper Arabic voice (ar_JO-clartts). Pendidikan Islam games never pronounce huruf hijaiyah or ayat: that stays with the teacher (talaqi dan musyafahah).
 
 ## Important: serve it from a web host
 

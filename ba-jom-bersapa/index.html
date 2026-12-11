@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jom Bersapa</title>
+<meta name="claude:search" content="An Arabic greetings game for Year 1 Bahasa Arab. A friendly camel called Pak Unta greets the class in Arabic and children choose the right reply, such as sabah an-nur after sabah al-khair, or follow classroom commands like stand up and sit down and tap the matching picture. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: friendly, polite, chatty — talking with a kind camel
+   IDEA: a desert oasis chat; Pak Unta speaks in speech bubbles and waits for your reply
+   PICTURE: a big smiling camel beside palm trees, with an Arabic speech bubble
+   COLOUR and TYPE: warm sand, oasis teal, sunset orange; Baloo 2 + Andika, Amiri for Arabic
+   LAYOUT: top bar, tabs, oasis scene (camel + bubble), reply cards, message */
+:root{--bg:light-dark(#fff7ea,#22170b);--ink:light-dark(#4a2e10,#fbefdc);--panel:light-dark(#fff,#33240f);--soft:light-dark(#8a6a45,#d1b48c);--accent:#e07b24;--teal:#1aa3a3}
+.oasis{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(#ffd89a,#ffb36b 50%,#f3c27d 50%,#e9a95c);min-height:clamp(320px,38vw,400px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);align-items:center;padding:16px clamp(12px,3vw,30px)}
+.sun{position:absolute;top:18px;left:46%;width:70px;height:70px;border-radius:50%;background:#fff1b8;box-shadow:0 0 50px #fff1b8}
+.palm{position:absolute;bottom:40%;font-size:64px;line-height:1}
+.camel{position:relative;font-size:clamp(130px,18vw,190px);line-height:1;text-align:center;filter:drop-shadow(0 10px 8px #0003);animation:bob 2.6s ease-in-out infinite}
+.camel.happy{animation:jump .7s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes jump{40%{transform:translateY(-30px) rotate(-6deg)}}
+.bubble{position:relative;background:#fff;color:#4a2e10;border-radius:26px;padding:16px 22px;text-align:center;box-shadow:0 8px 0 #0002}
+.bubble::before{content:"";position:absolute;left:-16px;top:50%;margin-top:-12px;border:12px solid transparent;border-right:18px solid #fff;border-left:0}
+.bubble .ar{font-size:clamp(40px,6vw,60px);line-height:1.3}
+.bubble .pic{font-size:clamp(60px,9vw,86px);line-height:1.1}
+.bubble .ms{font-weight:700;color:var(--soft);font-size:16px}
+.ask{font-weight:800;text-align:center;font-size:clamp(18px,2.3vw,23px);margin:14px 0 6px}
+.hear{background:var(--teal);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:42px;margin-left:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:8px}
+.opt{background:var(--panel);border-radius:22px;padding:14px;min-height:96px;font-size:clamp(30px,4.4vw,42px);line-height:1.3;box-shadow:0 7px 0 light-dark(#f0d2a8,#140d05)}
+.opt.pic{font-size:clamp(56px,8vw,80px)}
+@media(max-width:640px){.oasis{grid-template-columns:1fr}.bubble::before{display:none}.camel{font-size:110px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Jom Bersapa<span class="sub">Bahasa Arab · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="oasis" id="oasis">
+    <div class="sun"></div><span class="palm" style="left:2%">🌴</span><span class="palm" style="right:3%;font-size:52px">🌴</span>
+    <div class="camel" id="camel" role="img" aria-label="Pak Unta">🐪</div>
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+  </section>
+  <p class="ask"><span id="ask"></span><button class="hear" id="hear">🔊 Dengar</button></p>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Bahasa Arab Tahun 1 (KP2027): 1.3.1 dan 2.3.1 memahami dan menyebut العبارات المتداولة; 1.3.2 dan 2.3.2 memberi respons kepada soalan, ucapan dan sapaan; arahan kelas (قِيَامًا، جُلُوسًا، اِسْتَمِعُوا جَيِّدًا، اِنْتَبِهُوا) daripada senarai DKP, dengan murid melakukan aksi (respons jasmani). Suara Arab: suara AI (bahasa Arab standard).</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const P=[['sabah','صَبَاحُ الْخَيْرِ','Selamat pagi','sabahn','صَبَاحُ النُّورِ'],['masa','مَسَاءُ الْخَيْرِ','Selamat petang','masan','مَسَاءُ النُّورِ'],['syukran','شُكْرًا','Terima kasih','afwan','عَفْوًا'],['ahlan','أَهْلًا وَسَهْلًا','Selamat datang','ahlanbik','أَهْلًا بِكَ'],['ismuk','مَا اسْمُكَ؟','Siapa nama kamu?','ismi','اِسْمِي أَحْمَدُ'],['manta','مَنْ أَنْتَ؟','Siapa kamu?','ana','أَنَا تِلْمِيذٌ']];
+const C=[['qiyam','قِيَامًا','Berdiri!','🧍'],['julus','جُلُوسًا','Duduk!','🪑'],['istamiu','اِسْتَمِعُوا جَيِّدًا','Dengar baik-baik!','👂'],['intabihu','اِنْتَبِهُوا','Beri perhatian!','👀']];
+let bub='';
+const levels=[
+ {name:'Balas Sapaan',sub:'1.3 · 2.3',make(){const p=pick(P);const d=shuffle(P.filter(x=>x!==p)).slice(0,2);bub=`<div class="ar">${p[1]}</div><div class="ms">${p[2]}</div>`;
+   return {text:'Apa jawapan kamu kepada Pak Unta?',opts:shuffle([p,...d]).map(x=>({id:x[3],label:x[4],cls:'ar',phone:x[4]})),answer:p[3],say:['b_'+p[0]],sayAnswer:['b_'+p[3]],reveal:p[1]+' ← '+p[4],phonePic:p[1],phonePrompt:'Jawapan kamu?'}}},
+ {name:'Dengar Sapaan',sub:'1.3.2 tanpa teks',make(){const p=pick(P);const d=shuffle(P.filter(x=>x!==p)).slice(0,2);bub='<div class="pic">🔊</div><div class="ms">Dengar Pak Unta…</div>';
+   return {text:'Dengar dan pilih jawapan yang betul.',opts:shuffle([p,...d]).map(x=>({id:x[3],label:x[4],cls:'ar',phone:x[4]})),answer:p[3],say:['b_'+p[0]],sayAnswer:['b_'+p[3]],reveal:p[1]+' ← '+p[4],phonePic:'🔊',phonePrompt:'Dengar skrin besar!'}}},
+ {name:'Arahan Kelas',sub:'Buat aksinya!',make(){const c=pick(C);const d=shuffle(C.filter(x=>x!==c)).slice(0,2);bub=`<div class="ar">${c[1]}</div>`;
+   return {text:'Buat aksinya, kemudian tekan gambar yang betul!',opts:shuffle([c,...d]).map(x=>({id:x[0],label:x[3],cls:'pic',aria:x[2],phone:x[3]})),answer:c[0],say:['b_'+c[0]],sayAnswer:['b_hasanan'],reveal:c[1]+' = '+c[2],phonePic:c[1],phonePrompt:'Buat aksinya!'}}}
+];
+const G=SRSC.create({game:'ba-sapa',title:'Jom Bersapa',lang:'ar',levels,intro:['intro'],startOn:'oasis',replay:'hear',
+ music:{mel:[587,659,698,659,587,0,523,587,659,0,587,523,494,523,0,0],bass:[147,131,147,110],ms:220,wave:'triangle'},
+ onQuestion(q){$('bubble').innerHTML=bub;$('ask').textContent=q.text;$('msg').textContent=''},
+ onRight(){const c=$('camel');c.classList.remove('happy');void c.offsetWidth;c.classList.add('happy')},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+</body>
+</html>

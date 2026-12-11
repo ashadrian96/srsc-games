@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokok Kebaikan</title>
+<meta name="claude:search" content="A good-manners game for Year 1 Pendidikan Islam. Children judge everyday situations as good deeds or things to avoid, choose the right reply to salam, and pick the right zikir for each moment; every right answer grows flowers and fruit on a tree of kindness. Covers adab makan dan minum, menyayangi diri, keluarga, salam and zikir, with a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: kind, sunny, never scolding — good deeds make things grow
+   IDEA: a tree of kindness (pokok kebaikan) that blossoms with each good choice
+   PICTURE: a big friendly tree on a hill; the situation card sits beside it
+   COLOUR and TYPE: leaf green, petal pink, sky blue, warm cream; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, scene (tree + situation card), answer buttons, message */
+:root{--bg:light-dark(#f2faef,#10220f);--ink:light-dark(#1f3d1c,#eaf6e8);--panel:light-dark(#fff,#1b3519);--soft:light-dark(#5b7d57,#a9caa5);--accent:#3a9d4a;--pink:#ff7aa8}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(12px,3vw,28px);align-items:center;background:linear-gradient(light-dark(#d8f1ff,#14304a),light-dark(#e9f9e3,#123012));border-radius:26px;padding:clamp(14px,3vw,26px)}
+.tree{position:relative;max-width:340px;width:100%;margin:0 auto;aspect-ratio:1}
+.tree svg{width:100%;height:100%}
+.fruit{transform-box:fill-box;transform-origin:center;animation:grow .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes grow{from{transform:scale(0)}}
+.tree .lvl{position:absolute;bottom:4px;left:0;right:0;text-align:center;font:800 18px "Baloo 2";color:var(--accent)}
+.card{background:var(--panel);border-radius:24px;padding:clamp(16px,3vw,26px);text-align:center;box-shadow:0 8px 0 light-dark(#cfe8c8,#0a1609)}
+.card .em{font-size:clamp(60px,9vw,90px);line-height:1.1;letter-spacing:4px}
+.card .txt{font:800 clamp(22px,3vw,30px)/1.2 "Baloo 2",sans-serif;margin-top:8px}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;margin-top:10px;min-height:40px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:18px}
+.opt{border-radius:22px;padding:14px;font:800 clamp(20px,2.6vw,28px)/1.2 "Baloo 2",sans-serif;box-shadow:0 7px 0 #0002;background:var(--panel)}
+.opt.good{background:#2fb35b;color:#fff;box-shadow:0 7px 0 #1d7a3c}
+.opt.bad{background:#ff8a3d;color:#fff;box-shadow:0 7px 0 #c25a17}
+.opt.word{font-size:clamp(20px,2.4vw,26px)}
+.opt .big{display:block;font-size:44px;line-height:1.1}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.tree{max-width:200px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Pokok Kebaikan<span class="sub">Pendidikan Islam · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Topik"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div class="tree">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <ellipse cx="150" cy="282" rx="120" ry="14" fill="#7cc46b"/>
+        <path d="M138 280q6-60-10-110l14-4q14 40 12 70 10-30 30-50l10 8q-30 30-30 86z" fill="#8a5a2b"/>
+        <circle cx="150" cy="110" r="78" fill="#3a9d4a"/><circle cx="92" cy="140" r="48" fill="#43ad53"/><circle cx="210" cy="138" r="50" fill="#43ad53"/><circle cx="150" cy="60" r="46" fill="#4cb85c"/>
+        <g id="fruits"></g>
+      </svg>
+      <div class="lvl" id="lvl"></div>
+    </div>
+    <div class="card"><div class="em" id="em"></div><div class="txt" id="txt"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Pendidikan Islam Tahun 1 (KP2027): 5.1.3 kesopanan makan dan minum; 5.1.1 menyayangi diri sendiri; 5.1.4 bertanggungjawab terhadap ahli keluarga; 5.1.2 mentaati Allah melalui zikrullah; 2.1.1 tuntutan sunnah memberi salam (hukum memberi dan menjawab salam). Suara: suara AI (bahasa Indonesia) membaca teks Melayu.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const D={"MAKAN": [["mk1", "🍽️🗣️", "Membaca Bismillah sebelum makan", 1], ["mk2", "✋🍛", "Makan dengan tangan kanan", 1], ["mk3", "🧍🥤", "Minum sambil berdiri", 0], ["mk4", "🪑🥛", "Minum sambil duduk", 1], ["mk5", "🤲😊", "Membaca doa selepas makan", 1], ["mk6", "🗑️🍚", "Membuang makanan yang masih elok", 0], ["mk7", "🗣️🍗", "Bercakap semasa mulut penuh makanan", 0], ["mk8", "🧼👐", "Mencuci tangan sebelum makan", 1], ["mk9", "🍕🫳", "Merampas makanan kawan", 0], ["mk10", "🍚🥄", "Mengambil makanan secukupnya", 1]], "DIRI": [["d1", "🪥😁", "Menggosok gigi sebelum tidur", 1], ["d2", "🌙😴", "Tidur awal supaya badan segar", 1], ["d3", "🧹🛏️", "Mengemas bilik sendiri", 1], ["d4", "👵🤝", "Bersalam dan menghormati nenek", 1], ["d5", "📱🌃", "Bermain telefon sampai lewat malam", 0], ["d6", "👦😠👧", "Bergaduh dengan adik", 0], ["d7", "🍽️👩", "Membantu ibu mengemas meja makan", 1], ["d8", "🍬🍬🍬", "Makan gula-gula terlalu banyak", 0], ["d9", "🛁🧴", "Mandi dan menjaga kebersihan diri", 1], ["d10", "🙉👨", "Tidak mendengar nasihat ayah", 0]], "SALAM": [["sl1", "👋🧒", "Kawan berkata, Assalamualaikum. Apa jawapan kamu?", "Waalaikumussalam", ["Selamat pagi", "Terima kasih"]], ["sl2", "🏠🚪", "Kamu masuk ke rumah. Apa yang kamu ucapkan?", "Assalamualaikum", ["Selamat tinggal", "Maaf"]], ["sl3", "📜❓", "Apakah hukum menjawab salam?", "Wajib", ["Tidak perlu", "Haram"]], ["sl4", "📜👋", "Apakah hukum memberi salam?", "Sunat", ["Wajib", "Haram"]], ["sl5", "🏫👩‍🏫", "Kamu berjumpa ustazah di sekolah. Apa yang kamu ucapkan?", "Assalamualaikum", ["Hai, hai!", "Diam sahaja"]], ["sl6", "🤝😊", "Apa kebaikan memberi salam?", "Mengeratkan kasih sayang", ["Membuat orang marah", "Membuang masa"]]], "ZIKIR": [["z1", "🌅✨", "Kamu kagum melihat matahari terbit yang cantik.", "Subhanallah"], ["z2", "🍛😋", "Kamu selesai makan dan berasa kenyang.", "Alhamdulillah"], ["z3", "📖✏️", "Kamu mahu mula membuat kerja sekolah.", "Bismillah"], ["z4", "🏔️😮", "Kamu melihat gunung yang sangat besar.", "Allahu Akbar"], ["z5", "😟💔", "Kamu terbuat salah kepada kawan.", "Astaghfirullah"], ["z6", "🎁😊", "Kamu mendapat hadiah daripada ayah.", "Alhamdulillah"]]};
+const SPOTS=[[110,90],[190,95],[150,50],[80,140],[220,140],[130,130],[175,130],[105,60],[200,60],[150,95],[70,110],[235,105]];
+let fruits=0;
+const GB=[{id:'1',html:'<span class="big">👍</span>Amalan baik',cls:'good',phone:'👍 Baik'},{id:'0',html:'<span class="big">🙅</span>Perlu dielakkan',cls:'bad',phone:'🙅 Elakkan'}];
+const gbLevel=(name,sub,list)=>({name,sub,make(){const s=pick(list);return {em:s[1],text:s[2],opts:GB,answer:String(s[3]),say:[s[0],'q_adab'],sayAgain:[s[0]],sayAnswer:[s[3]?'baik':'elak'],reveal:s[3]?'Amalan baik! 👍':'Perlu dielakkan 🙅',phonePic:s[1],phonePrompt:s[2]}}});
+const levels=[gbLevel('Adab Makan','5.1.3',D.MAKAN),
+ {name:'Salam',sub:'Hadis · 2.1.1',make(){const s=pick(D.SALAM);const opts=shuffle([s[3],...s[4]]).map(x=>({id:x,label:x,cls:'word',phone:x}));return {em:s[1],text:s[2],opts,answer:s[3],say:[s[0]],sayAnswer:['a_'+s[0]],reveal:s[3],phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Zikir Apa?',sub:'5.1.2',make(){const s=pick(D.ZIKIR);const all=['Subhanallah','Alhamdulillah','Bismillah','Allahu Akbar','Astaghfirullah'];const opts=shuffle([s[3],...shuffle(all.filter(x=>x!==s[3])).slice(0,2)]).map(x=>({id:x,label:x,cls:'word',phone:x}));
+   return {em:s[1],text:s[2],opts,answer:s[3],say:[s[0]],sayAnswer:['zk_'+s[3].replace(' ','').toLowerCase()],reveal:s[3],phonePic:s[1],phonePrompt:'Zikir apa?'}}},
+ gbLevel('Sayang Diri & Keluarga','5.1.1 · 5.1.4',D.DIRI)];
+function grow(){const g=$('fruits');if(fruits>=SPOTS.length){fruits=0;g.innerHTML=''}
+ const [x,y]=SPOTS[fruits];const kind=fruits%3;const c=document.createElementNS('http://www.w3.org/2000/svg','g');c.setAttribute('class','fruit');
+ c.innerHTML=kind===0?`<circle cx="${x}" cy="${y}" r="11" fill="#ff5a5a"/><path d="M${x} ${y-11}q4-8 10-6" stroke="#2f6b2a" stroke-width="3" fill="none"/>`:kind===1?`<g fill="#ff9ec4"><circle cx="${x-6}" cy="${y}" r="6"/><circle cx="${x+6}" cy="${y}" r="6"/><circle cx="${x}" cy="${y-6}" r="6"/><circle cx="${x}" cy="${y+6}" r="6"/></g><circle cx="${x}" cy="${y}" r="4" fill="#ffd34d"/>`:`<circle cx="${x}" cy="${y}" r="11" fill="#ffb02e"/>`;
+ g.appendChild(c);fruits++;$('lvl').textContent='🍎 '+fruits+' / '+SPOTS.length;
+ if(fruits===SPOTS.length)setTimeout(()=>{A.sfx.fanfare();SRSC.confetti(80);A.say(['pokok'],'');$('msg').textContent='Wah, pokok kebaikan sudah berbuah! 🌳'},900)}
+const G=SRSC.create({game:'pi-adab',title:'Pokok Kebaikan',lang:'ms',levels,intro:['intro'],startOn:'scene',replay:'hear',
+ music:{mel:[659,587,523,587,659,659,659,0,587,587,587,0,659,784,784,0],bass:[131,98,131,98],ms:240,wave:'triangle'},
+ onQuestion(q){$('em').textContent=q.em;$('txt').textContent=q.text;$('msg').textContent=''},
+ onRight(){setTimeout(grow,500)},
+ onMessage(t){$('msg').textContent=t}});
+$('lvl').textContent='🍎 0 / '+SPOTS.length;
+}
+</script>
+</body>
+</html>

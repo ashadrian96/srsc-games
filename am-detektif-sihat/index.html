@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detektif Sihat</title>
+<meta name="claude:search" content="A health and senses game for Year 1 Alam dan Manusia. Children are detectives solving case cards: which sense organ notices a clue, why we brush teeth or wash hands, which main meal fits the time of day, and which habits and postures keep us healthy; each solved case gets a SELESAI stamp. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: curious, clever, upbeat — solving little mysteries about our bodies
+   IDEA: a detective's desk; every question is a case file that gets stamped solved
+   PICTURE: a magnifying glass over a manila case card, a detective hat, a stamp
+   COLOUR and TYPE: manila folder, detective brown, stamp red, fresh mint; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, desk scene (case card + detective), answer cards, solved counter */
+:root{--bg:light-dark(#f4efe6,#1e1912);--ink:light-dark(#3a2c1a,#f4ece0);--panel:light-dark(#fff,#2d251a);--soft:light-dark(#7a6a52,#cdbfa6);--accent:#2a9d8f;--stamp:#d62828}
+.desk{position:relative;border-radius:26px;background:linear-gradient(light-dark(#b98a5a,#5a4128),light-dark(#a87a4c,#4a3520));padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr);gap:16px;align-items:center;min-height:clamp(300px,34vw,370px)}
+.det{text-align:center;color:#fff}
+.det .d{font-size:clamp(84px,12vw,120px);line-height:1;display:inline-block;animation:peek 3s ease-in-out infinite}
+@keyframes peek{50%{transform:rotate(-8deg)}}
+.det .n{font:800 20px "Baloo 2";margin-top:6px}
+.case{position:relative;background:#f7e3b5;color:#3a2c1a;border-radius:6px 22px 22px 22px;padding:22px 18px 18px;box-shadow:0 10px 0 #0003;text-align:center;overflow:hidden}
+.case::before{content:"FAIL KES";position:absolute;top:-2px;left:16px;background:#e9cf94;padding:2px 12px;border-radius:0 0 8px 8px;font:800 13px "Baloo 2";letter-spacing:1px}
+.case .em{font-size:clamp(60px,9vw,88px);line-height:1.1}
+.case .tx{font:800 clamp(20px,2.7vw,28px)/1.2 "Baloo 2";margin-top:4px}
+.lens{position:absolute;right:-10px;bottom:-10px;font-size:70px;opacity:.85;animation:scan 4s ease-in-out infinite}
+@keyframes scan{50%{transform:translate(-30px,-20px)}}
+.stampx{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.stampx span{font:800 clamp(34px,6vw,56px) "Baloo 2";color:var(--stamp);border:6px solid var(--stamp);border-radius:10px;padding:0 14px;transform:rotate(-14deg) scale(3);opacity:0;transition:.35s cubic-bezier(.3,1.6,.5,1)}
+.stampx.on span{transform:rotate(-14deg) scale(1);opacity:.9}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;min-height:100px;font:800 clamp(19px,2.4vw,25px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .b{display:block;font-size:46px;line-height:1.1}
+.opt.ok{background:#2fb35b;color:#fff}.opt.no{background:#ff8a3d;color:#fff}.opt.sm{font-size:clamp(16px,2vw,20px)}
+@media(max-width:640px){.desk{grid-template-columns:1fr}.det .d{font-size:70px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Detektif Sihat<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Kes"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="desk" id="desk">
+    <div class="det"><span class="d" role="img" aria-label="Detektif">🕵️</span><div class="n">Kes selesai: <span id="solved">0</span></div></div>
+    <div class="case"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button><span class="lens" aria-hidden="true">🔍</span><div class="stampx" id="stamp"><span>SELESAI ✔</span></div></div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027): Tema 1, 1.1.4 dan 1.1.6 deria dan bahagian tubuh; Tema 2 Saya Sihat, Saya Gembira, 2.1.2 cara menjaga kebersihan diri dan kepentingannya, 2.1.7 hidangan makan utama, 2.1.13 postur yang betul dan 2.1.14 tidur dan rehat yang cukup. Suara: suara AI (bahasa Indonesia) membaca teks Melayu.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const D={"SENSE": [["d1", "🔔", "Bunyi loceng sekolah", "telinga"], ["d2", "🌸", "Bau bunga yang wangi", "hidung"], ["d3", "🍋", "Rasa limau yang masam", "lidah"], ["d4", "🧊", "Ais yang sejuk", "kulit"], ["d5", "🌈", "Warna pelangi yang cantik", "mata"], ["d6", "🐓", "Ayam berkokok", "telinga"], ["d7", "🍰", "Kek yang manis", "lidah"], ["d8", "🔥", "Cawan yang panas", "kulit"], ["d9", "🍞", "Bau roti yang baru dibakar", "hidung"], ["d10", "⭐", "Bintang di langit", "mata"]], "CLEAN": [["c1", "🪥", "Menggosok gigi", "Mengelakkan gigi rosak dan mulut berbau"], ["c2", "💅", "Memotong kuku", "Mengelakkan jangkitan kuman"], ["c3", "🛁", "Mandi", "Mengelakkan penyakit kulit"], ["c4", "🧼", "Mencuci tangan dengan sabun", "Membuang kuman di tangan"]], "MEAL": [["m1", "🌅", "Pagi, sebelum ke sekolah", "Sarapan"], ["m2", "☀️", "Tengah hari, matahari tinggi", "Makan tengah hari"], ["m3", "🌙", "Malam, bersama keluarga", "Makan malam"]], "POSTURE": [["p1", "🪑✍️", "Duduk tegak semasa menulis", 1], ["p2", "🛏️✍️", "Menulis sambil berbaring", 0], ["p3", "🧍🇲🇾", "Berdiri tegak semasa menyanyi Negaraku", 1], ["p4", "🦵📦", "Bengkokkan lutut semasa mengambil barang yang jatuh", 1], ["p5", "🌃📱", "Tidur lewat malam", 0], ["p6", "😴🌙", "Tidur dan rehat yang cukup", 1], ["p7", "🙇🎒", "Membongkok semasa memikul beg berat", 0]]};
+const SENSE=[['telinga','👂'],['hidung','👃'],['lidah','👅'],['kulit','✋'],['mata','👁️']];
+let card={em:'',tx:''},solved=0;
+const levels=[
+ {name:'Deria Apa?',sub:'1.1.4 · 1.1.6',make(){const s=pick(D.SENSE);card={em:s[1],tx:s[2]};const opts=shuffle([SENSE.find(x=>x[0]===s[3]),...shuffle(SENSE.filter(x=>x[0]!==s[3])).slice(0,2)]).map(x=>({id:x[0],html:`<span class="b">${x[1]}</span>${x[0]}`,phone:x[1]+' '+x[0]}));
+   return {opts,answer:s[3],say:[s[0]],sayAnswer:['v_'+s[3]],reveal:s[2]+' → '+s[3],phonePic:s[1],phonePrompt:'Deria apa?'}}},
+ {name:'Bersih & Sihat',sub:'2.1.2',make(){const s=pick(D.CLEAN);card={em:s[1],tx:s[2]};const opts=shuffle([s,...shuffle(D.CLEAN.filter(x=>x!==s)).slice(0,2)]).map(x=>({id:x[0],label:x[3],cls:'sm',phone:x[3]}));
+   return {opts,answer:s[0],say:[s[0]],reveal:s[2]+': '+s[3],phonePic:s[1],phonePrompt:s[2]+' — kenapa?'}}},
+ {name:'Waktu Makan',sub:'2.1.7',make(){const s=pick(D.MEAL);card={em:s[1],tx:s[2]};const opts=D.MEAL.map(x=>({id:x[3],html:`<span class="b">${x[1]}</span>${x[3]}`,phone:x[3]}));
+   return {opts,answer:s[3],say:[s[0]],sayAnswer:['v_'+s[3].replace(/ /g,'_').toLowerCase()],reveal:s[3],phonePic:s[1],phonePrompt:'Waktu makan apa?'}}},
+ {name:'Postur & Tidur',sub:'2.1.13 · 2.1.14',make(){const s=pick(D.POSTURE);card={em:s[1],tx:s[2]};
+   return {opts:[{id:'1',html:'<span class="b">💪</span>Amalan sihat',cls:'ok',phone:'💪 Sihat'},{id:'0',html:'<span class="b">🙅</span>Tidak sihat',cls:'no',phone:'🙅 Tidak sihat'}],answer:String(s[3]),say:[s[0],'q_pos'],sayAgain:[s[0]],sayAnswer:[s[3]?'sihat':'tak'],reveal:s[3]?'Amalan sihat 💪':'Tidak sihat 🙅',phonePic:s[1],phonePrompt:s[2]}}}
+];
+const G=SRSC.create({game:'am-detektif',title:'Detektif Sihat',lang:'ms',levels,intro:['intro'],startOn:'desk',replay:'hear',
+ music:{mel:[330,0,392,330,0,294,330,0,262,0,294,330,392,0,330,0],bass:[82,98,110,98],ms:220,wave:'triangle'},
+ onQuestion(){$('em').textContent=card.em;$('tx').textContent=card.tx;$('stamp').classList.remove('on');$('msg').textContent=''},
+ onRight(){setTimeout(()=>{$('stamp').classList.add('on');A.sfx.boom();solved++;$('solved').textContent=solved},300)},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+</body>
+</html>

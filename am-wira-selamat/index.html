@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adiwira Selamat</title>
+<meta name="claude:search" content="A safety game for Year 1 Alam dan Manusia. A little superhero flies over the town; children decide whether situations are safe, keep personal information secret from strangers, choose who helps (police, firefighters, army) and pick the safe action, charging the hero's shield with each right answer. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: brave, reassuring, never scary — kids as little superheroes who know how to stay safe
+   IDEA: a comic-book town; the Adiwira Cilik's shield charges up with every safe choice
+   PICTURE: a caped kid flying over a skyline with a glowing shield meter; a comic panel shows the situation
+   COLOUR and TYPE: hero red and blue, comic yellow, sky; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, town scene (hero + shield + comic panel), answer buttons, message */
+:root{--bg:light-dark(#eef5ff,#0b1426);--ink:light-dark(#14264a,#e9f0ff);--panel:light-dark(#fff,#16233f);--soft:light-dark(#5a6a8e,#a6b5d6);--accent:#e53935;--blue:#1e5bd8;--yellow:#ffd23f}
+.town{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(#7cc6ff,#c9e9ff 70%);min-height:clamp(320px,38vw,400px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);align-items:center;padding:16px clamp(12px,3vw,30px)}
+.city{position:absolute;left:0;right:0;bottom:0;width:100%;height:40%;opacity:.9}
+.hero{position:relative;z-index:2;text-align:center}
+.hero .h{font-size:clamp(90px,13vw,130px);line-height:1;display:inline-block;animation:fly 2.4s ease-in-out infinite;filter:drop-shadow(0 8px 6px #0003)}
+.hero .h.zoom{animation:zoom .8s}
+@keyframes fly{50%{transform:translateY(-12px) rotate(-4deg)}}@keyframes zoom{40%{transform:translateX(30px) scale(1.2) rotate(-10deg)}}
+.shield{margin:8px auto 0;width:min(200px,90%);height:22px;border-radius:12px;background:#ffffff88;border:3px solid var(--blue);overflow:hidden}
+.shield i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yellow),#ff9f1c);transition:width .5s}
+.lab{font:800 15px "Baloo 2";color:var(--blue)}
+.panel{position:relative;z-index:2;background:#fff;color:#14264a;border:5px solid #14264a;border-radius:8px;padding:16px;text-align:center;box-shadow:8px 8px 0 #14264a;transform:rotate(-1deg)}
+.panel .em{font-size:clamp(56px,8vw,80px);line-height:1.1;letter-spacing:4px}
+.panel .tx{font:800 clamp(20px,2.6vw,28px)/1.2 "Baloo 2"}
+.hear{background:var(--blue);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+.pow{position:absolute;right:8%;top:10%;z-index:3;font:800 clamp(30px,5vw,50px) "Baloo 2";color:var(--yellow);-webkit-text-stroke:2px #14264a;transform:rotate(-12deg) scale(0);transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.pow.on{transform:rotate(-12deg) scale(1)}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:18px}
+.opt{border-radius:20px;padding:14px;min-height:96px;font:800 clamp(19px,2.4vw,26px)/1.2 "Baloo 2";background:var(--panel);box-shadow:0 7px 0 #0003;border:4px solid #14264a}
+.opt .b{display:block;font-size:42px;line-height:1.1}
+.opt.ok{background:#2fb35b;color:#fff}.opt.no{background:var(--accent);color:#fff}
+.opt.sm{font-size:clamp(17px,2vw,21px)}
+@media(max-width:640px){.town{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Adiwira Selamat<span class="sub">Alam dan Manusia · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Misi"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="town" id="town">
+    <svg class="city" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 160V90h60V60h50v40h40V40h70v60h40V70h60v50h40V30h60v80h50V60h70v40h50V80h60v50h50V70h50v90z" fill="#5b8fd6"/><path d="M0 160v-30h120v-20h80v30h90v-40h70v40h100v-30h80v40h120v-20h140v30z" fill="#3f6fb8"/></svg>
+    <div class="hero"><span class="h" id="hero" role="img" aria-label="Adiwira cilik">🦸</span><div class="shield" aria-label="Perisai"><i id="shield"></i></div><div class="lab">Kuasa perisai</div></div>
+    <div class="panel"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+    <div class="pow" id="pow">POW!</div>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Alam dan Manusia Tahun 1 (KP2027), Tema 3 Kekal Selamat: 3.1.1 dan 3.1.2 situasi selamat dan tidak selamat (contoh daripada jadual DKP); 3.1.3 maklumat diri yang tidak boleh didedahkan; 3.1.7 tindakan ketika situasi tidak selamat; 3.1.10 pasukan keselamatan dan tugas mereka. Topik sentuhan tidak selamat (3.1.4–3.1.6) sengaja tidak dimasukkan: lebih sesuai diajar guru secara bersemuka. Suara: suara AI (bahasa Indonesia) membaca teks Melayu.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const W={"SAFE": [["s1", "📺👨‍👩‍👧", "Menonton televisyen bersama keluarga", 1], ["s2", "🔪🧒", "Bermain dengan benda tajam", 0], ["s3", "⚽👩‍🏫", "Bermain di padang sekolah dengan pengawasan guru", 1], ["s4", "🏃🪜", "Berlari di tangga", 0], ["s5", "🚸🚶", "Melintas jalan di lintasan pejalan kaki", 1], ["s6", "🌑🚶", "Berjalan seorang diri di tempat gelap", 0], ["s7", "🔥🧒", "Bermain dengan mancis", 0], ["s8", "🚗🔒", "Memakai tali pinggang keledar dalam kereta", 1], ["s9", "🪟🧗", "Memanjat tingkap", 0], ["s10", "🛒🤝", "Memegang tangan ibu di tempat letak kereta", 1]], "SECRET": [["r1", "📞", "nombor telefon", 0], ["r2", "🏠", "alamat rumah", 0], ["r3", "🔑", "kata laluan", 0], ["r4", "🎨", "warna kegemaran", 1], ["r5", "🍕", "makanan kegemaran", 1], ["r6", "🐶", "nama haiwan kesayangan", 1]], "HELP": [["h1", "🔥🏠", "Ada kebakaran di rumah!", "bomba"], ["h2", "🦹💰", "Ada pencuri di kedai!", "polis"], ["h3", "🗺️🛡️", "Siapa yang melindungi negara?", "tentera"], ["h4", "🚗🚦", "Siapa mengawal lalu lintas selepas kemalangan?", "polis"], ["h5", "💨🍳", "Asap tebal keluar dari dapur!", "bomba"], ["h6", "🌊🚁", "Siapa membantu rakyat semasa bencana besar?", "tentera"]], "ACT": [["a1", "🛒😟", "Kamu sesat di pasar raya.", "Beritahu pengawal atau pekerja kaunter", ["Menangis dan lari keluar", "Ikut orang yang tidak dikenali"]], ["a2", "🚗👤", "Orang tidak dikenali ajak kamu naik kereta.", "Katakan tidak, lari dan beritahu guru atau ibu bapa", ["Ikut sahaja", "Ambil gula-gula dan ikut"]], ["a3", "🔔🔥", "Loceng kebakaran berbunyi di sekolah.", "Bertenang dan ikut arahan guru", ["Sembunyi di bawah meja", "Ambil beg dulu"]], ["a4", "📱💬", "Orang asing di internet minta alamat rumah.", "Jangan beri dan beritahu ibu bapa", ["Beri alamat", "Beri kata laluan"]]]};
+let shield=0,card={em:'',tx:''};
+const POW=['POW!','ZAP!','WOOSH!','HEBAT!','BAM!'];
+const levels=[
+ {name:'Selamat?',sub:'3.1.1 · 3.1.2',make(){const s=pick(W.SAFE);card={em:s[1],tx:s[2]};
+   return {opts:[{id:'1',html:'<span class="b">✅</span>Selamat',cls:'ok',phone:'✅ Selamat'},{id:'0',html:'<span class="b">⚠️</span>Tidak selamat',cls:'no',phone:'⚠️ Tidak selamat'}],answer:String(s[3]),say:[s[0],'q_safe'],sayAgain:[s[0]],sayAnswer:[s[3]?'selamat':'bahaya'],reveal:s[3]?'Selamat ✅':'Tidak selamat ⚠️',phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Rahsia Diri',sub:'3.1.3',make(){const s=pick(W.SECRET);card={em:'👤❓ '+s[1],tx:'Orang tidak dikenali bertanya '+s[2]+' kamu.'};
+   return {opts:[{id:'1',html:'<span class="b">👍</span>Boleh beritahu',cls:'ok',phone:'👍 Boleh'},{id:'0',html:'<span class="b">🤫</span>Rahsia!',cls:'no',phone:'🤫 Rahsia'}],answer:String(s[3]),say:[s[0]],sayAnswer:[s[3]?'boleh':'rahsia'],reveal:s[2]+': '+(s[3]?'boleh dikongsi':'rahsia, jangan beritahu'),phonePic:s[1],phonePrompt:'Boleh beritahu '+s[2]+'?'}}},
+ {name:'Siapa Membantu?',sub:'3.1.10',make(){const s=pick(W.HELP);card={em:s[1],tx:s[2]};const P=[['polis','👮','Polis'],['bomba','🧑‍🚒','Bomba'],['tentera','🪖','Tentera']];
+   return {opts:P.map(p=>({id:p[0],html:`<span class="b">${p[1]}</span>${p[2]}`,phone:p[1]+' '+p[2]})),answer:s[3],say:[s[0]],sayAnswer:[s[3]],reveal:s[3][0].toUpperCase()+s[3].slice(1),phonePic:s[1],phonePrompt:s[2]}}},
+ {name:'Apa Patut Dibuat?',sub:'3.1.7',make(){const s=pick(W.ACT);card={em:s[1],tx:s[2]};
+   return {opts:shuffle([s[3],...s[4]]).map(x=>({id:x,label:x,cls:'sm',phone:x})),answer:s[3],say:[s[0]],reveal:s[3],phonePic:s[1],phonePrompt:s[2]}}}
+];
+const G=SRSC.create({game:'am-wira',title:'Adiwira Selamat',lang:'ms',levels,intro:['intro'],startOn:'town',replay:'hear',
+ music:{mel:[392,392,523,392,659,0,587,523,392,392,523,659,784,0,0,0],bass:[98,131,147,98],ms:190,wave:'square'},
+ onQuestion(){$('em').textContent=card.em;$('tx').textContent=card.tx;$('msg').textContent='';$('pow').classList.remove('on')},
+ onRight(){shield=Math.min(100,shield+10);$('shield').style.width=shield+'%';const p=$('pow');p.textContent=pick(POW);p.classList.add('on');const h=$('hero');h.classList.remove('zoom');void h.offsetWidth;h.classList.add('zoom');
+  if(shield>=100){setTimeout(()=>{A.sfx.fanfare();SRSC.confetti(80);$('msg').textContent='Perisai penuh! Kamu Adiwira Selamat! 🦸';shield=0;setTimeout(()=>$('shield').style.width='0',2000)},900)}},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+</body>
+</html>

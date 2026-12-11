@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Susun Ikut Tertib</title>
+<meta name="claude:search" content="A sequencing game for Year 1 Pendidikan Islam. Children pick the next correct step to build each sequence in order: the steps of wuduk with a cartoon child who gets washed part by part, the five rukun Islam, the six rukun iman and a short solat sequence, plus a round sorting rukun and sunat of wuduk. Includes a class battle and phone mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+/* VOICE: gentle, orderly, encouraging — doing things in the right order (tertib)
+   IDEA: a stepping-stone path across a pond; each right step lights the next stone
+   PICTURE: a cartoon child at a tap who gets washed part by part (wuduk), beside a path of numbered stones
+   COLOUR and TYPE: fresh water blue, soft mosque green, white; Baloo 2 + Andika
+   LAYOUT: top bar, tabs, scene (child + path), step cards, message */
+:root{--bg:light-dark(#e9f7f8,#0c2427);--ink:light-dark(#123c40,#e6f6f7);--panel:light-dark(#fff,#16363a);--soft:light-dark(#4f7b7f,#a6cdd0);--accent:#14919b;--water:#4fc3f7}
+.scene{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:clamp(12px,3vw,28px);background:linear-gradient(light-dark(#d9f3f5,#123236),light-dark(#bfe9ee,#0f2b2e));border-radius:26px;padding:clamp(14px,3vw,26px);align-items:center}
+.kid{position:relative;aspect-ratio:1;max-width:320px;width:100%;margin:0 auto}
+.kid svg{width:100%;height:100%}
+.part{transition:fill .4s}
+.wet{fill:#9fe3ff!important}
+.drops{position:absolute;inset:0;pointer-events:none}
+.drops i{position:absolute;width:10px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--water);animation:drip .9s ease-in forwards}
+@keyframes drip{to{transform:translateY(60px);opacity:0}}
+.pillars{display:none;aspect-ratio:1;max-width:320px;width:100%;margin:0 auto;align-items:flex-end;justify-content:center;gap:8px;padding-bottom:12px;position:relative}
+.pillars.on{display:flex}
+.pillars .roof{position:absolute;top:8%;left:10%;right:10%;height:20%;background:#2f8f6b;border-radius:50% 50% 8px 8px/90% 90% 8px 8px;opacity:.15;transition:opacity .6s}
+.pillars .roof.done{opacity:1}
+.pillars .col{flex:1;max-width:46px;border-radius:8px 8px 0 0;background:#ffffff55;height:20%;transition:height .6s,background .6s;display:flex;align-items:flex-start;justify-content:center;font:800 18px "Baloo 2";color:#fff;padding-top:4px}
+.pillars .col.on{height:62%;background:#2f8f6b}
+.path{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.stone{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:6px 12px;font-weight:700;font-size:16px;opacity:.35}
+.stone b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:light-dark(#d6eef0,#24474b);font:800 16px "Baloo 2"}
+.stone.done{opacity:1}.stone.done b{background:#2fb35b;color:#fff}
+.stone.now{opacity:1;outline:3px dashed var(--accent)}
+.ask{text-align:center;font-weight:800;font-size:clamp(20px,2.6vw,26px);margin:16px 0 10px}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;margin-left:8px;min-height:40px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;box-shadow:0 6px 0 light-dark(#a9d8dc,#081a1c);text-align:left;display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(17px,2vw,20px);line-height:1.25}
+.opt .ic{font-size:40px;line-height:1;flex:none}
+.opt.big{justify-content:center;text-align:center;font:800 clamp(26px,4vw,38px) "Baloo 2";min-height:110px}
+.tap{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;color:var(--soft);font-size:15px;margin-top:6px}
+.tap .meter{width:120px;height:12px;border-radius:6px;background:light-dark(#d6eef0,#24474b);overflow:hidden}.tap .meter i{display:block;height:100%;background:var(--water);transition:width .4s}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.kid,.pillars{max-width:220px}.path{max-height:200px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Susun Ikut Tertib<span class="sub">Pendidikan Islam · Tahun 1</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Topik"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div>
+      <div class="kid" id="kid">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <rect x="150" y="8" width="40" height="10" rx="4" fill="#9aa5ab"/><rect x="176" y="8" width="10" height="34" rx="3" fill="#9aa5ab"/><rect x="168" y="38" width="20" height="8" rx="3" fill="#7d878c"/>
+          <path class="part" id="p-kaki" d="M70 182h22v-14H70zM108 182h22v-14h-22z" fill="#f2c28f"/>
+          <rect x="72" y="128" width="20" height="44" rx="8" fill="#3b6fd6"/><rect x="108" y="128" width="20" height="44" rx="8" fill="#3b6fd6"/>
+          <rect x="64" y="84" width="72" height="56" rx="18" fill="#ffffff" stroke="#cfd8dc" stroke-width="3"/>
+          <path class="part" id="p-siku" d="M40 88q-8 26 6 40l10-6q-8-12-2-32zM160 88q8 26-6 40l-10-6q8-12 2-32z" fill="#f2c28f"/>
+          <circle class="part" id="p-tangan1" cx="48" cy="130" r="9" fill="#f2c28f"/><circle class="part" id="p-tangan1b" cx="152" cy="130" r="9" fill="#f2c28f"/>
+          <path class="part" id="p-kepala" d="M62 52q0-38 38-38t38 38q-10-12-38-12t-38 12z" fill="#3a2a1a"/>
+          <ellipse class="part" id="p-muka" cx="100" cy="58" rx="34" ry="32" fill="#f7d2a4"/>
+          <path class="part" id="p-kepala2" d="M66 46q4-26 34-26t34 26q-12-8-34-8t-34 8z" fill="#3a2a1a"/>
+          <ellipse class="part" id="p-telinga" cx="64" cy="60" rx="7" ry="10" fill="#f2c28f"/><ellipse class="part" id="p-telingab" cx="136" cy="60" rx="7" ry="10" fill="#f2c28f"/>
+          <circle cx="88" cy="56" r="4" fill="#2a1a0a"/><circle cx="112" cy="56" r="4" fill="#2a1a0a"/>
+          <path class="part" id="p-hidung" d="M97 62q3 6 6 0" stroke="#c98f5a" stroke-width="3" fill="none"/>
+          <path class="part" id="p-kumur" d="M90 74q10 8 20 0" stroke="#c9584a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="drops" id="drops"></div>
+      </div>
+      <div class="pillars" id="pillars"><div class="roof" id="roof"></div></div>
+      <div class="tap" id="tapBox">💧 Jimat air <span class="meter"><i id="water" style="width:100%"></i></span></div>
+    </div>
+    <div class="path" id="path" aria-label="Langkah yang telah disusun"></div>
+  </section>
+  <p class="ask"><span id="ask"></span><button class="hear" id="hear">🔊 Dengar</button></p>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DKP Pendidikan Islam Tahun 1 (KP2027): 4.1.2 rukun, sunat dan cara berwuduk mengikut tertib (dengan nilai tidak membazir air); 3.1.1 rukun iman; 3.1.2 rukun Islam; 4.2.1 perlakuan solat secara tertib (urutan ringkas satu rakaat terakhir). Guru disaran menyemak urutan mengikut amalan sekolah. Suara: suara AI (bahasa Indonesia) membaca teks Melayu.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+const SETS={
+ wuduk:{done:'done_w',steps:[['bismillah','🗣️','Baca Bismillah','w_bismillah',[]],['tangan1','✋','Basuh kedua-dua tangan hingga pergelangan','w_tangan1',['p-tangan1','p-tangan1b']],['kumur','👄','Berkumur-kumur','w_kumur',['p-kumur']],['hidung','👃','Masukkan air ke dalam hidung','w_hidung',['p-hidung']],['muka','🙂','Basuh muka sambil berniat','w_muka',['p-muka']],['siku','💪','Basuh kedua-dua tangan hingga siku','w_siku',['p-siku','p-tangan1','p-tangan1b']],['kepala','💆','Sapu sebahagian kepala','w_kepala',['p-kepala','p-kepala2']],['telinga','👂','Sapu kedua-dua telinga','w_telinga',['p-telinga','p-telingab']],['kaki','🦶','Basuh kedua-dua kaki hingga buku lali','w_kaki',['p-kaki']],['doa','🤲','Baca doa selepas wuduk','w_doa',[]]]},
+ islam:{done:'done_i',steps:[['i1','1','Mengucap dua kalimah syahadah','i1'],['i2','2','Mendirikan solat','i2'],['i3','3','Berpuasa pada bulan Ramadan','i3'],['i4','4','Mengeluarkan zakat','i4'],['i5','5','Menunaikan haji bagi yang mampu','i5']]},
+ iman:{done:'done_m',steps:[['m1','1','Beriman kepada Allah','m1'],['m2','2','Beriman kepada malaikat','m2'],['m3','3','Beriman kepada kitab-kitab','m3'],['m4','4','Beriman kepada rasul-rasul','m4'],['m5','5','Beriman kepada hari akhirat','m5'],['m6','6','Beriman kepada qada dan qadar','m6']]},
+ solat:{done:'done_s',steps:[['s1','①','Niat dan takbiratul ihram','s1'],['s2','②','Membaca surah al-Fatihah','s2'],['s3','③','Rukuk','s3'],['s4','④','Iktidal','s4'],['s5','⑤','Sujud','s5'],['s6','⑥','Duduk antara dua sujud','s6'],['s7','⑦','Sujud kali kedua','s7'],['s8','⑧','Duduk tahiyat akhir','s8'],['s9','⑨','Memberi salam','s9']]}
+};
+const RS=[['Niat','rukun','niat'],['Basuh muka','rukun','w_muka'],['Basuh kedua-dua tangan hingga siku','rukun','w_siku'],['Sapu sebahagian kepala','rukun','w_kepala'],['Basuh kedua-dua kaki hingga buku lali','rukun','w_kaki'],['Tertib (ikut urutan)','rukun','tertib'],['Baca Bismillah','sunat','w_bismillah'],['Berkumur-kumur','sunat','w_kumur'],['Masukkan air ke dalam hidung','sunat','w_hidung'],['Sapu kedua-dua telinga','sunat','w_telinga'],['Basuh tangan hingga pergelangan','sunat','w_tangan1'],['Baca doa selepas wuduk','sunat','w_doa']];
+let set='wuduk',idx=0,water=100;
+const cardOpts=(arr,key)=>arr.map(s=>({id:s[0],html:`<span class="ic">${key==='wuduk'?s[1]:key==='solat'?'🕌':'🌙'}</span><span>${s[2]}</span>`,phone:s[2]}));
+function seqLevel(name,sub,key){return {name,sub,make(G){
+  if(set!==key){set=key;idx=0;resetScene()}
+  const S=SETS[key].steps;if(idx>=S.length){idx=0;resetScene()}
+  const ans=S[idx],rest=S.filter((s,i)=>i>idx),others=S.filter((s,i)=>i<idx);
+  let d=shuffle(rest).slice(0,2);if(d.length<2)d=d.concat(shuffle(others).slice(0,2-d.length));
+  const opts=cardOpts(shuffle([ans,...d]),key);
+  return {text:idx===0?'Apakah langkah pertama?':'Apakah langkah seterusnya?',opts,answer:ans[0],say:['q_next'],sayAnswer:[ans[3]],reveal:ans[2],phonePic:(idx+1)+'',phonePrompt:'Langkah ke-'+(idx+1)+'?',step:ans,set:key}}}}
+const levels=[seqLevel('Langkah Wuduk','4.1.2','wuduk'),
+ {name:'Rukun atau Sunat?',sub:'Wuduk · 4.1.2',make(){if(set!=='rs'){set='rs';resetScene()}const r=pick(RS);
+   return {text:'“'+r[0]+'” — rukun atau sunat?',opts:[{id:'rukun',label:'Rukun',cls:'big',phone:'Rukun'},{id:'sunat',label:'Sunat',cls:'big',phone:'Sunat'}],answer:r[1],say:[r[2],'q_rs'],sayAnswer:[r[1]],reveal:r[0]+' = '+(r[1]==='rukun'?'Rukun':'Sunat'),phonePic:r[0],phonePrompt:'Rukun atau sunat?'}}},
+ seqLevel('Rukun Islam','3.1.2','islam'),seqLevel('Rukun Iman','3.1.1','iman'),seqLevel('Perlakuan Solat','4.2.1','solat')];
+function resetScene(){
+ document.querySelectorAll('.part').forEach(p=>p.classList.remove('wet'));water=100;$('water').style.width='100%';
+ const isW=set==='wuduk'||set==='rs';$('kid').style.display=isW?'':'none';$('tapBox').style.display=isW?'':'none';
+ const pl=$('pillars');pl.classList.toggle('on',!isW);
+ if(!isW){const n=SETS[set].steps.length;pl.innerHTML='<div class="roof" id="roof"></div>'+[...Array(n)].map((_,i)=>`<div class="col" id="c${i}">${i+1}</div>`).join('')}
+ drawPath();
+}
+function drawPath(){
+ if(set==='rs'){$('path').innerHTML=['Niat','Basuh muka','Basuh tangan hingga siku','Sapu sebahagian kepala','Basuh kaki hingga buku lali','Tertib'].map((t,i)=>`<div class="stone done"><b>${i+1}</b>Rukun: ${t}</div>`).join('');return}
+ const S=SETS[set].steps;$('path').innerHTML=S.map((s,i)=>`<div class="stone ${i<idx?'done':i===idx?'now':''}"><b>${i+1}</b>${i<idx?s[2]:'?'}</div>`).join('');
+ const now=$('path').querySelector('.now');now&&now.scrollIntoView({block:'nearest'});
+}
+function splash(){const d=$('drops');d.innerHTML=[...Array(10)].map(()=>`<i style="left:${25+Math.random()*50}%;top:${20+Math.random()*50}%;animation-delay:${Math.random()*.3}s"></i>`).join('');setTimeout(()=>d.innerHTML='',1200);A.sfx.splash()}
+const G=SRSC.create({game:'pi-tertib',title:'Susun Ikut Tertib',lang:'ms',levels,intro:['intro'],startOn:'scene',replay:'hear',nextDelay:2400,
+ music:{mel:[523,0,587,0,659,0,587,523,440,0,494,0,523,0,0,0],bass:[131,147,165,131],ms:230,wave:'sine'},
+ onQuestion(q,G){G.cfg.nextDelay=2400;$('ask').textContent=q.text;$('msg').textContent='';drawPath()},
+ onRight(q,G){
+  if(q.step){const s=q.step;
+   if(q.set==='wuduk'){(s[4]||[]).forEach(id=>{const e=document.getElementById(id);e&&e.classList.add('wet')});if(s[4]&&s[4].length)splash();else A.sfx.sparkle()}
+   else{const c=$('c'+idx);c&&c.classList.add('on');A.sfx.sparkle()}
+   idx++;drawPath();
+   const S=SETS[q.set].steps;if(idx>=S.length){G.cfg.nextDelay=5200;const r=$('roof');r&&r.classList.add('done');setTimeout(()=>{A.sfx.fanfare();SRSC.confetti(80);A.say([SETS[q.set].done],'');$('msg').textContent='Syabas! Lengkap dan tertib! 🎉'},1300)}}
+ },
+ onWrong(q){if(q.set==='wuduk'){water=Math.max(0,water-15);$('water').style.width=water+'%';if(water<=40)setTimeout(()=>A.say(['air'],'Jimat air!'),1600)}},
+ onMessage(t){$('msg').textContent=t}});
+resetScene();
+}
+</script>
+</body>
+</html>
