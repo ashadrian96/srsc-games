@@ -159,7 +159,7 @@ function swing(side,drop,power){
  if(p>1.14)return;
  G.rally++;const perfect=p>=.84&&p<=1.0;
  const high=s.kind==='clear'||s.kind==='serve';
- let kind=drop?'drop':(high&&(power>=.7||(power==null&&perfect)))?'smash':'clear';
+ let kind=drop?'drop':(high&&(power==null?(p>=.74&&p<=1.08):power>=.55))?'smash':'clear';
  const speed=Math.max(.62,1-G.rally*.025)*(perfect?.92:1);
  if(kind==='smash'){sfx.smash();pop('SMASH! 💥','#ff5a5f');P[side].jump=1}else if(kind==='drop'){sfx.soft();pop('Lembut 🪶','#bff')}else{sfx.hit();if(perfect)pop('Tepat! ✨')}
  if(G.rally===10)setTimeout(()=>pop('Rali 10! 🔥'),400);
