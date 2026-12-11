@@ -647,7 +647,7 @@ function activePlayer(s){const l=teamPlayers(s);return l.length?l[turnIdx[s]%l.l
 function rotateTurns(){for(const s of [0,1]){const l=teamPlayers(s);if(!l.length)continue;const a=activePlayer(s);l.forEach(p=>{try{p.conn.send({t:'turn',on:p===a,team:s,name:a.name})}catch(e){}})}}
 function notify(s,msg){const a=activePlayer(s);if(a)try{a.conn.send(msg)}catch(e){}}
 let PH=null;
-try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket.html?room=',
+try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket2.html?room=',
  intro:'Imbas kod QR dengan kamera telefon, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata. Lawan Komputer: semua telefon jadi pasukan Harimau melawan komputer.',
  onJoin(){drawBoard();rotateTurns()},onStart(){$('toast').hidden=true;begin(G.mode==='cpu'?'cpu':'phone')},onStop(){drawBoard()},onAnswer(){return true},
  onMessage(p,m){if(m.t!=='swing')return;const sd=sideOf(p);if(G.mode==='cpu'&&sd===1)return;const a=activePlayer(sd);if(a&&a!==p)return;swing(sd,!!m.drop,m.tap?null:clamp(+m.power||0,0,1))}})}catch(e){PH=null}
