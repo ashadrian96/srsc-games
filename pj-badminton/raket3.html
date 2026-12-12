@@ -112,7 +112,11 @@ const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v);$('softS').text
 $('soft').addEventListener('click',e=>{e.preventDefault();softOn(!soft)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 $('tap').addEventListener('pointerdown',e=>{e.preventDefault();if(Date.now()-lastSwing>300)send(.5,true)});
-$('go').onclick=async()=>{
+// Keep the screen awake while playing: a locked phone stops sending motion, so we stop it from locking.
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+document.addEventListener('pointerdown',keepAwake,{once:true});
+$('go').onclick=async()=>{keepAwake();
  const name=$('name').value.trim()||'Pemain';if(!room)return;
  try{localStorage.setItem('srsc-player',JSON.stringify({name,team}))}catch(e){}
  $('go').disabled=true;$('jstat').textContent='Sedang masuk…';
