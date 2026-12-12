@@ -175,7 +175,9 @@ const clips={};function clip(k){if(!ac)return;const go=b=>{const s=ac.createBuff
 /* ================= 3D scene ================= */
 const cv=$('cv');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){$('stage').insertAdjacentHTML('beforeend','<div class="err"><div><h2>3D tidak dapat dibuka di komputer ini</h2><p><a class="pill" href="klasik.html">Main versi 2D</a></p></div></div>');throw e}
-renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// phones/tablets (e.g. iPhone): start lighter so it stays smooth; ?low=1 forces it, ?low=0 turns it off
+const LOW=(()=>{const q=new URLSearchParams(location.search).get('low');if(q!=null)return q==='1';return /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))})();
+renderer.setPixelRatio(Math.min(LOW?1.5:2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=LOW?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9dcc4);scene.fog=new THREE.Fog(0xe9dcc4,26,60);
 const camera=new THREE.PerspectiveCamera(46,16/9,.1,120);camera.position.set(0,3.4,11.6);
@@ -245,7 +247,8 @@ const GLB=new GLTFLoader();GLB.setMeshoptDecoder(MeshoptDecoder);
 const FAN_FILES=['mini_male_a','mini_male_b','mini_male_c','mini_male_d','mini_male_e','mini_male_f','mini_female_a','mini_female_b','mini_female_c','mini_female_d','mini_female_e','mini_female_f'];
 const FANS=[],FAN={s:1.3,y:-.13,z:.05,ready:false,last:0,cheer:false};
 Promise.all(FAN_FILES.map(f=>GLB.loadAsync('assets/models/'+f+'.glb'))).then(gs=>{
- for(let i=0;i<crowd.length;i++){const c=crowd[i],g=gs[(i*7+3)%gs.length],o=SkeletonUtils.clone(g.scene);
+ for(let i=0;i<crowd.length;i++){if(LOW&&i%3)continue;   // phones: a third of the seats get an animated fan (each one costs a skinned draw call + animation)
+  const c=crowd[i],g=gs[(i*7+3)%gs.length],o=SkeletonUtils.clone(g.scene);
   o.rotation.y=c.sx>0?-Math.PI/2:Math.PI/2;o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false}});scene.add(o);
   const mx=new THREE.AnimationMixer(o),A={};for(const cl of g.animations)A[cl.name]=mx.clipAction(cl);
   const sit=A['sit']||A['idle'];sit.play();sit.time=Math.random()*sit.getClip().duration;mx.timeScale=.8+Math.random()*.4;
@@ -255,7 +258,7 @@ function placeFans(){for(const f of FANS){const c=f.c;f.o.scale.setScalar(FAN.s)
 function fanTo(f,name,fade){const a=f.A[name];if(!a||a===f.cur)return;a.reset().play();f.cur.crossFadeTo(a,fade||.25,false);f.cur=a}
 function updFans(t,cheer){const dt=FAN.last?Math.min(.05,(t-FAN.last)/1000):0;FAN.last=t;
  if(cheer!==FAN.cheer){FAN.cheer=cheer;for(const f of FANS){const go=()=>fanTo(f,cheer?(f.ph<.5?'emote-yes':f.ph<.8?'jump':'idle'):'sit',.3);setTimeout(go,cheer?f.ph*350:f.ph*600)}}
- for(const f of FANS)f.mx.update(dt)}
+ FAN.fr=(FAN.fr||0)+1;const half=LOW||QA.level>=2;for(let k=0;k<FANS.length;k++){const f=FANS[k];if(!f.o.visible)continue;if(half){if((k+FAN.fr)&1)continue;f.mx.update(dt*2)}else f.mx.update(dt)}}   // phones: each fan animates every other frame
 function updCrowd(t,cheer){if(FAN.ready){updFans(t,cheer);return}const sv=shuttle.visible?shuttle.position:null;
  for(let i=0;i<NC;i++){const c=crowd[i],w=t*.012*c.sp+c.ph,jump=cheer?Math.abs(Math.sin(w))*.32:Math.abs(Math.sin(t*.003*c.sp+c.ph))*.03;
   _p.position.set(c.x,c.y,c.z);_p.rotation.set(0,c.sx>0?-Math.PI/2:Math.PI/2,0);_p.updateMatrix();
@@ -434,7 +437,7 @@ function skinKid(k,T,lim){const TV=new THREE.MeshToonMaterial({vertexColors:true
   for(const c of [...A.sh.children,...A.el.children])if(/_uparm|_forearm/.test(c.name))c.visible=false;   // old stiff arm pieces
   skinLimb(src,A.sh,A.el,TV)})}
 {const GL=new GLTFLoader();GL.setMeshoptDecoder(MeshoptDecoder);
- Promise.all(['tiger_head','elephant_head','bodies','limbs'].map(n=>GL.loadAsync('assets/models/mascots/'+n+'.glb'))).then(([th,eh,bd,lm])=>{
+ Promise.all(['tiger_head','elephant_head','bodies','limbs'].map(n=>GL.loadAsync('assets/models/mascots/'+n+(LOW&&n!=='limbs'?'_lo':'')+'.glb'))) /* phones: 30% polygon versions */.then(([th,eh,bd,lm])=>{
   for(const g of [th,eh,bd])toonGLB(g.scene);
   upgradeKid(P[0],'H',bd.scene,th.scene.getObjectByName('tiger_head'));upgradeKid(P[1],'E',bd.scene,eh.scene.getObjectByName('elephant_head'));P.forEach((k,i)=>wearUniform(k,i));skinKid(P[0],'H',lm.scene);skinKid(P[1],'E',lm.scene);window.__MASCOTS=true})
  .catch(e=>console.warn('mascot models',e))}window.__R={camera,P,get shuttle(){return shuttle},get renderer(){return renderer},get scene(){return scene},THREE};
@@ -800,8 +803,9 @@ function tagAt(el,obj,yOff,text){if(!text){el.hidden=true;return}obj.getWorldPos
  el.hidden=false;if(el.textContent!==text)el.textContent=text;el.style.left=((tmp.x+1)/2*100)+'%';el.style.top=((1-tmp.y)/2*100)+'%'}
 // slow classroom PC? after a few seconds of low frame rate, drop to a lighter quality automatically
 const QA={prev:0,sum:0,n:0,level:0};
-function autoQuality(ft){if(document.hidden||ft>500||QA.level>=2)return;QA.sum+=ft;QA.n++;if(QA.n<120)return;const avg=QA.sum/QA.n;QA.sum=QA.n=0;
- if(avg>40){QA.level++;if(QA.level===1){renderer.setPixelRatio(1);resize()}else{renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}console.info('Raket Juara: lighter quality',QA.level)}}
+function autoQuality(ft){if(document.hidden||ft>500||QA.level>=3)return;QA.sum+=ft;QA.n++;if(QA.n<60)return;const avg=QA.sum/QA.n;QA.sum=QA.n=0;
+ if(avg>28){QA.level++;   // slower than ~35 fps for a second: step the quality down (sharpness, then shadows, then half the crowd)
+  if(QA.level===1){renderer.setPixelRatio(1);resize()}else if(QA.level===2){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}else FANS.forEach((f,k)=>{if(k%2)f.o.visible=false});console.info('Raket Juara: lighter quality',QA.level)}}
 // ---- slow-motion replay: the last 3 seconds are recorded (joint angles + shuttle), and a match-winning smash is shown again slowly ----
 const REC=[],REPLAY={on:false};let RJ=null;
 function recJoints(){const L=[];for(const k of P){L.push(k.root,k.body,k.torso,k.head);for(const g of k.legs)L.push(g.hip,g.knee);for(const a of k.arms)L.push(a.sh,a.el);L.push(k.rk);if(k.tail)L.push(...k.tail)}L.push(shuttle);return L}
