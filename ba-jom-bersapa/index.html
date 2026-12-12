@@ -49,14 +49,21 @@
   <div id="opts"></div>
   <p class="msg" id="msg" aria-live="polite"></p>
 </main>
-<p class="foot">Ikut DKP Bahasa Arab Tahun 1 (KP2027): 1.3.1 dan 2.3.1 memahami dan menyebut العبارات المتداولة; 1.3.2 dan 2.3.2 memberi respons kepada soalan, ucapan dan sapaan; arahan kelas (قِيَامًا، جُلُوسًا، اِسْتَمِعُوا جَيِّدًا، اِنْتَبِهُوا) daripada senarai DKP, dengan murid melakukan aksi (respons jasmani). Suara Arab: suara AI (bahasa Arab standard).</p>
+<p class="foot">Ikut DKP Bahasa Arab Tahun 1 (KP2027): 1.3.1 dan 2.3.1 memahami dan menyebut العبارات المتداولة; 1.3.2 dan 2.3.2 memberi respons kepada soalan, ucapan dan sapaan; arahan kelas (قِيَامًا، جُلُوسًا، اِسْتَمِعُوا جَيِّدًا، اِنْتَبِهُوا) daripada senarai DKP, dengan murid melakukan aksi (respons jasmani). Ungkapan tambahan (السَّلَامُ عَلَيْكُمْ، كَيْفَ حَالُكَ؟ dan lain-lain) dan arahan kelas tambahan untuk latihan. Suara Arab: suara AI (bahasa Arab standard; klip baharu oleh ElevenLabs).</p>
 <script src="../phone-host.js"></script>
 <script src="../shared/core.js"></script>
 <script>
 {
 const {$,shuffle,pick,A}=SRSC;
-const P=[['sabah','صَبَاحُ الْخَيْرِ','Selamat pagi','sabahn','صَبَاحُ النُّورِ'],['masa','مَسَاءُ الْخَيْرِ','Selamat petang','masan','مَسَاءُ النُّورِ'],['syukran','شُكْرًا','Terima kasih','afwan','عَفْوًا'],['ahlan','أَهْلًا وَسَهْلًا','Selamat datang','ahlanbik','أَهْلًا بِكَ'],['ismuk','مَا اسْمُكَ؟','Siapa nama kamu?','ismi','اِسْمِي أَحْمَدُ'],['manta','مَنْ أَنْتَ؟','Siapa kamu?','ana','أَنَا تِلْمِيذٌ']];
-const C=[['qiyam','قِيَامًا','Berdiri!','🧍'],['julus','جُلُوسًا','Duduk!','🪑'],['istamiu','اِسْتَمِعُوا جَيِّدًا','Dengar baik-baik!','👂'],['intabihu','اِنْتَبِهُوا','Beri perhatian!','👀']];
+const P=[['sabah','صَبَاحُ الْخَيْرِ','Selamat pagi','sabahn','صَبَاحُ النُّورِ'],['masa','مَسَاءُ الْخَيْرِ','Selamat petang','masan','مَسَاءُ النُّورِ'],['syukran','شُكْرًا','Terima kasih','afwan','عَفْوًا'],['ahlan','أَهْلًا وَسَهْلًا','Selamat datang','ahlanbik','أَهْلًا بِكَ'],['ismuk','مَا اسْمُكَ؟','Siapa nama kamu?','ismi','اِسْمِي أَحْمَدُ'],['manta','مَنْ أَنْتَ؟','Siapa kamu?','ana','أَنَا تِلْمِيذٌ'],
+ // more everyday expressions (voice: ElevenLabs, Arabic) so questions do not repeat so soon
+ ['salam','السَّلَامُ عَلَيْكُمْ','Assalamualaikum','wasalam','وَعَلَيْكُمُ السَّلَامُ'],['kaif','كَيْفَ حَالُكَ؟','Apa khabar?','bikhair','بِخَيْرٍ، وَالْحَمْدُ لِلّٰهِ'],
+ ['maasalamah','مَعَ السَّلَامَةِ','Selamat jalan','fiamanillah','فِي أَمَانِ اللّٰهِ'],['marhaban','مَرْحَبًا','Helo!','marhabanbik','مَرْحَبًا بِكَ'],
+ ['tusbih','تُصْبِحُ عَلَى خَيْرٍ','Selamat malam','wantaminahlih','وَأَنْتَ مِنْ أَهْلِهِ'],['umr','كَمْ عُمْرُكَ؟','Berapa umur kamu?','umri','عُمْرِي سَبْعُ سَنَوَاتٍ'],
+ ['min','مِنْ أَيْنَ أَنْتَ؟','Dari mana kamu?','malizi','أَنَا مِنْ مَالِيزِيَا'],['aasif','أَنَا آسِفٌ','Saya minta maaf','labas','لَا بَأْسَ']];
+const C=[['qiyam','قِيَامًا','Berdiri!','🧍'],['julus','جُلُوسًا','Duduk!','🪑'],['istamiu','اِسْتَمِعُوا جَيِّدًا','Dengar baik-baik!','👂'],['intabihu','اِنْتَبِهُوا','Beri perhatian!','👀'],
+ ['uktubu','اُكْتُبُوا','Tulis!','✍️'],['iqrau','اِقْرَؤُوا','Baca!','🗣️'],['unzuru','اُنْظُرُوا إِلَى السَّبُّورَةِ','Lihat papan tulis!','🧑‍🏫'],['iftahu','اِفْتَحُوا الْكِتَابَ','Buka buku!','📖'],
+ ['aghliqu','أَغْلِقُوا الْكِتَابَ','Tutup buku!','📕'],['irfau','اِرْفَعُوا أَيْدِيَكُمْ','Angkat tangan!','🙋'],['sukutan','سُكُوتًا','Senyap!','🤫'],['karriru','كَرِّرُوا','Ulang!','🔁']];
 let bub='';
 const levels=[
  {name:'Balas Sapaan',sub:'1.3 · 2.3',make(){const p=pick(P);const d=shuffle(P.filter(x=>x!==p)).slice(0,2);bub=`<div class="ar">${p[1]}</div><div class="ms">${p[2]}</div>`;
@@ -64,7 +71,9 @@ const levels=[
  {name:'Dengar Sapaan',sub:'1.3.2 tanpa teks',make(){const p=pick(P);const d=shuffle(P.filter(x=>x!==p)).slice(0,2);bub='<div class="pic">🔊</div><div class="ms">Dengar Pak Unta…</div>';
    return {text:'Dengar dan pilih jawapan yang betul.',opts:shuffle([p,...d]).map(x=>({id:x[3],label:x[4],cls:'ar',phone:x[4]})),answer:p[3],say:['b_'+p[0]],sayAnswer:['b_'+p[3]],reveal:p[1]+' ← '+p[4],phonePic:'🔊',phonePrompt:'Dengar skrin besar!'}}},
  {name:'Arahan Kelas',sub:'Buat aksinya!',make(){const c=pick(C);const d=shuffle(C.filter(x=>x!==c)).slice(0,2);bub=`<div class="ar">${c[1]}</div>`;
-   return {text:'Buat aksinya, kemudian tekan gambar yang betul!',opts:shuffle([c,...d]).map(x=>({id:x[0],label:x[3],cls:'pic',aria:x[2],phone:x[3]})),answer:c[0],say:['b_'+c[0]],sayAnswer:['b_hasanan'],reveal:c[1]+' = '+c[2],phonePic:c[1],phonePrompt:'Buat aksinya!'}}}
+   return {text:'Buat aksinya, kemudian tekan gambar yang betul!',opts:shuffle([c,...d]).map(x=>({id:x[0],label:x[3],cls:'pic',aria:x[2],phone:x[3]})),answer:c[0],say:['b_'+c[0]],sayAnswer:['b_hasanan'],reveal:c[1]+' = '+c[2],phonePic:c[1],phonePrompt:'Buat aksinya!'}}},
+ {name:'Apa Maksudnya?',sub:'Faham ungkapan',make(){const all=[...P.map(p=>[p[0],p[1],p[2]]),...C.map(c=>[c[0],c[1],c[2]])];const x=pick(all);const d=shuffle(all.filter(y=>y!==x)).slice(0,2);bub=`<div class="ar">${x[1]}</div>`;
+   return {text:'Apa maksud kata Pak Unta?',opts:shuffle([x,...d]).map(y=>({id:y[0],label:y[2],phone:y[2]})),answer:x[0],say:['b_'+x[0]],sayAnswer:['b_hasanan'],reveal:x[1]+' = '+x[2],phonePic:x[1],phonePrompt:'Apa maksudnya?'}}}
 ];
 const G=SRSC.create({game:'ba-sapa',title:'Jom Bersapa',lang:'ar',levels,intro:['intro'],startOn:'oasis',replay:'hear',
  music:{mel:[587,659,698,659,587,0,523,587,659,0,587,523,494,523,0,0],bass:[147,131,147,110],ms:220,wave:'triangle'},
