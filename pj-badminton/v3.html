@@ -370,7 +370,7 @@ const uniTex=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#1d2b5e';g.fillRect(0,0,w
  for(let i=0;i<7;i++)band(-.42+i*.04,.01,i%2?'#ffffff':'#e53935',.35);    // thin speed lines
  band(-.17,.02,'#ffffff',.85);band(-.11,.04,'#e53935',.95);band(-.02,.11,'#e53935',1);band(.085,.075,'#ffffff',1);band(.15,.018,'#e53935',.85);
  // white raglan panels on the upper back
- const gr=g.createLinearGradient(0,0,0,h*.24);gr.addColorStop(0,'#f4f4f4');gr.addColorStop(1,'rgba(244,244,244,0)');g.fillStyle=gr;
+ const gr=g.createLinearGradient(0,0,0,h*.24);gr.addColorStop(0,'rgba(244,244,244,0)');gr.addColorStop(1,'rgba(244,244,244,0)');g.fillStyle=gr;
  g.fillRect(0,0,w*.18,h*.24);g.fillRect(w*.82,0,w*.18,h*.24)});
 uniTex.wrapS=THREE.RepeatWrapping;
 function wrapUV(g0){const geo=g0.index?g0.toNonIndexed():g0,p=geo.attributes.position,uv=geo.attributes.uv;geo.computeBoundingBox();const bb=geo.boundingBox,hy=bb.max.y-bb.min.y;
@@ -632,14 +632,14 @@ function animKid(k,i,dt,t){
   k.arms[0].sh.rotation.x=E(k.arms[0].sh.rotation.x,-.9+Math.sin(t/70)*.4,F2);k.arms[1].sh.rotation.x=E(k.arms[1].sh.rotation.x,-1.4-Math.sin(t/70)*.4,F2);k.head.rotation.x=E(k.head.rotation.x,.3,F2)}
  if((k.cheer>0||k.sad>0)&&k.celeb){const C=k.celeb,F2=A*1.8,R=k.arms[0],Lf=k.arms[1],[Rl,Ll]=k.legs,base=i?0:Math.PI;
   if(C==='pump'){const pm=Math.max(0,Math.sin(t/110));R.sh.rotation.x=E(R.sh.rotation.x,-2.2-pm*.7,F2);R.el.rotation.x=E(R.el.rotation.x,-1.5+pm*.6,F2);Lf.sh.rotation.x=E(Lf.sh.rotation.x,-.35,F2);Lf.sh.rotation.z=E(Lf.sh.rotation.z,.95,F2);Lf.el.rotation.x=E(Lf.el.rotation.x,-1.7,F2);k.root.position.y=Math.abs(Math.sin(t/220))*.08}
-  else if(C==='spin'){const q=Math.min(1,(performance.now()-(k.spin0||0))/900);k.root.rotation.y=base+eio(q)*Math.PI*2;k.root.position.y=Math.sin(q*Math.PI)*.45}
-  else if(C==='dance'){const b=t/170;k.root.position.y=Math.abs(Math.sin(b))*.18;k.body.rotation.z=E(k.body.rotation.z,Math.sin(b)*.22,F2);k.root.rotation.y=base+Math.sin(t/900)*.5;
+  else if(C==='spin'){const q=Math.min(1,(performance.now()-(k.spin0||0))/900);k.root.rotation.set(0,base+eio(q)*Math.PI*2,0);k.root.position.y=Math.sin(q*Math.PI)*.45}
+  else if(C==='dance'){const b=t/170;k.root.position.y=Math.abs(Math.sin(b))*.18;k.body.rotation.z=E(k.body.rotation.z,Math.sin(b)*.22,F2);k.root.rotation.set(0,base+Math.sin(t/900)*.5,0);
    R.sh.rotation.x=E(R.sh.rotation.x,Math.sin(b)>0?-2.9:-.8,F2);Lf.sh.rotation.x=E(Lf.sh.rotation.x,Math.sin(b)>0?-.8:-2.9,F2);R.el.rotation.x=E(R.el.rotation.x,-.6,F2);Lf.el.rotation.x=E(Lf.el.rotation.x,-.6,F2);
    Rl.hip.rotation.x=E(Rl.hip.rotation.x,Math.sin(b)>0?-.5:0,F2);Ll.hip.rotation.x=E(Ll.hip.rotation.x,Math.sin(b)>0?0:-.5,F2);k.head.rotation.z=Math.sin(b)*.15}
   else if(C==='sulk'){Rl.hip.rotation.x=E(Rl.hip.rotation.x,Math.sin(t/160)*.45-.1,F2);Rl.knee.rotation.x=E(Rl.knee.rotation.x,.3,F2);R.sh.rotation.x=E(R.sh.rotation.x,-.05,F2);Lf.sh.rotation.x=E(Lf.sh.rotation.x,-.05,F2);k.body.rotation.x=E(k.body.rotation.x,.12,F2)}
   else if(C==='sit'){k.body.position.y=E(k.body.position.y,-.44,F2);for(const L of k.legs){L.hip.rotation.x=E(L.hip.rotation.x,-1.45,F2);L.knee.rotation.x=E(L.knee.rotation.x,.12,F2)}
    R.sh.rotation.x=E(R.sh.rotation.x,.55,F2);Lf.sh.rotation.x=E(Lf.sh.rotation.x,.55,F2);k.head.rotation.x=E(k.head.rotation.x,.4,F2);k.body.rotation.x=E(k.body.rotation.x,-.1,F2)}}
- else if(k.celeb){k.celeb=null;k.root.rotation.y=i?0:Math.PI}
+ else if(k.celeb){k.celeb=null;k.root.rotation.set(0,i?0:Math.PI,0)}
  if(k.tail)k.tail.forEach((g,n)=>{if(n)g.rotation.z=Math.sin(t/(k.tiger?260:200)-n*.7+i)*(.18+ra*.15)*(k.cheer>0?2:1)});
  if(k.trunk)k.trunk.forEach((g,n)=>{if(n)g.rotation.z=Math.sin(t/420-n*.6+i)*.06*(1+ra*2)})}
 function tagAt(el,obj,yOff,text){if(!text){el.hidden=true;return}obj.getWorldPosition(tmp);tmp.y+=yOff;tmp.project(camera);if(tmp.z>1){el.hidden=true;return}
@@ -665,7 +665,7 @@ function stepReplay(dt){const R=REPLAY,F=R.frames;R.t+=dt*.35;   // 35% speed
  while(R.k<F.length-2&&F[R.k+1].t<R.t)R.k++;const fa=F[R.k],fb=F[R.k+1]||fa,u=clamp((R.t-fa.t)/Math.max(1,fb.t-fa.t),0,1);applyFrame(fa,fb,u);
  const sp=shuttle.position,kp=P[R.w].root.position,sg=R.w?-1:1,q=clamp((R.t-F[0].t)/(R.end-F[0].t),0,1);camera.fov=42;   // camera slowly orbits round the smasher
  camera.position.set(kp.x+lerp(3.4,1.6,q),lerp(2.0,2.6,q),kp.z+sg*lerp(2.4,4.4,q));camera.lookAt(lerp(kp.x,sp.x,.35),1.5,lerp(kp.z,sp.z,.35));$('tag0').hidden=$('tag1').hidden=true;
- if(R.t>=R.end){R.on=false;G.state='over';$('replayTag').hidden=true;applyFrame(F[F.length-1],F[F.length-1],0);return true}return false}
+ if(R.t>=R.end){R.on=false;G.state='over';$('replayTag').hidden=true;applyFrame(F[F.length-1],F[F.length-1],0);P.forEach((k,i)=>{k.root.rotation.set(0,k.celeb==='spin'||k.celeb==='dance'?k.root.rotation.y:(i?0:Math.PI),0)});return true}return false}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t;
  autoQuality(t-QA.prev);QA.prev=t;
  if(REPLAY.on){const dtr=dt;stepReplay(dtr);updFX(dtr*.35);updCrowd(t,true);const sz=renderer.getSize(SZ);renderer.setViewport(0,0,sz.x,sz.y);camera.aspect=sz.x/sz.y;camera.updateProjectionMatrix();renderer.render(scene,camera);return}
@@ -720,7 +720,7 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),s=(e.cl
 function openSetup(msg){G.state='setup';$('setup').hidden=false;const w=$('winmsg');if(msg){w.textContent=msg;w.hidden=false}else w.hidden=true}
 function setSplit(v){SPLIT.on=v;$('splitUI').hidden=!v;$('splitB').setAttribute('aria-pressed',v);$('splitB').textContent=v?'🖥 2 Skrin':'🖥 1 Skrin'}
 $('splitB').onclick=()=>setSplit(!SPLIT.on);
-function begin(mode){initAudio();REPLAY.on=false;$('replayTag').hidden=true;for(const [n,k] of P.entries()){k.cheer=k.sad=0;k.celeb=null;k.root.rotation.y=n?0:Math.PI}G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;G.stat={longest:0,smash:[0,0],hits:[0,0]};$('setup').hidden=true;$('end').hidden=true;
+function begin(mode){initAudio();REPLAY.on=false;$('replayTag').hidden=true;for(const [n,k] of P.entries()){k.cheer=k.sad=0;k.celeb=null;k.root.rotation.set(0,n?0:Math.PI,0);k.root.position.y=0;k.body.rotation.set(0,0,0)}G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;G.stat={longest:0,smash:[0,0],hits:[0,0]};$('setup').hidden=true;$('end').hidden=true;
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
 document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){G.mode='phone';if(PH)$('phone').click();return}begin(m)});   // no player select: Harimau boy vs Gajah girl
 $('setupB').onclick=()=>openSetup();
