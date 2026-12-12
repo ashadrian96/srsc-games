@@ -436,7 +436,23 @@ const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
 const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='serve'||s.kind==='weak')?'chance':'normal';
 const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4fc3ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));glow.scale.set(.9,.9,.9);scene.add(glow);
-const trail=[];for(let i=0;i<16;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));s.scale.setScalar(.42*(1-i/18));scene.add(s);trail.push(s)}
+glow.visible=false;const trail=[];   // (old glow + sprite trail retired)
+// Ribbon trail: a coloured streak behind the shuttle. On a smash-chance shot the shuttle wobbles side to side, so the streak goes wavy.
+const RIB_N=36,RIB={pts:[],shot:null,geo:new THREE.BufferGeometry()};
+RIB.geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RIB_N*2*3),3));RIB.geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(RIB_N*2*4),4));
+{const ix=[];for(let i=0;i<RIB_N-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}RIB.geo.setIndex(ix)}
+const ribbon=new THREE.Mesh(RIB.geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));ribbon.frustumCulled=false;ribbon.renderOrder=3;scene.add(ribbon);
+const _rc=new THREE.Color(),_ra=new THREE.Vector3(),_rb=new THREE.Vector3();
+function updRibbon(pos,col,kind,on){if(!on){RIB.pts.length=0;ribbon.visible=false;return}
+ const P0=RIB.pts;if(!P0.length||P0[0].distanceToSquared(pos)>1e-5){P0.unshift(pos.clone());if(P0.length>RIB_N)P0.pop()}
+ ribbon.visible=P0.length>2;if(!ribbon.visible)return;
+ const pa=RIB.geo.attributes.position.array,ca=RIB.geo.attributes.color.array,W=kind==='smash'?.2:.14,A0=kind==='smash'?.95:.78;_rc.setHex(col);
+ for(let i=0;i<RIB_N;i++){const j=Math.min(i,P0.length-1),p=P0[j];
+  _ra.copy(P0[Math.max(0,j-1)]).sub(P0[Math.min(P0.length-1,j+1)]);_rb.copy(camera.position).sub(p);_ra.cross(_rb).normalize();
+  const q=j/(P0.length-1||1),w=W*(1-q)*(i<P0.length?1:0);
+  pa.set([p.x+_ra.x*w,p.y+_ra.y*w,p.z+_ra.z*w,p.x-_ra.x*w,p.y-_ra.y*w,p.z-_ra.z*w],i*6);
+  const a=i<P0.length?A0*Math.pow(1-q,1.1):0;ca.set([_rc.r,_rc.g,_rc.b,a,_rc.r,_rc.g,_rc.b,a],i*8)}
+ RIB.geo.attributes.position.needsUpdate=RIB.geo.attributes.color.needsUpdate=true}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.55,32),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;scene.add(ring);
 /* ---------- 2.0 juice: landing marker, shuttle shadow, particles, words, camera kick ---------- */
 const aring=new THREE.Mesh(new THREE.RingGeometry(.5,.56,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));aring.rotation.x=-Math.PI/2;aring.position.y=.035;aring.visible=false;scene.add(aring);
@@ -496,22 +512,39 @@ function serve(){G.lock=[0,0];G.state='serve';G.shot=null;G.fallen=null;G.rally=
  {const gm=gamePointMsg();if(gm)setTimeout(()=>{vState.until=0;vox(gm.includes('Seri')?'deuce':'gamepoint')},500);else if(G.score[0]+G.score[1]===0)setTimeout(()=>vox('ready'),300);pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
 const now0=()=>performance.now();
 function launch(from,kind,speed,aim){
- const to=1-from,base={serve:1550,clear:1500,drop:1550,smash:650,weak:1750}[kind],dur=Math.max(kind==='smash'?450:850,base*speed);
- const h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),off=contactOffset(P[to]);
- const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,peak:{serve:4.4,clear:5.6,drop:2.5,smash:0,weak:6.2}[kind]*(G.flat&&kind==='clear'?.7:1),t0:performance.now()+(G.freeze||0),dur};
+ const to=1-from,h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),off=contactOffset(P[to]);
+ const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,t0:performance.now()+(G.freeze||0)};
+ plan(s,speed);const dur=s.dur;
  G.shot=s;G.state='flight';P[to].hop=1;if(now0()>G.lock[to]-650)G.lock[to]=0;
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
  if(G.mode==='cpu'&&to===1)s.cpuAt=rnd(.86,.97);   // checked every frame (timers can lag on slow PCs)
  drawBoard();
  setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready',type:shotType(s)})},Math.max(0,dur*.62-120))}
-const DRAG={serve:2.6,clear:2.8,drop:2.2,smash:1.4,weak:3},RISE={serve:.72,clear:.68,drop:.8,smash:1,weak:.62};
-const uOf=(k,p)=>(1-Math.exp(-k*p))/(1-Math.exp(-k)),duEnd=k=>k*Math.exp(-k)/(1-Math.exp(-k));
-function shotPos(s,p,out){const k=DRAG[s.kind]||2.4;
- if(p>1){const q=p-1,v=duEnd(k)*.6;return out.set(s.x1+(s.x1-s.x0)*v*q,s.y1-q*q*14-q*2.6,s.z1+(s.z1-s.z0)*v*q)}   // past the racket: drops almost straight down
- const u=uOf(k,Math.max(0,p));let y=lerp(s.y0,s.y1,p);
- if(s.peak){const mid=(s.y0+s.y1)/2,q=Math.pow(Math.max(0,p),RISE[s.kind]||.7);y+=4*(s.peak-mid)*q*(1-q)}   // fast climb, slow floaty fall
- return out.set(lerp(s.x0,s.x1,u),y,lerp(s.z0,s.z1,u))}
+/* Real shuttle flight (Cohen et al., "The physics of badminton", 2015): drag grows with speed squared,
+   so a shuttle shoots out fast, brakes hard, then falls almost straight down at about 6.7 m/s. */
+const SG=9.81,SU=6.7,SK=SG/(SU*SU),SDT=1/240,TS=1.1;   // TS: game clock runs 10% slower than real life, easier for kids
+function simFly(v0,th,h0,stopD){let x=0,y=h0,vx=v0*Math.cos(th),vy=v0*Math.sin(th);const T=[0,h0];
+ for(let n=0;n<2400;n++){const v=Math.hypot(vx,vy);vx-=SK*v*vx*SDT;vy-=(SG+SK*v*vy)*SDT;x+=vx*SDT;y+=vy*SDT;T.push(x,y);if(y<-.3||(stopD!=null&&x>stopD))break}return T}
+function crossD(T,D){for(let i=2;i<T.length;i+=2)if(T[i]>=D){const u=(D-T[i-2])/(T[i]-T[i-2]);return {t:(i/2-1+u)*SDT,y:T[i-1]+(T[i+1]-T[i-1])*u}}return null}
+function solveV(th,D,h0,h1){let lo=2,hi=90;for(let k=0;k<32;k++){const m=(lo+hi)/2,r=crossD(simFly(m,th,h0,D),D);if(!r||r.y<h1)lo=m;else hi=m}return hi}
+function solveTh(v0,D,h0,h1){let lo=-1.3,hi=1.2;for(let k=0;k<32;k++){const m=(lo+hi)/2,r=crossD(simFly(v0,m,h0,D),D);if(!r||r.y<h1)lo=m;else hi=m}return hi}
+const DEG=Math.PI/180,LOFT={serve:34,clear:33,drop:14,weak:45};
+function plan(s,speed){const dx=s.x1-s.x0,dz=s.z1-s.z0,D=Math.max(1,Math.hypot(dx,dz));s.ux=dx/D;s.uz=dz/D;s.D=D;
+ const dn=(s.z0*s.z1<0)?D*s.z0/(s.z0-s.z1):-1;   // distance to the net along the path
+ let v0,th,T,r;
+ for(let tries=0;tries<12;tries++){
+  if(s.kind==='smash'){v0=clamp(28/speed,22,40);th=solveTh(v0,D,s.y0,s.y1);while(th>-.02&&v0<48){v0+=4;th=solveTh(v0,D,s.y0,s.y1)}th+=tries*2*DEG}   // a smash always drives down: hit harder if it has far to go
+  else{th=(LOFT[s.kind]||30)*DEG*clamp(speed,.6,1.1)*(G.flat&&s.kind==='clear'?.7:1)+tries*3*DEG;v0=solveV(th,D,s.y0,s.y1)}
+  T=simFly(v0,th,s.y0);r=crossD(T,D);
+  const n=dn>0?crossD(T,dn):null;if(r&&(!n||n.y>NETH+.12))break}   // must clear the net
+ s.T=T;s.Tc=r?r.t:(T.length/2-1)*SDT;s.ex=r?D-D:0;s.ey=r?s.y1-r.y:0;s.v0=v0;s.th=th;
+ s.dur=Math.max(s.kind==='smash'?420:650,s.Tc*1000*TS)}
+function shotPos(s,p,out){const tp=Math.max(0,p)*s.Tc/SDT,i=Math.min(Math.floor(tp),s.T.length/2-2),u=tp-i,T=s.T;
+ let d=T[i*2]+(T[i*2+2]-T[i*2])*u,y=T[i*2+1]+(T[i*2+3]-T[i*2+1])*u;
+ if(tp>s.T.length/2-1){const e=tp-(s.T.length/2-1);d+=(T[T.length-2]-T[T.length-4])*e;y+=(T[T.length-1]-T[T.length-3])*e}
+ y+=s.ey*Math.min(1,Math.max(0,p));   // tiny fix so it meets the racket exactly
+ return out.set(s.x0+s.ux*d,y,s.z0+s.uz*d)}
 function swing(side,drop,power,dir,chop){
  if(G.state==='setup'||G.state==='over')return;
  const now=performance.now();if(now-G.lastSwing[side]<320||now<(G.lock[side]||0))return;G.lastSwing[side]=now;initAudio();sfx.swish();P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
@@ -657,7 +690,7 @@ const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion();
 function applyFrame(fa,fb,u){RJ.forEach((o,j)=>{const a=fa.a,b=fb.a,o7=j*7;o.position.set(lerp(a[o7],b[o7],u),lerp(a[o7+1],b[o7+1],u),lerp(a[o7+2],b[o7+2],u));
  _q1.fromArray(a,o7+3);_q2.fromArray(b,o7+3);o.quaternion.copy(_q1).slerp(_q2,u)});shuttle.visible=fa.v}
 function startReplay(w){if(REC.length<6)return false;REPLAY.on=true;REPLAY.frames=REC.filter(f=>f.t>=REC[REC.length-1].t-1700);if(REPLAY.frames.length<3)REPLAY.frames=REC.slice();REPLAY.w=w;REPLAY.t=REPLAY.frames[0].t;REPLAY.end=REPLAY.frames[REPLAY.frames.length-1].t;REPLAY.k=0;
- REPLAY.state=G.state;G.state='replay';$('replayTag').hidden=false;glow.visible=ring.visible=aring.visible=dotM.visible=sShadow.visible=false;trail.forEach(m=>m.material.opacity=0);return true}
+ REPLAY.state=G.state;G.state='replay';$('replayTag').hidden=false;glow.visible=ring.visible=aring.visible=dotM.visible=sShadow.visible=false;updRibbon(null,0,0,false);return true}
 function skipReplay(){if(REPLAY.on)REPLAY.t=REPLAY.end}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='skipRp'){e.stopPropagation();skipReplay()}},true);
 document.addEventListener('keydown',e=>{if(REPLAY.on&&(e.key==='Escape'||e.key===' '||e.key==='Enter')){e.preventDefault();e.stopPropagation();skipReplay()}},true);
@@ -676,7 +709,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   cam1.position.x+=(P[1].x*.55-cam1.position.x)*ease;cam1.position.y=3.1;cam1.position.z+=(P[1].z-5.6-cam1.position.z)*ease;cam1.lookAt(cam1.position.x*.35,1.2,2.5)}
  else{camera.fov=46;camera.position.x+=(P[0].x*.45-camera.position.x)*ease;camera.position.y=3.4;camera.position.z+=(11.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.3,1.3,-1.5)}
  if(shake>0){const k2=shake*shake;camera.rotateZ(Math.sin(t/22)*.012*k2);camera.rotateX(Math.sin(t/31)*.01*k2);if(SPLIT.on){cam1.rotateZ(Math.sin(t/22)*.012*k2)}shake=Math.max(0,shake-dt/320)}
- if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;glow.visible=false;trail.forEach(s=>s.material.opacity=0);
+ if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;updRibbon(null,0,0,false);
 }
  else if(G.shot&&(G.state==='flight'||G.state==='point'||G.state==='over')){
   const s=G.shot,p=Math.max(0,(t-s.t0)/s.dur);shotPos(s,p,tmp);shotPos(s,p+.01,tmp2);
@@ -685,16 +718,16 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   if(G.fallen&&G.state!=='flight')tmp.copy(G.fallen);
   shuttle.position.copy(tmp);if(!G.fallen){shuttle.lookAt(tmp2);if(p<.1)shuttle.rotateX(Math.PI*(1-p/.1)*(1-p/.1))}else shuttle.rotation.set(-Math.PI/2.5,0,0);
   const ty=shotType(s),colr=SHOT_COL[ty];
-  if(ty==='chance'&&!G.fallen){shuttle.rotateZ(Math.sin(t/45)*.6);shuttle.rotateX(Math.sin(t/60)*.25)}   // wobble = smash chance
-  glow.visible=!G.fallen;glow.position.copy(tmp);glow.material.color.setHex(colr);const gs=ty==='smash'?1.5:ty==='chance'?1.25+Math.sin(t/90)*.15:1.05;glow.scale.set(gs,gs,gs);
-  for(let i=trail.length-1;i>0;i--){trail[i].position.copy(trail[i-1].position);trail[i].material.opacity=trail[i-1].material.opacity*.82}
-  trail[0].position.copy(tmp);trail[0].material.opacity=G.fallen?0:(s.kind==='smash'?.95:.6);trail.forEach(m=>m.material.color.setHex(colr));
+  if(ty==='chance'&&!G.fallen){shuttle.rotateZ(Math.sin(t/45)*.6);shuttle.rotateX(Math.sin(t/60)*.25);   // wobble = smash chance
+   const wq=Math.sin(Math.min(1,p)*Math.PI),wb=Math.sin(t/55)*.16*wq;shuttle.position.x+=s.uz*wb;shuttle.position.z-=s.ux*wb}   // it sways side to side, so the trail snakes
+  if(RIB.shot!==s){RIB.shot=s;RIB.pts.length=0}
+  updRibbon(shuttle.position,colr,s.kind,!G.fallen&&p<1.25);
   ring.visible=G.state==='flight'&&p>.12&&p<1.05;aring.visible=dotM.visible=ring.visible&&p<.98;
   if(ring.visible){ring.position.x=dotM.position.x=aring.position.x=s.x1;ring.position.z=dotM.position.z=aring.position.z=s.z1;const perf=p>=.84&&p<=1,sc=(perf?1.25:1)+Math.sin(t/120)*.04;ring.scale.set(sc,sc,sc);ring.material.color.setHex(colr);ring.material.opacity=perf?1:.55;
    const as=1+2*clamp((.92-p)/.8,0,1);aring.scale.set(as,as,as);aring.material.color.setHex(colr);aring.material.opacity=.35+.5*clamp(p/.9,0,1);dotM.material.color.setHex(colr)}   // outer ring closes in: swing when it meets the inner ring
   sShadow.visible=!G.fallen;if(sShadow.visible){sShadow.position.x=tmp.x;sShadow.position.z=tmp.z;const hh=clamp(tmp.y/7,0,1),sc2=1.1-hh*.5;sShadow.scale.set(sc2,sc2,sc2);sShadow.material.opacity=.42*(1-hh*.6)}
 }
- else{shuttle.visible=false;ring.visible=false;glow.visible=false}
+ else{shuttle.visible=false;ring.visible=false;updRibbon(null,0,0,false)}
  if(G.state!=='flight'){aring.visible=dotM.visible=false}if(!(G.shot&&G.state==='flight'))sShadow.visible=false;
  placeWord(0,t);placeWord(1,t);
  for(let i=conf.length-1;i>=0;i--){const c=conf[i];c.m.position.y-=c.v;c.m.rotation.x+=c.r;c.m.rotation.y+=c.r*.7;if(c.m.position.y<0){scene.remove(c.m);conf.splice(i,1)}}
@@ -794,7 +827,7 @@ try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket3.html?room=
  intro:'Imbas kod QR dengan kamera telefon, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata. Lawan Komputer: semua telefon jadi pasukan Harimau melawan komputer.',
  onJoin(){drawBoard();rotateTurns()},onStart(){$('toast').hidden=true;begin(G.mode==='cpu'?'cpu':'phone')},onStop(){drawBoard()},onAnswer(){return true},
  onMessage(p,m){if(m.t!=='swing')return;const sd=sideOf(p);if(G.mode==='cpu'&&sd===1)return;const a=activePlayer(sd);if(a&&a!==p)return;swing(sd,!!m.drop,m.tap?null:clamp(+m.power||0,0,1),m.dir==null?null:clamp(+m.dir,-1,1),m.chop==null?null:!!m.chop)}})}catch(e){PH=null}
-window.__BM=G;window.__RP={startReplay,REPLAY,finish,point,get REC(){return REC},get PH(){return PH}};window.__FAN={FAN,FANS,placeFans};
+window.__BM=G;window.__RP={startReplay,REPLAY,finish,point,plan,shotPos,get REC(){return REC},get PH(){return PH}};window.__FAN={FAN,FANS,placeFans};
 </script>
 <script src="../shared/menu-btn.js"></script>
 <script src="../shared/remote-host.js"></script>
