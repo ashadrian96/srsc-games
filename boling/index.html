@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boling Juara</title>
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Boling Juara: 3D ten-pin bowling for PJ (underarm rolling). Team Harimau vs team Gajah, one bowler per frame.
+   Big screen + keyboard/buttons, or phones as the bowling arm (swing underarm, twist to curve). */
+:root{--ink:#10243f;--h:#ff8a1f;--g:#3d7be0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#2a1b3d;color:#fff;font:17px/1.4 Andika,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.top{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font:800 clamp(24px,3.4vw,34px)/1 "Baloo 2",sans-serif;color:#ffd23f;text-shadow:0 3px 0 #0005}
+.top h1 small{display:block;font:700 13px Andika,sans-serif;color:#e3d3ff}
+.pill{min-height:48px;padding:0 16px;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;box-shadow:0 4px 0 #0004;text-decoration:none;display:inline-flex;align-items:center}
+.pill[aria-pressed=true]{background:#ffd23f}
+.wrap{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 20px}
+.stage{position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0006;background:#140c22}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* scoreboard */
+.sb{position:absolute;z-index:3;top:2%;left:50%;transform:translateX(-50%);width:min(96%,900px);display:grid;gap:4px}
+.row{display:grid;grid-template-columns:clamp(90px,15%,150px) 1fr clamp(48px,8%,70px);align-items:stretch;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #0005;border:3px solid transparent;background:#1d1433}
+.row.on{border-color:#ffd23f}
+.row .nm{display:flex;align-items:center;gap:6px;padding:2px 8px;font:800 clamp(12px,1.7vw,20px)/1 "Baloo 2";color:#fff}
+.row.h .nm{background:#c75c00}.row.g .nm{background:#1f4f9e}
+.fr{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.f{border-left:2px solid #120b22;display:grid;grid-template-rows:auto 1fr auto;text-align:center;background:#fff;color:#10243f;min-height:clamp(34px,5vw,54px)}
+.f.cur{background:#ffe9a8}
+.f .bl{display:flex;justify-content:flex-end;font:800 clamp(13px,1.8vw,20px)/1.2 "Baloo 2";color:#c0392b}
+.f .bl span{min-width:1.4em;border-left:1px solid #10243f33;border-bottom:1px solid #10243f33}
+.f .sc{font:800 clamp(11px,1.5vw,18px)/1.25 "Baloo 2"}
+.f .who{font:700 clamp(8px,.95vw,11px)/1.1 Andika;color:#56627a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.tot{display:grid;place-items:center;font:800 clamp(16px,2.4vw,30px)/1 "Baloo 2";background:#120b22;color:#ffd23f}
+.turn{position:absolute;z-index:3;left:2%;bottom:3%;background:#000a;border-radius:16px;padding:6px 14px;font:800 clamp(14px,2vw,24px)/1.2 "Baloo 2"}
+.turn small{display:block;font:700 clamp(11px,1.2vw,14px) Andika;color:#e3d3ff}
+.meter{position:absolute;z-index:3;right:2.5%;bottom:12%;width:clamp(24px,3vw,38px);height:45%;border-radius:14px;background:#0008;border:3px solid #fff;overflow:hidden}
+.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ff4d6d,#ffd23f 50%,#2fb35b)}
+.meter b{position:absolute;left:-4px;right:-4px;height:3px;background:#fff;bottom:0}
+.hint{position:absolute;z-index:3;left:50%;top:clamp(70px,17%,130px);transform:translateX(-50%);background:#000a;border-radius:999px;padding:6px 16px;font-weight:700;font-size:clamp(12px,1.5vw,17px);white-space:nowrap}
+.pop{z-index:5;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.3);opacity:0;font:800 clamp(34px,7vw,90px)/1 "Baloo 2";color:#ffd23f;-webkit-text-stroke:3px #10243f;text-shadow:0 6px 0 #10243f;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none;white-space:nowrap}
+.pop.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.pop small{display:block;text-align:center;font-size:.4em;-webkit-text-stroke:1.5px #10243f}
+.ov{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#140c22cc;padding:16px}
+.box{background:#fff;color:var(--ink);border-radius:24px;padding:clamp(14px,2.5vw,26px);width:min(680px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 0 #0006}
+.box h2{margin:0 0 4px;font:800 clamp(28px,4.5vw,48px)/1 "Baloo 2";color:#7a3cc7}
+.box p{margin:4px 0 12px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.mb{min-height:96px;border-radius:18px;background:#f1ebfb;box-shadow:0 5px 0 #cdbff0;font:800 clamp(15px,2vw,21px)/1.15 "Baloo 2";padding:8px}
+.mb span{display:block;font-size:34px}
+.mb small{display:block;font:700 12px Andika;color:#56627a}
+.opt{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;font-weight:700}
+.opt select{border:3px solid #dde;border-radius:12px;padding:6px 10px;background:#fff;color:var(--ink)}
+.pads{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin-top:10px}
+.pad{min-height:70px;border-radius:18px;background:#fff;color:var(--ink);font:800 clamp(18px,2.4vw,26px) "Baloo 2";box-shadow:0 6px 0 #0005}
+.pad.go{background:#ffd23f}
+.pad:active{transform:translateY(4px);box-shadow:0 2px 0 #0005}
+.how{margin:12px 0 0;font-size:14px;color:#e3d3ff}
+.how b{color:#fff}
+.how ol{margin:.3em 0 0 1.2em;padding:0;line-height:1.5}
+@media (max-width:700px){.modes{grid-template-columns:1fr}.hint{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+</head>
+<body>
+<div class="top">
+  <h1>Boling Juara 🎳<small>Pendidikan Jasmani · Menggelek bola (gelek bawah tangan)</small></h1>
+  <button class="pill" id="restart">⚙ Mula semula</button>
+  <button class="pill" id="phone" aria-pressed="false">📱 Mod Telefon</button>
+</div>
+<div class="wrap">
+ <div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="sb" id="sb"></div>
+  <div class="turn" id="turn" hidden></div>
+  <div class="meter" id="meter" hidden><i id="mfill"></i><b id="mmark"></b></div>
+  <div class="hint" id="hint" hidden></div>
+  <div class="pop" id="pop"></div>
+  <div class="ov" id="setup">
+   <div class="box">
+    <h2>Boling Juara 🎳</h2>
+    <p>Gelek bola, jatuhkan semua 10 pin! Pasukan <b style="color:#c75c00">🐅 Harimau</b> lawan <b style="color:#1f4f9e">🐘 Gajah</b>.</p>
+    <div class="modes">
+     <button class="mb" data-m="cpu"><span>🤖</span>Lawan Komputer<small>Kamu Harimau</small></button>
+     <button class="mb" data-m="2p"><span>👫</span>2 Pemain<small>Bergilir di skrin ini</small></button>
+     <button class="mb" data-m="phone"><span>📱</span>Mod Telefon<small>Seluruh kelas, 2 pasukan</small></button>
+    </div>
+    <div class="opt"><label>Bingkai: <select id="selN"><option value="5">5 (cepat)</option><option value="10">10 (penuh)</option></select></label>
+     <label>Komputer: <select id="selD"><option value="0">Mudah</option><option value="1" selected>Sederhana</option><option value="2">Sukar</option></select></label></div>
+   </div>
+  </div>
+  <div class="ov" id="end" hidden>
+   <div class="box"><h2 id="endT">Tamat!</h2><p id="endS"></p>
+    <div class="modes" style="grid-template-columns:1fr 1fr"><button class="mb" id="again"><span>🔁</span>Main lagi</button><button class="mb" id="toMenu"><span>⚙</span>Tukar mod</button></div></div>
+  </div>
+ </div>
+ <div class="pads"><button class="pad" id="pL">◀ Kiri</button><button class="pad go" id="pGo">🎳 BALING</button><button class="pad" id="pR">Kanan ▶</button></div>
+ <div class="how"><b>Cara main</b>
+  <ol>
+   <li>Gerak bola ke <b>kiri / kanan</b> (◀ ▶ atau kekunci anak panah), kemudian tekan <b>BALING</b> (Space).</li>
+   <li>Anak panah bergerak: tekan sekali lagi untuk pilih <b>arah</b>.</li>
+   <li>Meter naik turun: tekan sekali lagi untuk pilih <b>kuasa</b>. Bola pun bergolek!</li>
+   <li>Jatuhkan semua 10 pin dengan bola pertama = <b>STRIKE ✖</b>. Dengan dua bola = <b>SPARE /</b>.</li>
+   <li>Telefon: tahan butang, <b>hayun tangan dari bawah ke depan</b> (macam menggelek bola), lepaskan butang. Pusing pergelangan tangan untuk bola melengkung.</li>
+  </ol></div>
+</div>
+<script src="../phone-host.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ================= audio (all made in the browser) ================= */
+let AC=null,MASTER=null;
+function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.8;MASTER.connect(AC.destination)}catch(e){}}
+const NB=()=>{if(NB.b)return NB.b;const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NB.b=b};
+function noise(dur,type,freq,vol,delay=0,q=1){if(!AC)return;const s=AC.createBufferSource();s.buffer=NB();const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=AC.createGain(),t=AC.currentTime+delay;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(MASTER);s.start(t,Math.random());s.stop(t+dur+.05)}
+function tone(f,dur,type,vol,delay=0,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+dur+.05)}
+let lastClack=0;
+const sfx={
+ clack(v){const n=performance.now();if(n-lastClack<18||!AC)return;lastClack=n;const k=clamp(v/6,.08,1);   // wooden pin hit: bright knock + short body
+  tone(rnd(900,1400),.05,'triangle',.35*k,0,rnd(500,700));noise(.09,'bandpass',rnd(1800,2600),.5*k,0,3);tone(rnd(260,340),.12,'sine',.25*k,0,180)},
+ thud(v){noise(.18,'lowpass',260,clamp(v/8,.05,.5));tone(90,.18,'sine',clamp(v/10,.05,.4),0,50)},
+ release(){noise(.25,'lowpass',400,.35);tone(120,.2,'sine',.3,0,70)},
+ tick(){tone(880,.04,'square',.08)},
+ strike(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.25,i*.07));noise(1.6,'bandpass',1200,.35,.15);noise(1.4,'lowpass',600,.3,.2)},
+ spare(){[659,784,988].forEach((f,i)=>tone(f,.22,'triangle',.25,i*.08));noise(1,'bandpass',1200,.25,.15)},
+ gutter(){tone(300,.5,'sawtooth',.12,0,120)},
+ win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.25,i*.12));noise(2.2,'bandpass',1200,.35,.2)}};
+// rolling rumble: a looping low noise whose volume follows the ball's speed
+let rum=null;function rumble(v){if(!AC)return;if(!rum){const s=AC.createBufferSource();s.buffer=NB();s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=160;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(MASTER);s.start();rum={g,f}}
+ rum.g.gain.setTargetAtTime(clamp(v/9,0,1)*.55,AC.currentTime,.05);rum.f.frequency.setTargetAtTime(110+v*18,AC.currentTime,.05)}
+
+/* ================= scene ================= */
+const cv=$('cv'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1030);scene.fog=new THREE.Fog(0x1a1030,22,40);
+const camera=new THREE.PerspectiveCamera(50,16/9,.05,80);camera.position.set(0,1.1,2.6);
+scene.add(new THREE.HemisphereLight(0xfff1e0,0x3a2a55,.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(2,8,-4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:12,bottom:-12,near:1,far:30});sun.target.position.set(0,0,-8);scene.add(sun,sun.target);
+const pinLight=new THREE.SpotLight(0xffffff,40,10,.6,.5,1.5);pinLight.position.set(0,3.2,-14);pinLight.target.position.set(0,0,-16.6);pinLight.castShadow=true;scene.add(pinLight,pinLight.target);
+function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t}
+const L=16,W=1.06,BR=.109;   // lane length, width, ball radius (metres)
+// lane wood: maple boards, arrows at 4.6 m, dots at 2 m, red foul line
+const laneTex=canvasTex(512,4096,(g,w,h)=>{const n=39,bw=w/n;for(let i=0;i<n;i++){const l=72+Math.random()*14;g.fillStyle=`hsl(${32+Math.random()*6},${52+Math.random()*10}%,${l}%)`;g.fillRect(i*bw,0,bw,h);
+  g.fillStyle='#0000000f';for(let k=0;k<30;k++)g.fillRect(i*bw+rnd(0,bw),rnd(0,h),1,rnd(40,300))}
+ for(let i=1;i<n;i++){g.fillStyle='#00000022';g.fillRect(i*bw,0,1,h)}
+ const zy=z=>h*(1-z/L);   // z metres from the foul line -> canvas y
+ g.fillStyle='#d12b2b';g.fillRect(0,zy(0)-10,w,10);
+ g.fillStyle='#2a2a3a';for(const b of [5,10,15,20,25,30,35]){const x=b*bw,y=zy(4.6+Math.abs(b-20)*.06);g.beginPath();g.moveTo(x,y-46);g.lineTo(x-9,y);g.lineTo(x+9,y);g.fill()}
+ for(const b of [3,5,8,11,14,25,28,31,34,36]){g.beginPath();g.arc(b*bw,zy(2.1),5,0,7);g.fill()}});
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
+function box(w,h,d,mat,x,y,z,shadow=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=shadow;scene.add(m);return m}
+function buildLane(cx,main){
+ const lane=new THREE.Mesh(new THREE.PlaneGeometry(W,L+.9),new THREE.MeshStandardMaterial({map:laneTex,roughness:.18,metalness:.05}));lane.rotation.x=-Math.PI/2;lane.position.set(cx,0,-(L+.9)/2+.0);lane.receiveShadow=true;scene.add(lane);
+ // gutters: rounded channels
+ for(const s of [-1,1]){const gg=new THREE.CylinderGeometry(.12,.12,L+.9,16,1,true,Math.PI/2,Math.PI);const gm=new THREE.Mesh(gg,M(0x9aa3b5,{side:THREE.DoubleSide,metalness:.4,roughness:.35}));gm.rotation.x=Math.PI/2;gm.rotation.y=0;gm.position.set(cx+s*(W/2+.12),0,-(L+.9)/2);gm.rotation.z=Math.PI;scene.add(gm)
+  box(.08,.06,L+.9,M(0x2b2140),cx+s*(W/2+.28),.0,-(L+.9)/2)}   // capping between lanes
+ // approach (lighter wood) and pin deck
+ const ap=new THREE.Mesh(new THREE.PlaneGeometry(W+.6,4.5),M(0xe9c48e,{roughness:.4}));ap.rotation.x=-Math.PI/2;ap.position.set(cx,0,2.25);ap.receiveShadow=true;scene.add(ap);
+ // kickback walls by the pins and the masking panel above them
+ for(const s of [-1,1])box(.06,.7,2.4,M(0x2a1f45),cx+s*(W/2+.29),.35,-L-.6);
+ box(W+.7,.06,.06,M(0x2a1f45),cx,.68,-L+.6);
+ box(W+.7,2.2,.05,M(0x05030a),cx,.6,-L-1.75);   // dark pit curtain
+ if(main){const mask=new THREE.Mesh(new THREE.PlaneGeometry(W+.9,.6),new THREE.MeshStandardMaterial({map:maskTex,emissive:0xffffff,emissiveMap:maskTex,emissiveIntensity:.35}));mask.position.set(cx,1.05,-L+.55);scene.add(mask)}
+ else{const mask=new THREE.Mesh(new THREE.PlaneGeometry(W+.9,.6),M(0x3b2a66,{emissive:0x2a1a55,emissiveIntensity:.4}));mask.position.set(cx,1.05,-L+.55);scene.add(mask)}}
+const maskTex=canvasTex(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);['#ff5a5f','#ffd23f','#2fb35b','#3d7be0','#7a3cc7'].forEach((c,i)=>gr.addColorStop(i/4,c));g.fillStyle='#1d1433';g.fillRect(0,0,w,h);g.fillStyle=gr;g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14);
+ g.fillStyle='#ffd23f';g.font='800 84px "Baloo 2",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SRSC BOLING JUARA',w/2,h/2+6)});
+buildLane(0,true);for(const s of [-1,1])for(const k of [1,2])buildLane(s*k*(W+.62),false);
+// floor and back wall
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),M(0x2a1f45,{roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.set(0,-.02,-6);floor.receiveShadow=true;scene.add(floor);
+const wallTex=canvasTex(2048,512,(g,w,h)=>{g.fillStyle='#24173d';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.fillStyle=`hsla(${rnd(180,320)},80%,60%,.25)`;g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(20,90),0,7);g.fill()}
+ g.fillStyle='#ffffffcc';for(let i=0;i<120;i++){g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(1,3),0,7);g.fill()}});
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,6),new THREE.MeshStandardMaterial({map:wallTex,emissive:0xffffff,emissiveMap:wallTex,emissiveIntensity:.25}));wall.position.set(0,3.5,-L-1.8);scene.add(wall);
+// ceiling light strips for a glossy lane reflection feel
+for(let z=-1;z>-L;z-=2.5){const s=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.2),new THREE.MeshBasicMaterial({color:0xfff3d6}));s.rotation.x=Math.PI/2;s.position.set(0,3.4,z);scene.add(s)}
+// SRSC crest on the masking panel
+{const img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;for(const s of [-1,1]){const c=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),new THREE.MeshBasicMaterial({map:t,transparent:true}));c.position.set(s*.84,1.05,-L+.56);scene.add(c)}};img.src='../shared/img/srsc-logo.png'}
+
+/* ---------- pins (lathe profile, white with two red neck stripes) ---------- */
+const PINH=.381,pinProf=[[0,0],[.026,0],[.04,.015],[.055,.06],[.0605,.11],[.057,.155],[.045,.2],[.03,.245],[.0225,.27],[.025,.29],[.031,.315],[.032,.34],[.027,.365],[.015,.378],[0,.381]].map(([r,y])=>new THREE.Vector2(r,y));
+const pinTex=canvasTex(64,512,(g,w,h)=>{g.fillStyle='#fbfbf7';g.fillRect(0,0,w,h);g.fillStyle='#d61f2c';const yv=v=>h*(1-v/PINH);g.fillRect(0,yv(.262),w,yv(.25)-yv(.262));g.fillRect(0,yv(.245),w,yv(.236)-yv(.245))});
+const pinGeo=new THREE.LatheGeometry(pinProf,24);
+// v of LatheGeometry runs along the profile points, not height; remap UVs by height so the stripes sit on the neck
+{const p=pinGeo.attributes.position,uv=pinGeo.attributes.uv;for(let i=0;i<p.count;i++)uv.setY(i,p.getY(i)/PINH);uv.needsUpdate=true}
+const pinMat=new THREE.MeshStandardMaterial({map:pinTex,roughness:.25});
+function pinMesh(){const m=new THREE.Mesh(pinGeo,pinMat);m.castShadow=true;m.receiveShadow=true;return m}
+const SPOTS=[];for(let r=0;r<4;r++)for(let i=0;i<=r;i++)SPOTS.push({x:(i-r/2)*.3048,z:-L-r*.264});
+// decorative pins on the side lanes
+for(const s of [-1,1])for(const k of [1,2])for(const sp of SPOTS){const m=pinMesh();m.position.set(sp.x+s*k*(W+.62),0,sp.z);scene.add(m)}
+
+/* ================= physics (cannon-es) ================= */
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);
+const mLane=new CANNON.Material('lane'),mBall=new CANNON.Material('ball'),mPin=new CANNON.Material('pin'),mWall=new CANNON.Material('wall');
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mLane,{friction:.04,restitution:.05}));   // oiled lane: the ball skids, then rolls
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.35,restitution:.15}));
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,restitution:.5}));   // near-zero: the rolling ball must not 'climb' the pins
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.25,restitution:.5}));
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mWall,{friction:.2,restitution:.55}));
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mWall,{friction:.1,restitution:.3}));
+function sbox(hx,hy,hz,x,y,z,mat){const b=new CANNON.Body({mass:0,material:mat});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);world.addBody(b);return b}
+sbox(W/2,.1,(L+.95)/2+1.5,0,-.1,-(L+.95)/2+1.5,mLane);                 // lane + pin deck + approach (top at y=0)
+for(const s of [-1,1]){sbox(.12,.05,(L+1)/2,s*(W/2+.12),-.13,-(L+1)/2,mLane);   // gutter floor (8 cm lower)
+ sbox(.03,.8,(L+3)/2,s*(W/2+.29),.6,-(L+3)/2+.5,mWall)}                       // walls between lanes / kickbacks
+sbox(2,.1,1.2,0,-.75,-L-1.6,mLane);sbox(2,1,.05,0,.3,-L-1.75,mWall);           // pit floor and back cushion
+// pins: tapered cylinder, centre of mass low like a real pin (1.5 kg)
+const pins=[];
+for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.5,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
+ b.addShape(new CANNON.Cylinder(.058,.05,.22,12),new CANNON.Vec3(0,.01,0));    // belly (body origin at .1 m: low centre of mass)
+ b.addShape(new CANNON.Cylinder(.028,.045,.14,10),new CANNON.Vec3(0,.19,0));   // neck
+ b.addShape(new CANNON.Sphere(.03),new CANNON.Vec3(0,.245,0));                  // head
+ world.addBody(b);const mesh=pinMesh();scene.add(mesh);const p={b,mesh,i,down:false,out:false};
+ b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>.6)sfx.clack(v)});pins.push(p)}
+function setPin(p,x,z,standing=true){p.b.position.set(x,.1,z);p.b.quaternion.set(0,0,0,1);p.b.velocity.setZero();p.b.angularVelocity.setZero();p.out=!standing;p.down=false;p.mesh.visible=standing;
+ if(standing){p.b.collisionFilterMask=-1;p.b.type=CANNON.Body.DYNAMIC;p.b.mass=1.5;p.b.updateMassProperties();p.b.wakeUp()}else{p.b.position.set(0,-5,-30-p.i);p.b.type=CANNON.Body.STATIC;p.b.mass=0;p.b.updateMassProperties();p.b.collisionFilterMask=0}}
+function rackAll(){pins.forEach((p,i)=>setPin(p,SPOTS[i].x,SPOTS[i].z,true))}
+// ball
+const ball={b:new CANNON.Body({mass:6.5,material:mBall,linearDamping:.01,angularDamping:.02})};ball.b.addShape(new CANNON.Sphere(BR));world.addBody(ball.b);
+const ballTex=c=>canvasTex(512,256,(g,w,h)=>{g.fillStyle=c[0];g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.strokeStyle=i%2?c[1]:c[2];g.globalAlpha=.35;g.lineWidth=rnd(4,16);g.beginPath();g.moveTo(rnd(0,w),rnd(0,h));g.bezierCurveTo(rnd(0,w),rnd(0,h),rnd(0,w),rnd(0,h),rnd(0,w),rnd(0,h));g.stroke()}
+ g.globalAlpha=1;g.fillStyle='#120a18';for(const [x,y,r] of [[.5,.28,14],[.45,.42,12],[.55,.42,12]]){g.beginPath();g.arc(x*w,y*h,r,0,7);g.fill()}});
+const BALLS=[ballTex(['#ff7a1a','#ffd23f','#c74400']),ballTex(['#2f6fe0','#7ee8fa','#1b3c8f'])];
+ball.mesh=new THREE.Mesh(new THREE.SphereGeometry(BR,40,24),new THREE.MeshStandardMaterial({map:BALLS[0],roughness:.15,metalness:.1}));ball.mesh.castShadow=true;scene.add(ball.mesh);
+// aim arrow on the lane
+const arrow=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.05,0),new THREE.Vector2(.05,0),new THREE.Vector2(.05,1.4),new THREE.Vector2(.13,1.4),new THREE.Vector2(0,1.75),new THREE.Vector2(-.13,1.4),new THREE.Vector2(-.05,1.4)])),
+ new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.85,depthWrite:false}));arrow.rotation.x=-Math.PI/2;arrow.position.y=.005;scene.add(arrow);
+
+/* ---------- mascot heads cheering by the lane (the badminton game's Blender models) ---------- */
+const HEADS=[];{const GL=new GLTFLoader();GL.setMeshoptDecoder(MeshoptDecoder);const grad=(()=>{const d=new Uint8Array([90,170,255]);const t=new THREE.DataTexture(d,3,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+ [['tiger_head',-1],['elephant_head',1]].forEach(([n,s],i)=>GL.loadAsync('../pj-badminton/assets/models/mascots/'+n+'.glb').then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){const vc=!!m.geometry.attributes.color;m.material=new THREE.MeshToonMaterial({color:vc?0xffffff:m.material.color,vertexColors:vc,gradientMap:grad})}});
+  const holder=new THREE.Group();holder.add(o);o.scale.setScalar(.62);holder.position.set(s*1.55,.42,1.0);holder.rotation.y=s*-.6;scene.add(holder);HEADS[i]=holder}).catch(()=>{}))}
+
+/* ================= game state ================= */
+const TEAM=[{name:'Harimau',em:'🐅',cls:'h'},{name:'Gajah',em:'🐘',cls:'g'}];
+const G={state:'setup',mode:'cpu',N:5,diff:1,cur:0,rolls:[[],[]],who:[[],[]],pos:0,dir:0,power:0,spin:0,t0:0,phase:0,rollT:0,memberIdx:[0,0],firstBall:true,standingBefore:10,cheer:[0,0]};
+function frames(r,N){const F=[];let i=0;for(let f=0;f<N;f++){if(i>=r.length){F.push({r:[]});continue}
+  if(f<N-1){if(r[i]===10){F.push({r:[10],sc:r[i+1]!=null&&r[i+2]!=null?10+r[i+1]+r[i+2]:null});i++}
+   else{const a=r[i],b=r[i+1];F.push({r:b==null?[a]:[a,b],sc:b==null?null:a+b===10?(r[i+2]!=null?10+r[i+2]:null):a+b});i+=2}}
+  else{const x=r.slice(i,i+3);const done=x.length===3||(x.length===2&&x[0]+x[1]<10);F.push({r:x,sc:done?x.reduce((a,b)=>a+b,0):null,last:true});i+=x.length}}
+ let run=0;for(const f of F){if(f.sc==null){f.cum=null;continue}run+=f.sc;f.cum=run}return F}
+// where is this team now? -> frame number, ball in frame, whether the turn is over, whether pins must be re-racked
+function status(r,N){let i=0;for(let f=0;f<N;f++){if(f<N-1){if(i>=r.length)return {f,ball:0};if(r[i]===10){i++;continue}if(i+1>=r.length)return {f,ball:1};i+=2}
+  else{const x=r.slice(i);if(x.length===0)return {f,ball:0};if(x.length===1)return {f,ball:1,rack:x[0]===10};if(x.length===2&&x[0]+x[1]>=10)return {f,ball:2,rack:x[1]===10||(x[0]<10&&x[0]+x[1]===10)};return {f:N,done:true}}}return {f:N,done:true}}
+const total=r=>{const F=frames(r,G.N);let t=0;for(const f of F)if(f.cum!=null)t=f.cum;return t};
+const sym=(x,prev,first)=>x===10&&(first||prev==null||prev===10)?'X':prev!=null&&prev!==10&&prev+x===10?'/':x===0?'-':String(x);
+function drawBoard(){const sb=$('sb');sb.innerHTML=[0,1].map(t=>{const F=frames(G.rolls[t],G.N),st=status(G.rolls[t],G.N);
+ return `<div class="row ${TEAM[t].cls} ${G.cur===t&&G.state!=='setup'&&G.state!=='over'?'on':''}"><div class="nm">${TEAM[t].em} ${teamLabel(t)}</div><div class="fr">${F.map((f,k)=>{
+  let marks=[];if(f.last){const r=f.r;r.forEach((x,j)=>{const fresh=j===0||(j===1&&r[0]===10)||(j===2&&(r[1]===10||(r[0]<10&&r[0]+r[1]===10)));   // a fresh rack of 10 pins
+   marks.push(fresh&&x===10?'X':!fresh&&r[j-1]+x===10?'/':x===0?'-':String(x))})}
+  else if(f.r[0]===10)marks=['','X'];else marks=f.r.map((x,j)=>j===1&&f.r[0]+x===10?'/':x===0?'-':String(x));
+  return `<div class="f ${G.cur===t&&st.f===k&&!st.done?'cur':''}"><div class="bl">${marks.map(m=>`<span>${m}</span>`).join('')||'<span>&nbsp;</span>'}</div><div class="sc">${f.cum??'&nbsp;'}</div><div class="who">${G.who[t][k]||''}</div></div>`}).join('')}</div><div class="tot">${total(G.rolls[t])}</div></div>`}).join('')}
+const teamLabel=t=>G.mode==='cpu'&&t===1?'Komputer':TEAM[t].name;
+function pop(html,c='#ffd23f',ms=1700){const p=$('pop');p.innerHTML=html;p.style.color=c;p.classList.add('on');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('on'),ms)}
+function hint(t){const h=$('hint');h.hidden=!t;if(t)h.textContent=t}
+
+/* ---------- phone mode ---------- */
+let PH=null;const members=[[],[]];
+function curMember(t){const m=members[t].filter(p=>!p.gone);if(!m.length)return null;return m[G.memberIdx[t]%m.length]}
+function bowlerName(t){if(G.mode==='cpu'&&t===1)return 'Komputer 🤖';if(G.mode==='phone'){const m=curMember(t);return m?m.name:'(cikgu di skrin)'}return TEAM[t].name}
+function tellPhones(){if(!PH||!PH.on)return;const cm=curMember(G.cur);PH.conns.forEach(p=>{if(!p.name)return;try{p.conn.open&&p.conn.send({t:'turn',on:G.state==='aim'&&p===cm,name:bowlerName(G.cur),team:G.cur})}catch(e){}})}
+function sendTo(p,m){try{p.conn.open&&p.conn.send(m)}catch(e){}}
+
+/* ---------- turn flow ---------- */
+function begin(mode){initAudio();G.mode=mode;G.N=+$('selN').value;G.diff=+$('selD').value;G.rolls=[[],[]];G.who=[[],[]];G.cur=0;G.memberIdx=[0,0];
+ if(mode==='phone'&&G.N===5)G.N=10;   // more frames = more children get a turn
+ $('setup').hidden=true;$('end').hidden=true;rackAll();startTurn(true)}
+function startTurn(newFrame){const st=status(G.rolls[G.cur],G.N);
+ if(newFrame){G.who[G.cur][st.f]=G.mode==='phone'?(curMember(G.cur)||{name:''}).name:''}
+ G.state='aim';G.pos=0;G.dir=0;G.spin=0;G.phase=0;G.standingBefore=pins.filter(p=>!p.out).length;
+ ball.mesh.material.map=BALLS[G.cur];ball.mesh.material.needsUpdate=true;resetBall();
+ const tb=$('turn');tb.hidden=false;tb.innerHTML=`${TEAM[G.cur].em} ${bowlerName(G.cur)}<small>Bingkai ${Math.min(st.f+1,G.N)} · Bola ${st.ball+1}</small>`;
+ const cpu=G.mode==='cpu'&&G.cur===1;hint(cpu?'Giliran komputer…':(G.mode==='phone'&&curMember(G.cur))?'📱 '+bowlerName(G.cur)+': tahan butang dan hayun telefon!':'◀ ▶ gerak bola · Space / BALING untuk pilih arah');
+ drawBoard();tellPhones();if(cpu)cpuTurn()}
+function resetBall(){ball.b.type=CANNON.Body.KINEMATIC;ball.b.mass=0;ball.b.updateMassProperties();ball.b.position.set(G.pos,BR,.9);ball.b.velocity.setZero();ball.b.angularVelocity.setZero();ball.b.quaternion.setFromEuler(0,0,0);ball.b.collisionFilterMask=-1}
+function press(){initAudio();if(G.state!=='aim'||(G.mode==='cpu'&&G.cur===1))return;
+ if(G.phase===0){G.phase=1;G.t0=performance.now();sfx.tick();hint('Tekan lagi bila anak panah tepat!')}
+ else if(G.phase===1){G.phase=2;G.t0=performance.now();sfx.tick();$('meter').hidden=false;hint('Tekan lagi untuk kuasa!')}
+ else if(G.phase===2){$('meter').hidden=true;throwBall(G.pos,G.dir,G.power,0)}}
+function nudge(d){if(G.state!=='aim'||G.phase>0)return;G.pos=clamp(G.pos+d,-.42,.42);resetBall()}
+function throwBall(pos,dir,power,spin){G.state='roll';hint('');G.pos=pos;G.spin=clamp(spin,-1,1);
+ const v=lerp(5.2,10.5,clamp(power,0,1)),a=dir*.055;
+ ball.b.type=CANNON.Body.DYNAMIC;ball.b.mass=6.5;ball.b.updateMassProperties();ball.b.position.set(pos,BR+.002,.25);ball.b.velocity.set(Math.sin(a)*v,0,-Math.cos(a)*v);ball.b.angularVelocity.set(-v/BR*.25,0,0);ball.b.wakeUp();
+ G.simT=0;G.rollT=0;G.reached=0;sfx.release();arrow.visible=false;tellPhones()}
+function cpuTurn(){const sk=[.55,.75,.9][G.diff];setTimeout(()=>{if(G.state!=='aim'||G.cur!==1)return;
+ const left=pins.filter(p=>!p.out),tx=left.length&&left.length<10?left.reduce((s,p)=>s+p.b.position.x,0)/left.length:0;   // aim at what is left
+ const pos=clamp(rnd(-.15,.15),-.4,.4),need=(tx-pos)/16/.055;G.pos=pos;resetBall();
+ setTimeout(()=>throwBall(pos,clamp(need+rnd(-1,1)*(1-sk)*.9,-1,1),rnd(.55,.95),rnd(-.3,.3)*(1-sk)),700)},900)}
+// count the pins that fell: tipped past ~35° or off the deck
+function countDown(){let n=0;for(const p of pins){if(p.out)continue;const up=new CANNON.Vec3(0,1,0);p.b.quaternion.vmult(up,up);if(up.y<.82||p.b.position.y<.03||p.b.position.z<-L-.95||Math.abs(p.b.position.x)>W/2+.05){p.down=true;n++}}return n}
+function settle(){const n=countDown(),t=G.cur,st0=status(G.rolls[t],G.N),first=st0.ball===0||(st0.f===G.N-1&&G.standingBefore===10);
+ G.rolls[t].push(n);const st=status(G.rolls[t],G.N);
+ const strike=n===10&&G.standingBefore===10,spare=!strike&&n===G.standingBefore&&G.standingBefore<10&&n>0;
+ if(strike){pop('STRIKE! ✖<small>Semua 10 pin jatuh!</small>','#ffd23f',2200);sfx.strike();G.cheer[t]=2}
+ else if(spare){pop('SPARE! /<small>Bersih!</small>','#7ee8fa',1900);sfx.spare();G.cheer[t]=1.5}
+ else if(n===0&&G.gutter){pop('Masuk longkang! 😅','#d6dee8',1500);sfx.gutter()}
+ else pop(n+' pin'+(n?' 👍':''),'#fff',1100);
+ drawBoard();
+ if(PH&&PH.on){const cm=curMember(t);if(cm)sendTo(cm,{t:'result',n,strike,spare})}
+ const turnOver=st.done||st.f!==st0.f;
+ setTimeout(()=>{
+  if(turnOver||st.rack){rackAll()}else pins.forEach(p=>{if(p.down)setPin(p,0,0,false);else{p.b.velocity.setZero();p.b.angularVelocity.setZero();const e=new CANNON.Vec3();p.b.quaternion.toEuler(e);p.b.quaternion.setFromEuler(0,e.y,0);p.b.position.y=.1}});
+  if(turnOver){if(G.mode==='phone')G.memberIdx[t]++;
+   const o=1-t;const so=status(G.rolls[o],G.N);
+   if(st.done&&so.done)return finish();
+   G.cur=so.done?t:o;startTurn(true)}
+  else startTurn(false)},strike||spare?2300:1500)}
+function finish(){G.state='over';$('turn').hidden=true;hint('');drawBoard();const a=total(G.rolls[0]),b=total(G.rolls[1]);const w=a===b?-1:a>b?0:1;
+ $('endT').textContent=w<0?'Seri! 🤝':`${TEAM[w].em} ${teamLabel(w)} JUARA! 🏆`;$('endS').textContent=`Harimau ${a} · ${b} ${G.mode==='cpu'?'Komputer':'Gajah'}`;
+ setTimeout(()=>{$('end').hidden=false},1200);sfx.win();if(w>=0)G.cheer[w]=6;
+ if(PH&&PH.on)PH.conns.forEach(p=>p.name&&sendTo(p,{t:'win',team:w,score:[a,b]}))}
+
+/* ================= loop ================= */
+let last=performance.now();const tmp=new THREE.Vector3();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t;
+ if(G.state==='roll'||G.state==='settle'){world.step(1/240,dt/1000,24);G.simT+=dt;const t=G.simT;   // timings below use game time, so a slow device still waits for the pins
+  const bp=ball.b.position,bv=ball.b.velocity,sp=Math.hypot(bv.x,bv.z);
+  // hook: once the ball leaves the oil (last third), its spin bends it
+  if(G.state==='roll'&&bp.y<BR+.02&&bp.y>0&&Math.abs(bp.x)<W/2&&bp.z<-L*.55&&bp.z>-L)ball.b.applyForce(new CANNON.Vec3(G.spin*8,0,0),bp);
+  if(bp.y<BR-.03&&bp.z>-L)G.gutter=true;
+  rumble(bp.y>-.2&&bp.z>-L-.9?sp:0);
+  if(!G.reached&&bp.z<-L+.3)G.reached=t;
+  const waited=G.reached?t-G.reached:0,sleeping=pins.every(p=>p.out||p.b.sleepState===CANNON.Body.SLEEPING||(p.b.velocity.length()<.05&&p.b.angularVelocity.length()<.2));
+  if(G.state==='roll'&&((G.reached&&(waited>2200&&sleeping||waited>4500))||t-G.rollT>9000||(sp<.05&&bp.z>-L+1&&t-G.rollT>2500))){G.state='settle';rumble(0);settle()}}
+ else{rumble(0);G.gutter=false}
+ // aiming
+ if(G.state==='aim'){arrow.visible=true;const ph=G.phase;
+  if(ph===1)G.dir=Math.sin((t-G.t0)/420)*1;
+  if(ph===2){G.power=(Math.sin((t-G.t0)/380-Math.PI/2)+1)/2;$('mfill').style.height=(G.power*100)+'%'}
+  arrow.position.set(G.pos,.006,.55);arrow.rotation.z=-G.dir*.055*6;arrow.material.opacity=ph===2?.5:.85}
+ else arrow.visible=false;
+ // sync meshes
+ ball.mesh.position.copy(ball.b.position);ball.mesh.quaternion.copy(ball.b.quaternion);
+ for(const p of pins){if(p.out)continue;p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion);p.mesh.translateY(-.1)}
+ // camera: behind the ball, follow it down the lane, then watch the pins
+ const bz=ball.b.position.z;let cz,cy,lz;
+ if(G.state==='roll'||G.state==='settle'){cz=Math.max(bz+2.2,-L+4.2);cy=lerp(1.0,1.15,clamp(-bz/L,0,1));lz=Math.min(bz-3,-L)}else{cz=3.0;cy=1.3;lz=-8}
+ const ease=1-Math.exp(-dt/(G.state==='aim'?400:140));camera.position.x+=(ball.b.position.x*.4-camera.position.x)*ease;camera.position.y+=(cy-camera.position.y)*ease;camera.position.z+=(cz-camera.position.z)*ease;
+ camera.lookAt(camera.position.x*.5,.15,lz);
+ // mascot heads bob; jump on strikes / spares
+ HEADS.forEach((h,i)=>{if(!h)return;G.cheer[i]=Math.max(0,G.cheer[i]-dt/1000);const c=G.cheer[i]>0;h.position.y=.5+(c?Math.abs(Math.sin(t/140))*.35:Math.sin(t/600+i)*.03);h.rotation.z=c?Math.sin(t/110)*.25:0;
+  h.scale.setScalar(G.cur===i&&G.state!=='setup'?1.08:.92)});
+ const r=$('stage').getBoundingClientRect();if(r.width&&(cv.width!==Math.round(r.width*renderer.getPixelRatio()))){renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
+ renderer.render(scene,camera)}
+rackAll();resetBall();drawBoard();requestAnimationFrame(loop);
+
+/* ================= input ================= */
+document.querySelectorAll('.mb[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='phone'){if(!PH){alert('Mod telefon perlukan internet.');return}G.mode='phone';$('phone').click();return}begin(b.dataset.m)});
+$('again').onclick=()=>begin(G.mode);$('toMenu').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup';drawBoard()};
+$('restart').onclick=()=>{G.state='setup';$('setup').hidden=false;$('end').hidden=true;$('turn').hidden=true;hint('');rackAll();resetBall();drawBoard()};
+$('pL').onclick=()=>nudge(-.06);$('pR').onclick=()=>nudge(.06);$('pGo').onclick=press;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'){nudge(-.06);e.preventDefault()}else if(e.key==='ArrowRight'){nudge(.06);e.preventDefault()}else if(e.key===' '||e.key==='Enter'){if(G.state==='aim'){press();e.preventDefault()}}});
+cv.addEventListener('pointerdown',e=>{if(G.state==='aim')press()});
+try{PH=PhoneHost({game:'boling',button:$('phone'),phoneUrl:'phone.html?room=',intro:'Imbas dengan kamera telefon. Pilih pasukan Harimau atau Gajah. Setiap bingkai, seorang murid daripada pasukan itu membaling.',
+ onStart(){begin('phone')},
+ onJoin(p){members[p.team].push(p);drawBoard();tellPhones()},
+ onRejoin(p){if(!members[p.team].includes(p))members[p.team].push(p);tellPhones()},
+ onMessage(p,m){const cm=curMember(G.cur);
+  if(m.t==='move'&&p===cm&&G.state==='aim'){nudge(m.d>0?.06:-.06)}
+  if(m.t==='bowl'&&p===cm&&G.state==='aim'){initAudio();throwBall(G.pos,clamp(+m.dir||0,-1,1),clamp(+m.power||.6,0,1),clamp(+m.spin||0,-1,1))}},
+ onStop(){members[0].length=members[1].length=0}})}catch(e){}
+window.__BW={G,pins,ball,world,throwBall,frames,status,begin,countDown};
+</script>
+<script src="../shared/menu-btn.js"></script>
+</body>
+</html>
