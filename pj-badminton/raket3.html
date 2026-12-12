@@ -107,7 +107,7 @@ function swingShape(){const u=upv(),now=Date.now();let yaw=0,tilt=0;
  const dir=side?-Math.sign(yaw)*Math.min(1,ay/(ay+tilt+1)*1.6):0;   // right-to-left swing sends it to your left
  const down=Math.min(0,...ab.map(a=>a.d));                // strong push towards the floor = chop
  return {dir:+dir.toFixed(2),chop:!side&&down<-9}}
-function send(power,tap,twist,gentle){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;const sh=tap?{dir:null,chop:null}:swingShape();conn.send({t:'swing',power,drop:soft||!!twist,tap,dir:sh.dir,chop:sh.chop});if(sh.chop&&!soft&&!twist)stat('Smash! ⬇️','');else if(Math.abs(sh.dir)>.3&&!soft&&!twist)stat(sh.dir<0?'⬅️ Ke kiri':'Ke kanan ➡️','');if(twist)stat(gentle?'Hayun perlahan = Lembut 🪶':'Pusing! Lembut 🪶','');if(soft)setTimeout(()=>softOn(false),150);const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
+function send(power,tap,twist,gentle){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;const sh=tap?{dir:null,chop:null}:swingShape();conn.send({t:'swing',power,drop:soft||!!twist,tap,dir:sh.dir,chop:sh.chop,rtt:link&&link.rtt!=null?Math.round(link.rtt):null});if(sh.chop&&!soft&&!twist)stat('Smash! ⬇️','');else if(Math.abs(sh.dir)>.3&&!soft&&!twist)stat(sh.dir<0?'⬅️ Ke kiri':'Ke kanan ➡️','');if(twist)stat(gentle?'Hayun perlahan = Lembut 🪶':'Pusing! Lembut 🪶','');if(soft)setTimeout(()=>softOn(false),150);const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
 const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v);$('softS').textContent=v?'HIDUP':'TUTUP';buzz(20)};
 $('soft').addEventListener('click',e=>{e.preventDefault();softOn(!soft)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -133,7 +133,8 @@ $('go').onclick=async()=>{keepAwake();
    else if(m.t==='point'){stat(m.mine?'MATA untuk kamu! 🎉':'Alamak! Cuba lagi 💪','');buzz(m.mine?[80,50,200]:300)}
    else if(m.t==='win'){stat((m.mine!=null?m.mine:m.team===team)?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
    else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}};
- link=PhoneLink({id:'srsc-badminton-'+room,hello:()=>({t:'join',name,team}),onData,
+ link=PhoneLink({id:'srsc-badminton-'+room,hello:()=>({t:'join',name,team}),onData,onRtt(ms){let e=document.getElementById('rtt');if(!e){e=document.createElement('div');e.id='rtt';e.style.cssText='position:fixed;right:8px;bottom:8px;font:700 12px system-ui;padding:3px 8px;border-radius:99px;background:#0006;color:#fff;z-index:9';document.body.appendChild(e)}
+  e.textContent=(ms<120?'📶 ':ms<250?'📶 ':'⚠️ ')+ms+' ms'+(ms>=250?' · sambungan perlahan, guna Wi-Fi sama dengan skrin':'');e.style.background=ms<120?'#2fb35b99':ms<250?'#f5a62399':'#d32f2fcc'},
   onOpen(first){clearTimeout(failT);conn=link.conn;
    if(first){{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: a fresh box has no typing history, so shaking the phone won't pop up 'Undo Typing' */
     $('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;$('me').textContent=(team?'🐘 ':'🐅 ')+name;if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'}

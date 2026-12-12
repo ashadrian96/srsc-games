@@ -43,7 +43,7 @@ window.PhoneHost=function(opt){
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();start();return}if(H.on&&['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){q('.phT').textContent='Menyambung semula…';setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000);return}q('.phT').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
   peer.on('connection',conn=>{const K=conn.connectionId||(conn.peer+':'+Date.now());H.conns.set(K,{conn,name:'',team:0});   // keyed per connection: a phone that reconnects keeps the same peer id
    conn.on('data',msg=>{const p=H.conns.get(K);if(!p||!msg||typeof msg!=='object')return;
-    if(msg.t==='ping'){send(conn,{t:'pong'});return}   // keep-alive from phones that reconnect by themselves (shared/phone-link.js)
+    if(msg.t==='ping'){send(conn,{t:'pong',ts:msg.ts});return}   // keep-alive from phones that reconnect by themselves (shared/phone-link.js)
     if(msg.t==='join'){
      if(msg.pid){for(const [k,o] of H.conns)if(k!==K&&o.pid===msg.pid){   // same phone coming back: give it its old place (name, team, turn)
        H.conns.delete(k);try{o.conn.close()}catch(e){}o.conn=conn;o.gone=0;H.conns.set(K,o);break}}

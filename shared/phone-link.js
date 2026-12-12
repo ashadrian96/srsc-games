@@ -19,14 +19,15 @@ window.PhoneLink=function(o){
   const t=setTimeout(()=>{if(!done){done=true;try{c.close()}catch(e){}L.opening=false;later()}},10000);
   c.on('open',()=>{if(done&&!c.open)return;done=true;clearTimeout(t);L.opening=false;
    try{L.conn&&L.conn!==c&&L.conn.close()}catch(e){}L.conn=c;L.tries=0;L.last=Date.now();
-   const h=o.hello();h.pid=L.pid;h.re=!L.first;c.send(h);const first=L.first;L.first=false;st('open');o.onOpen&&o.onOpen(first)});
-  c.on('data',m=>{if(c!==L.conn)return;L.last=Date.now();if(!m||typeof m!=='object'||m.t==='pong')return;if(m.t==='end')L.stopped=true;o.onData&&o.onData(m)});
+   const h=o.hello();h.pid=L.pid;h.re=!L.first;c.send(h);[300,900,1800].forEach(d=>setTimeout(()=>{try{c.open&&c.send({t:'ping',ts:Date.now()})}catch(e){}},d));const first=L.first;L.first=false;st('open');o.onOpen&&o.onOpen(first)});
+  c.on('data',m=>{if(c!==L.conn)return;L.last=Date.now();if(!m||typeof m!=='object')return;
+   if(m.t==='pong'){if(m.ts){const r=Date.now()-m.ts;L.rtt=L.rtt==null?r:L.rtt*.6+r*.4;try{o.onRtt&&o.onRtt(Math.round(L.rtt))}catch(e){}}return}   /* round-trip time, so the big screen can make up for lag */if(m.t==='end')L.stopped=true;o.onData&&o.onData(m)});
   c.on('close',()=>{if(c!==L.conn)return;L.conn=null;if(!L.stopped)later()});
   c.on('error',()=>{if(!done){done=true;clearTimeout(t);L.opening=false;later()}})}
  // keep-alive: notice a silent drop and reconnect
  setInterval(()=>{if(L.stopped||document.hidden)return;const c=L.conn;
-  if(c&&c.open){try{c.send({t:'ping'})}catch(e){}if(Date.now()-L.last>20000){L.conn=null;try{c.close()}catch(e){}later()}}
-  else if(!L.opening&&!rt&&!L.first)go()},4000);
+  if(c&&c.open){try{c.send({t:'ping',ts:Date.now()})}catch(e){}if(Date.now()-L.last>20000){L.conn=null;try{c.close()}catch(e){}later()}}
+  else if(!L.opening&&!rt&&!L.first)go()},2500);
  // back from the lock screen / another app: reconnect straight away
  document.addEventListener('visibilitychange',()=>{if(document.hidden||L.stopped||L.first)return;L.last=Date.now();
   if(!(L.conn&&L.conn.open)){clearTimeout(rt);rt=null;L.tries=0;go()}else{try{L.conn.send({t:'ping'})}catch(e){}}});
