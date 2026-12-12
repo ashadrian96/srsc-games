@@ -433,7 +433,7 @@ const shuttle=new THREE.Group();
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
 const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
-const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='serve'||s.kind==='weak')?'chance':'normal';
+const shotType=s=>s.kind==='smash'?'smash':(s.kind==='clear'||s.kind==='weak')?'chance':'normal';
 const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4fc3ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));glow.scale.set(.9,.9,.9);scene.add(glow);
 glow.visible=false;const trail=[];   // (old glow + sprite trail retired)
@@ -554,7 +554,7 @@ function swing(side,drop,power,dir,chop){
   if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
    // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
    P[side].fall=1;sfx.squeak();sfx.oops();setTimeout(()=>vox(s.miss[side]>=2?'miss':'early'),250);if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
- G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak';
+ G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='clear'||s.kind==='weak';   // a serve can't be smashed
  const smashOk=chop==null?(power==null?(p>=.74&&p<=1.08):power>=.55):(p>=.74&&p<=1.08&&(chop||power>=.85));   // phone: chop downwards (or a very hard swing) to smash
  let kind=drop?'drop':(high&&smashOk)?'smash':'clear';
  if(kind==='clear'&&(p<.82||p>1.06))kind='weak';   // badly timed: a slow floaty lob to mid-court = free smash chance for the other side
@@ -585,7 +585,7 @@ function finish(w){G.state='over';G.winner=w;P[w].cheer=60;P[w].celeb='dance';P[
  if(rp)setTimeout(()=>{if(G.state==='over'&&startReplay(w))pop('📺 Ulang tayang: SMASH!','#ff7ab6')},1300);
  setTimeout(function wait(){if(G.state==='replay'){setTimeout(wait,300);return}if(G.state==='over')showEnd(w)},rp?3200:3600)}
 function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kind==='smash'?skill-.25:s.kind==='drop'?skill-.08:skill);ok=ok&&G.rally<[14,24,60][G.diff];
- if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='clear'||s.kind==='serve'||s.kind==='weak',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4,Math.random()<.6?rnd(-1,1):null)}
+ if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='clear'||s.kind==='weak',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4,Math.random()<.6?rnd(-1,1):null)}
 /* ================= loop ================= */
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now();
 // players move on a timed path so they always arrive in time, whatever the frame rate
@@ -718,8 +718,8 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   if(G.fallen&&G.state!=='flight')tmp.copy(G.fallen);
   shuttle.position.copy(tmp);if(!G.fallen){shuttle.lookAt(tmp2);if(p<.1)shuttle.rotateX(Math.PI*(1-p/.1)*(1-p/.1))}else shuttle.rotation.set(-Math.PI/2.5,0,0);
   const ty=shotType(s),colr=SHOT_COL[ty];
-  if(ty==='chance'&&!G.fallen){shuttle.rotateZ(Math.sin(t/45)*.6);shuttle.rotateX(Math.sin(t/60)*.25);   // wobble = smash chance
-   const wq=Math.sin(Math.min(1,p)*Math.PI),wb=Math.sin(t/55)*.16*wq;shuttle.position.x+=s.uz*wb;shuttle.position.z-=s.ux*wb}   // it sways side to side, so the trail snakes
+  if(ty==='chance'&&!G.fallen){shuttle.rotateZ(Math.sin(t/45)*.25);shuttle.rotateX(Math.sin(t/60)*.1);   // wobble = smash chance
+   const wq=Math.sin(Math.min(1,p)*Math.PI),wb=Math.sin(t/90)*.05*wq;shuttle.position.x+=s.uz*wb;shuttle.position.z-=s.ux*wb}   // it sways side to side, so the trail snakes
   if(RIB.shot!==s){RIB.shot=s;RIB.pts.length=0}
   updRibbon(shuttle.position,colr,s.kind,!G.fallen&&p<1.25);
   ring.visible=G.state==='flight'&&p>.12&&p<1.05;aring.visible=dotM.visible=ring.visible&&p<.98;
