@@ -415,10 +415,28 @@ function upgradeKid(k,T,body,headRoot){
  const put=(g,names)=>names.forEach(n=>{const p=part(n);if(p)g.add(p)});
  for(const L of k.legs){const knee=L.knee;hide(L.hip,c=>false);hide(knee,c=>c.geometry.type==='CylinderGeometry');put(L.hip,['thigh']);put(knee,['shin','shoe','sole','lace0','lace1','lace2'])}
  for(const A of k.arms){hide(A.sh,c=>c.geometry.type!=='CapsuleGeometry');put(A.sh,['uparm']);hide(A.el,c=>false);put(A.el,['forearm','hand','pad','nail0','nail1','nail2'])}}
+// Skinned limbs from Blender: one smooth tube per leg/arm with 2 bones, glued to the existing joints so knees and elbows bend smoothly
+const OUTS=new THREE.MeshBasicMaterial({color:0x2a1c14,side:THREE.BackSide});
+OUTS.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=vec3(position)+normal*.011;')};
+function skinLimb(src,top,mid,mat){   // top/mid = joint groups (hip/knee or shoulder/elbow)
+ const sm=src.isSkinnedMesh?src:src.getObjectByProperty('isSkinnedMesh',true);if(!sm)return null;
+ const b0=new THREE.Bone(),b1=new THREE.Bone();top.add(b0);mid.add(b1);
+ const bones=sm.skeleton.bones.map(b=>/shin|forearm/.test(b.name)?b1:b0);
+ const m=new THREE.SkinnedMesh(sm.geometry,mat);m.castShadow=true;m.frustumCulled=false;top.add(m);
+ const o=new THREE.SkinnedMesh(sm.geometry,OUTS);o.frustumCulled=false;top.add(o);
+ const save=mid.rotation.clone();mid.rotation.set(0,0,0);top.updateMatrixWorld(true);   // bind in the straight rest pose
+ const sk=new THREE.Skeleton(bones);m.bind(sk,m.matrixWorld);o.bind(sk,o.matrixWorld);mid.rotation.copy(save);return m}
+function skinKid(k,T,lim){const TV=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad});
+ k.legs.forEach((L,n)=>{const src=lim.getObjectByName('leg_'+(n?'R':'L'));if(!src)return;
+  for(const g of [L.hip,L.knee])for(const c of g.children)if(c.isMesh&&c.material&&c.material.vertexColors&&/Capsule|Cylinder/.test(c.geometry.type))c.visible=false;   // old 2-piece pants
+  skinLimb(src,L.hip,L.knee,TV)});
+ k.arms.forEach(A=>{const src=lim.getObjectByName(T+'_arm');if(!src)return;
+  for(const c of [...A.sh.children,...A.el.children])if(/_uparm|_forearm/.test(c.name))c.visible=false;   // old stiff arm pieces
+  skinLimb(src,A.sh,A.el,TV)})}
 {const GL=new GLTFLoader();GL.setMeshoptDecoder(MeshoptDecoder);
- Promise.all(['tiger_head','elephant_head','bodies'].map(n=>GL.loadAsync('assets/models/mascots/'+n+'.glb'))).then(([th,eh,bd])=>{
+ Promise.all(['tiger_head','elephant_head','bodies','limbs'].map(n=>GL.loadAsync('assets/models/mascots/'+n+'.glb'))).then(([th,eh,bd,lm])=>{
   for(const g of [th,eh,bd])toonGLB(g.scene);
-  upgradeKid(P[0],'H',bd.scene,th.scene.getObjectByName('tiger_head'));upgradeKid(P[1],'E',bd.scene,eh.scene.getObjectByName('elephant_head'));P.forEach((k,i)=>wearUniform(k,i));window.__MASCOTS=true})
+  upgradeKid(P[0],'H',bd.scene,th.scene.getObjectByName('tiger_head'));upgradeKid(P[1],'E',bd.scene,eh.scene.getObjectByName('elephant_head'));P.forEach((k,i)=>wearUniform(k,i));skinKid(P[0],'H',lm.scene);skinKid(P[1],'E',lm.scene);window.__MASCOTS=true})
  .catch(e=>console.warn('mascot models',e))}window.__R={camera,P,get shuttle(){return shuttle},get renderer(){return renderer},get scene(){return scene},THREE};
 P[0].root.rotation.y=Math.PI;
 const HOME=[{x:.4,z:4.6},{x:-.4,z:-4.6}];
