@@ -7,3 +7,6 @@ Crowd: "Mini Characters 1.0" by Kenney (https://kenney.nl/assets/mini-characters
 
 mascots/ (Harimau the tiger, Gajah the elephant): made for SRSC in Blender 5.3 (bpy) from the
        Gemini character sheet in ../animals-concept.jpg, compressed with gltfpack.
+
+Run cycle and dance legs: Quaternius "Universal Animation Library" (CC0 1.0, https://quaternius.com/packs/universalanimationlibrary.html).
+Sampled in Blender into this game's joint angles (assets/anim/ual.json); no Quaternius files are included.
