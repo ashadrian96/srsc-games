@@ -73,7 +73,7 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const stat=(t,s)=>{$('stat').textContent=t;if(s!=null)$('sub').textContent=s};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 // ---- motion: keep the last second of movement; on release, read how hard, which way and how twisted the swing was ----
-const hist=[],UP={x:0,y:0,z:9.8},SWG={U:null,yaw:0,lastT:0,twist:[]};let gx=0,gy=0,gz=0;
+const hist=[],UP={x:0,y:0,z:9.8},SWG={U:null,yaw:0,lastT:0,twist:[],P:[0,0,0]};let gx=0,gy=0,gz=0;
 const D2R=Math.PI/180;
 async function askMotion(){try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
  if(typeof DeviceMotionEvent==='undefined')return false;window.addEventListener('devicemotion',onMotion);return true}
@@ -92,19 +92,22 @@ function onMotion(e){const now=Date.now();let x,y,z;
  const dt=SWG.lastT?Math.min(.05,(now-SWG.lastT)/1000):0;SWG.lastT=now;const U=SWG.U;
  // turn the frozen "up" with the phone: dU/dt = -w x U
  if(U&&dt){const cx=w[1]*U[2]-w[2]*U[1],cy=w[2]*U[0]-w[0]*U[2],cz=w[0]*U[1]-w[1]*U[0];U[0]-=cx*dt;U[1]-=cy*dt;U[2]-=cz*dt;const n=Math.hypot(...U)||1;U[0]/=n;U[1]/=n;U[2]/=n;
-  if(sw.t&&!sw.low)SWG.yaw+=(w[0]*U[0]+w[1]*U[1]+w[2]*U[2])*dt/D2R}            // degrees turned round "up" during the forward swing
- SWG.twist.push({t:now,g:R.gamma||0});while(SWG.twist.length&&now-SWG.twist[0].t>200)SWG.twist.shift();
+  if(sw.t&&!sw.low){SWG.yaw+=(w[0]*U[0]+w[1]*U[1]+w[2]*U[2])*dt/D2R;SWG.P[0]+=w[0]*dt;SWG.P[1]+=w[1]*dt;SWG.P[2]+=w[2]*dt}}   // degrees turned round "up"; P = the swing's main turning axis (points to the bowler's right)
+ SWG.twist.push({t:now,w,U:U?U.slice():null});while(SWG.twist.length&&now-SWG.twist[0].t>700)SWG.twist.shift();
  $('meter').style.width=Math.min(100,mag/30*100)+'%';
  // the throw lets go by itself: once the swing has started (strong movement) and then eases off at the front
  if(mag>9){if(!sw.t)sw.t=now;sw.peak=Math.max(sw.peak,mag);sw.low=0}
  else if(sw.t){if(!sw.low)sw.low=now;if(now-sw.low>120&&sw.peak>9)release()}
  if(sw.t&&now-sw.t>1500)release()}
 function armedMoving(){return armed&&sw&&sw.t}
-function startSwingRead(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;SWG.U=[UP.x/n,UP.y/n,UP.z/n];SWG.yaw=0;SWG.lastT=0;SWG.twist=[]}
+function startSwingRead(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;SWG.U=[UP.x/n,UP.y/n,UP.z/n];SWG.yaw=0;SWG.lastT=0;SWG.twist=[];SWG.P=[0,0,0]}
 const dz=(v,d,full)=>Math.sign(v)*Math.max(0,Math.min(1,(Math.abs(v)-d)/(full-d)));
 function readSwing(from){const now=Date.now();let peak=0;const t0=from?from-300:now-900;for(const h of hist)if(h.t>=t0)peak=Math.max(peak,h.mag);
- const tw=SWG.twist.length?SWG.twist.reduce((a,b)=>a+b.g,0)/SWG.twist.length:0;
- return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:-dz(SWG.yaw,20,90),spin:dz(tw,180,650)*.8,peak,yaw:SWG.yaw,tw}}
+ // wrist twist = turning round the THROW direction F (= up x swing-axis), so it reads the same however the phone sits in the hand
+ let tw=0;const P=SWG.P,tEnd=(sw&&sw.low)||Date.now(),win=SWG.twist.filter(h=>h.U&&h.t>tEnd-280&&h.t<=tEnd+40);   // the end of the forward swing, where the wrist turns
+ const Fat=U=>{const pu=P[0]*U[0]+P[1]*U[1]+P[2]*U[2],Ph=[P[0]-pu*U[0],P[1]-pu*U[1],P[2]-pu*U[2]],F=[U[1]*Ph[2]-U[2]*Ph[1],U[2]*Ph[0]-U[0]*Ph[2],U[0]*Ph[1]-U[1]*Ph[0]],n=Math.hypot(...F);return n>.2?F.map(v=>v/n):null};
+ let k=0;for(const h of win){const F=Fat(h.U);if(!F)continue;tw+=h.w[0]*F[0]+h.w[1]*F[1]+h.w[2]*F[2];k++}tw=k?tw/k/D2R:0;   // throw direction F as it was at each moment (the phone turns during the swing)   // deg/s; + = clockwise seen from behind = curve right
+ return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:-dz(SWG.yaw,20,90),spin:dz(tw,70,400)*.8,peak,yaw:SWG.yaw,tw}}
 // ---- the big button is a toggle: tap once to get ready, then swing (the ball goes by itself); tap again to throw at once ----
 let armed=false,sw={t:0,peak:0,low:0},armTO=null;
 function arm(){armed=true;sw={t:0,peak:0,low:0};startSwingRead();$('hold').classList.add('on');$('holdLbl').textContent='HAYUN!';$('holdS').textContent='hayun tangan ke depan sekarang';stat('Hayun sekarang! 🎳','Bola akan dilepaskan sendiri');buzz(30);
@@ -143,7 +146,7 @@ $('go').onclick=async()=>{keepAwake();
    stat(first?'Kamu dah masuk!':'Bersambung semula ✅',first?'Tunggu giliran kamu.':'Teruskan bermain!')},
   onStatus(st){if(st==='retry'&&$('join').hidden){myTurn=false;disarm();$('hold').disabled=true;stat('Menyambung semula… 🔄','Jangan tutup halaman ini')}}});
  link.start()};
-window.__bw={readSwing,hist,onMotion,forceTurn(){myTurn=true;document.getElementById('hold').disabled=false},last:null,get link(){return link},get motionOk(){return motionOk},set motionOk(v){motionOk=v}};
+window.__bw={readSwing,hist,onMotion,SWG,forceTurn(){myTurn=true;document.getElementById('hold').disabled=false},last:null,get link(){return link},get motionOk(){return motionOk},set motionOk(v){motionOk=v}};
 }
 </script>
 </body>
