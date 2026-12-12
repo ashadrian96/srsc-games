@@ -927,20 +927,35 @@ function camProcess(res,t){
   cv2.strokeStyle=TEAM[side].css;cv2.lineWidth=3;for(const [a,b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]){const A1=it.p[a],B1=it.p[b];if(!A1||!B1)continue;cv2.beginPath();cv2.moveTo((1-A1.x)*W,A1.y*H);cv2.lineTo((1-B1.x)*W,B1.y*H);cv2.stroke()}}
  const st=$('camStat');const ready=[0,1].map(s=>performance.now()-CAM.seen[s]<600);
  st.textContent=G.mode==='cpu'?(ready[0]?'🐅 Nampak! Hayun tangan':'Berdiri depan kamera'):(ready[0]?'🐅 ✓':'🐅 …')+'  '+(ready[1]?'🐘 ✓':'🐘 …')}
-function camLoop(){if(!CAM.on)return;requestAnimationFrame(camLoop);const v=CAM.video;if(v.readyState<2||v.currentTime===CAM.last)return;CAM.last=v.currentTime;
- const c=CAM.ctx,W=c.canvas.width,H=c.canvas.height;c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(v,0,0,W,H);c.restore();
+const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+// draw the small preview only when new body points arrive (not every game frame)
+function camDraw(lms,ts){const c=CAM.ctx,W=c.canvas.width,H=c.canvas.height,v=CAM.video;c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(v,0,0,W,H);c.restore();
  if(G.mode!=='cpu'){c.strokeStyle='#fff';c.setLineDash([6,6]);c.beginPath();c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke();c.setLineDash([])}
- let res=null;try{res=CAM.lm.detectForVideo(v,performance.now())}catch(e){}camProcess(res,performance.now())}
+ camProcess({landmarks:lms||[]},ts)}
+const camBitmap=v=>createImageBitmap(v,{resizeWidth:320,resizeHeight:240,resizeQuality:'low'}).catch(()=>createImageBitmap(v));
+function camLoop(){if(!CAM.on)return;requestAnimationFrame(camLoop);const v=CAM.video;if(v.readyState<2)return;const now=performance.now();
+ if(CAM.worker){   // tracking runs in pose-worker.js: the game thread only grabs a small frame ~20 times a second
+  if(CAM.busy||now<CAM.nextAt)return;CAM.busy=true;CAM.nextAt=now+1000/CAM.hz;
+  camBitmap(v).then(bmp=>CAM.worker.postMessage({t:'frame',bmp,ts:now},[bmp])).catch(()=>{CAM.busy=false});return}
+ // fallback (old browsers): on the main thread, but only 12 times a second
+ if(now<CAM.nextAt||v.currentTime===CAM.last)return;CAM.last=v.currentTime;CAM.nextAt=now+1000/12;
+ let res=null;try{res=CAM.lm.detectForVideo(v,now)}catch(e){}camDraw(res&&res.landmarks,now)}
+function camWorker(){return new Promise((ok,no)=>{let w;try{w=new Worker('pose-worker.js')}catch(e){no(e);return}
+ const to=setTimeout(()=>{w.terminate();no('timeout')},25000);
+ w.onmessage=e=>{const m=e.data;if(m.t==='ready'){clearTimeout(to);ok(w)}else if(m.t==='fail'){clearTimeout(to);w.terminate();no(m.err)}
+  else if(m.t==='res'){CAM.busy=false;if(!CAM.on)return;CAM.hz=m.ms>45?12:m.ms>30?16:20;camDraw(m.landmarks,m.ts)}};   // slower computers track a bit less often, the game never waits
+ w.onerror=e=>{clearTimeout(to);w.terminate();no(e)};w.postMessage({t:'init',mp:MP,model:MODEL})})}
 async function camStart(){const b=$('camB');b.textContent='📷 Memuatkan…';
  try{const v=document.createElement('video');v.playsInline=true;v.muted=true;
   v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});await v.play();
-  const {FilesetResolver,PoseLandmarker}=await import(MP+'/vision_bundle.mjs');const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
-  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2});
-  try{CAM.lm=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){CAM.lm=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
+  CAM.hz=20;CAM.busy=false;CAM.nextAt=0;
+  try{CAM.worker=await camWorker()}catch(e){console.warn('pose worker unavailable, using main thread',e);CAM.worker=null;
+   const {FilesetResolver,PoseLandmarker}=await import(MP+'/vision_bundle.mjs');const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
+   CAM.lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:'CPU'},runningMode:'VIDEO',numPoses:2})}   // CPU: leaves the graphics card to the game
   CAM.video=v;CAM.ctx=$('camCv').getContext('2d');CAM.on=true;$('camBox').hidden=false;if(!$('camBox').dataset.w){$('camBox').dataset.w=1;let n=0;$('camBox').onclick=()=>{n=(n+1)%4;$('camBox').classList.toggle('mini',n%2===1);$('camBox').classList.toggle('left',n>=2)}}   /* taps: small -> other corner -> small -> back */;b.setAttribute('aria-pressed','true');b.textContent='📷 Kamera: Hidup';camLoop();
   pop('📷 Hayun tangan macam raket!','#fff')}
  catch(e){b.textContent='📷 Kamera';b.setAttribute('aria-pressed','false');pop('Kamera tidak dapat dibuka','#fff');console.warn(e)}}
-function camStop(){CAM.on=false;try{CAM.video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}$('camBox').hidden=true;$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Kamera'}
+function camStop(){CAM.on=false;try{CAM.worker&&CAM.worker.terminate()}catch(e){}CAM.worker=null;try{CAM.video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}$('camBox').hidden=true;$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Kamera'}
 $('camB').onclick=()=>{initAudio();CAM.on?camStop():camStart()};
 window.__CAM={detect:camSwingDetect,CAM};
 /* ================= phone rackets ================= */
