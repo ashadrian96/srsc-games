@@ -136,6 +136,7 @@ $('go').onclick=async()=>{keepAwake();
  const onData=m=>{if(!m||typeof m!=='object')return;
   if(m.t==='turn'){myTurn=!!m.on;$('hold').disabled=!myTurn;if(!myTurn)disarm();if(m.team!=null&&!myTurn)document.body.className='t'+team;
    stat(m.on?'GILIRAN KAMU! 🎳':'Tunggu giliran…',m.on?(motionOk?'Tekan SEDIA, kemudian hayun!':'Tekan butang untuk membaling'):'Sekarang: '+(m.team?'🐘 ':'🐅 ')+m.name);if(m.on)buzz([60,40,60])}
+  else if(m.t==='hit'){buzz(Math.round(40+60*(+m.k||0)))}   /* feel the pins crash in your hand */
   else if(m.t==='result'){stat(m.strike?'STRIKE! ✖ 🎉':m.spare?'SPARE! / 🎉':m.n+' pin jatuh',m.strike||m.spare?'Hebat!':'');buzz(m.strike?[80,50,80,50,200]:80)}
   else if(m.t==='win'){stat(m.team===team?'PASUKAN KAMU JUARA! 🏆':m.team<0?'Seri! 🤝':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}};
