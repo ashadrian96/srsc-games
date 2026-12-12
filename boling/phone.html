@@ -73,34 +73,48 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const stat=(t,s)=>{$('stat').textContent=t;if(s!=null)$('sub').textContent=s};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 // ---- motion: keep the last second of movement; on release, read how hard, which way and how twisted the swing was ----
-const hist=[],UP={x:0,y:0,z:9.8};let gx=0,gy=0,gz=0;
+const hist=[],UP={x:0,y:0,z:9.8},SWG={U:null,yaw:0,lastT:0,twist:[]};let gx=0,gy=0,gz=0;
+const D2R=Math.PI/180;
 async function askMotion(){try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
  if(typeof DeviceMotionEvent==='undefined')return false;window.addEventListener('devicemotion',onMotion);return true}
+/* How the swing is read (works whichever way the phone is held):
+   - "up" is taken from gravity while the phone is still, at the moment SEDIA is tapped, then turned along with the
+     phone using the gyroscope during the swing (gravity readings are useless mid-swing: the swing's own force swamps them).
+   - Aim = how much the arm turns round that "up" axis during the forward swing only (with a dead zone, so a normal
+     straight swing goes straight). Curve = a clear wrist twist at the very end (also with a dead zone). */
 function onMotion(e){const now=Date.now();let x,y,z;
- if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;if(a.x!=null){UP.x=UP.x*.95+a.x*.05;UP.y=UP.y*.95+a.y*.05;UP.z=UP.z*.95+a.z*.05}}
+ const ag=e.accelerationIncludingGravity;if(ag&&ag.x!=null&&!armedMoving()){UP.x=UP.x*.85+ag.x*.15;UP.y=UP.y*.85+ag.y*.15;UP.z=UP.z*.85+ag.z*.15}
  if(e.acceleration&&e.acceleration.x!=null){x=e.acceleration.x;y=e.acceleration.y;z=e.acceleration.z}
- else if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;gx=gx*.9+a.x*.1;gy=gy*.9+a.y*.1;gz=gz*.9+a.z*.1;x=a.x-gx;y=a.y-gy;z=a.z-gz}else return;
- const R=e.rotationRate||{},mag=Math.hypot(x,y,z);hist.push({t:now,mag,w:[R.beta||0,R.gamma||0,R.alpha||0]});while(hist.length&&now-hist[0].t>1200)hist.shift();
- if(armed){$('meter').style.width=Math.min(100,mag/30*100)+'%';
-  // the throw lets go by itself: once the swing has started (strong movement) and then eases off at the front
-  if(mag>9){if(!sw.t)sw.t=now;sw.peak=Math.max(sw.peak,mag);sw.low=0}
-  else if(sw.t){if(!sw.low)sw.low=now;if(now-sw.low>120&&sw.peak>9)release()}
-  if(sw.t&&now-sw.t>1500)release()}}
-function readSwing(from){const now=Date.now(),n=Math.hypot(UP.x,UP.y,UP.z)||1,u=[UP.x/n,UP.y/n,UP.z/n];let peak=0,yaw=0,twist=0,tn=0;
- const t0=from?from-300:now-900;for(const h of hist){if(h.t<t0)continue;peak=Math.max(peak,h.mag);
-  if(now-h.t<450)yaw+=(h.w[0]*u[0]+h.w[1]*u[1]+h.w[2]*u[2])/60;          // turning round the up axis = aiming left/right (degrees, ~60 Hz)
-  if(now-h.t<200){twist+=h.w[1];tn++}}                                       // rolling round the phone's long side = wrist twist = curve
- return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:Math.max(-1,Math.min(1,-yaw/35)),spin:tn?Math.max(-1,Math.min(1,twist/tn/320)):0,peak}}
+ else if(ag){gx=gx*.9+ag.x*.1;gy=gy*.9+ag.y*.1;gz=gz*.9+ag.z*.1;x=ag.x-gx;y=ag.y-gy;z=ag.z-gz}else return;
+ const R=e.rotationRate||{},w=[(R.beta||0)*D2R,(R.gamma||0)*D2R,(R.alpha||0)*D2R],mag=Math.hypot(x,y,z);   // device x,y,z axes (rad/s)
+ hist.push({t:now,mag});while(hist.length&&now-hist[0].t>1200)hist.shift();
+ if(!armed)return;
+ const dt=SWG.lastT?Math.min(.05,(now-SWG.lastT)/1000):0;SWG.lastT=now;const U=SWG.U;
+ // turn the frozen "up" with the phone: dU/dt = -w x U
+ if(U&&dt){const cx=w[1]*U[2]-w[2]*U[1],cy=w[2]*U[0]-w[0]*U[2],cz=w[0]*U[1]-w[1]*U[0];U[0]-=cx*dt;U[1]-=cy*dt;U[2]-=cz*dt;const n=Math.hypot(...U)||1;U[0]/=n;U[1]/=n;U[2]/=n;
+  if(sw.t&&!sw.low)SWG.yaw+=(w[0]*U[0]+w[1]*U[1]+w[2]*U[2])*dt/D2R}            // degrees turned round "up" during the forward swing
+ SWG.twist.push({t:now,g:R.gamma||0});while(SWG.twist.length&&now-SWG.twist[0].t>200)SWG.twist.shift();
+ $('meter').style.width=Math.min(100,mag/30*100)+'%';
+ // the throw lets go by itself: once the swing has started (strong movement) and then eases off at the front
+ if(mag>9){if(!sw.t)sw.t=now;sw.peak=Math.max(sw.peak,mag);sw.low=0}
+ else if(sw.t){if(!sw.low)sw.low=now;if(now-sw.low>120&&sw.peak>9)release()}
+ if(sw.t&&now-sw.t>1500)release()}
+function armedMoving(){return armed&&sw&&sw.t}
+function startSwingRead(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;SWG.U=[UP.x/n,UP.y/n,UP.z/n];SWG.yaw=0;SWG.lastT=0;SWG.twist=[]}
+const dz=(v,d,full)=>Math.sign(v)*Math.max(0,Math.min(1,(Math.abs(v)-d)/(full-d)));
+function readSwing(from){const now=Date.now();let peak=0;const t0=from?from-300:now-900;for(const h of hist)if(h.t>=t0)peak=Math.max(peak,h.mag);
+ const tw=SWG.twist.length?SWG.twist.reduce((a,b)=>a+b.g,0)/SWG.twist.length:0;
+ return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:-dz(SWG.yaw,12,55),spin:dz(tw,180,650)*.8,peak,yaw:SWG.yaw,tw}}
 // ---- the big button is a toggle: tap once to get ready, then swing (the ball goes by itself); tap again to throw at once ----
 let armed=false,sw={t:0,peak:0,low:0},armTO=null;
-function arm(){armed=true;sw={t:0,peak:0,low:0};$('hold').classList.add('on');$('holdLbl').textContent='HAYUN!';$('holdS').textContent='hayun tangan ke depan sekarang';stat('Hayun sekarang! 🎳','Bola akan dilepaskan sendiri');buzz(30);
+function arm(){armed=true;sw={t:0,peak:0,low:0};startSwingRead();$('hold').classList.add('on');$('holdLbl').textContent='HAYUN!';$('holdS').textContent='hayun tangan ke depan sekarang';stat('Hayun sekarang! 🎳','Bola akan dilepaskan sendiri');buzz(30);
  clearTimeout(armTO);armTO=setTimeout(()=>{if(armed){disarm();stat('Tekan butang dan cuba lagi 🙂','')}},9000)}
 function disarm(){armed=false;clearTimeout(armTO);$('hold').classList.remove('on');$('holdLbl').textContent='SEDIA';$('holdS').textContent='tekan, kemudian hayun';$('meter').style.width='0%'}
 function tap(e){e.preventDefault();if(!myTurn)return;if(!motionOk){send({power:.7,dir:0,spin:0});return}if(!armed)arm();else release(true)}
 function release(manual){if(!armed)return;const s=readSwing(sw.t);disarm();
  if(s.peak<6){if(manual){send({power:.45,dir:0,spin:0});return}stat('Hayun lebih kuat! 💪','Tekan butang dan cuba lagi');buzz(200);return}   // no real swing: don't waste the ball
  send(s)}
-function send(s){if(!myTurn)return;
+function send(s){window.__bw&&(window.__bw.last={dir:+(+s.dir).toFixed(2),spin:+(+s.spin).toFixed(2),power:+(+s.power).toFixed(2),yaw:s.yaw&&+s.yaw.toFixed(1),tw:s.tw&&Math.round(s.tw)});if(!myTurn)return;
  link&&link.send({t:'bowl',power:+s.power.toFixed(2),dir:+s.dir.toFixed(2),spin:+s.spin.toFixed(2)});myTurn=false;$('hold').disabled=true;stat('Bola bergolek! 🎳','Lihat skrin besar');buzz([30,30,80])}
 const hb=$('hold');hb.addEventListener('click',tap);hb.addEventListener('contextmenu',e=>e.preventDefault());
 $('mL').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:-1});buzz(10)}};$('mR').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:1});buzz(10)}};
@@ -128,7 +142,7 @@ $('go').onclick=async()=>{keepAwake();
    stat(first?'Kamu dah masuk!':'Bersambung semula ✅',first?'Tunggu giliran kamu.':'Teruskan bermain!')},
   onStatus(st){if(st==='retry'&&$('join').hidden){myTurn=false;disarm();$('hold').disabled=true;stat('Menyambung semula… 🔄','Jangan tutup halaman ini')}}});
  link.start()};
-window.__bw={readSwing,hist,onMotion,get link(){return link},get motionOk(){return motionOk},set motionOk(v){motionOk=v}};
+window.__bw={readSwing,hist,onMotion,forceTurn(){myTurn=true;document.getElementById('hold').disabled=false},last:null,get link(){return link},get motionOk(){return motionOk},set motionOk(v){motionOk=v}};
 }
 </script>
 </body>

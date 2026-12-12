@@ -324,7 +324,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
  if(G.state==='roll'||G.state==='settle'){world.step(1/240,dt/1000,24);G.simT+=dt;const t=G.simT;   // timings below use game time, so a slow device still waits for the pins
   const bp=ball.b.position,bv=ball.b.velocity,sp=Math.hypot(bv.x,bv.z);
   // hook: once the ball leaves the oil (last third), its spin bends it
-  if(G.state==='roll'&&bp.y<BR+.02&&bp.y>0&&Math.abs(bp.x)<W/2&&bp.z<-L*.55&&bp.z>-L)ball.b.applyForce(new CANNON.Vec3(G.spin*8,0,0),bp);
+  if(G.state==="roll"&&bp.y<BR+.02&&bp.y>0&&Math.abs(bp.x)<W/2&&bp.z<-L*.55&&bp.z>-L)ball.b.applyForce(new CANNON.Vec3(G.spin*5,0,0),bp);
   if(bp.y<BR-.03&&bp.z>-L)G.gutter=true;
   rumble(bp.y>-.2&&bp.z>-L-.9?sp:0);
   if(!G.reached&&bp.z<-L+.3)G.reached=t;
