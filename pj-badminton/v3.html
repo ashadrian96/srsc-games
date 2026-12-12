@@ -541,14 +541,26 @@ const CONTACT={a:-2.2,e:-.4};
 function contactOffset(k){if(k.off)return k.off;const R=k.arms[0],save=[R.sh.rotation.x,R.el.rotation.x,k.torso.rotation.y,k.body.position.y,k.root.position.clone(),k.body.rotation.x,k.body.rotation.z,k.rk.rotation.x,k.rk.rotation.y];k.body.rotation.x=k.body.rotation.z=0;k.rk.rotation.set(0,0,0);
  R.sh.rotation.x=CONTACT.a;R.el.rotation.x=CONTACT.e;k.torso.rotation.y=0;k.body.position.y=0;k.root.position.set(0,0,0);k.root.updateMatrixWorld(true);
  k.off=handPos(k);R.sh.rotation.x=save[0];R.el.rotation.x=save[1];k.torso.rotation.y=save[2];k.body.position.y=save[3];k.root.position.copy(save[4]);k.body.rotation.x=save[5];k.body.rotation.z=save[6];k.rk.rotation.x=save[7];k.rk.rotation.y=save[8];k.root.updateMatrixWorld(true);return k.off}
+// Contact poses per stroke style: overhead (high shuttles), low forehand / backhand (smash returns), net (drops)
+const STY={over:{a:CONTACT.a,e:CONTACT.e,az:-.2,tw:0,tx:.08,by:0,bx:0,w:0},
+ low:{a:-1.0,az:-.55,e:-.35,tw:.35,tx:.25,by:-.2,bx:.15,w:-.7},
+ lowBH:{a:-.8,az:.6,e:-.75,tw:.9,tx:.22,by:-.22,bx:.15,w:-.4},   // lowBH: chest turned so the racket reaches across to the non-racket side
+ net:{a:-1.45,az:-.3,e:-.25,tw:.15,tx:.3,by:-.26,bx:.25,w:-.6}};
+function contactFor(k,st){if(st==='over'||!STY[st])return contactOffset(k);k.offS=k.offS||{};if(k.offS[st])return k.offS[st];
+ const R=k.arms[0],p=STY[st],sv=[R.sh.rotation.clone(),R.el.rotation.x,k.torso.rotation.clone(),k.body.position.y,k.body.rotation.clone(),k.root.position.clone(),k.rk.rotation.clone()];
+ R.sh.rotation.set(p.a,0,p.az);R.el.rotation.x=p.e;k.torso.rotation.set(p.tx,p.tw,0);k.body.position.y=p.by;k.body.rotation.set(p.bx,0,0);k.root.position.set(0,0,0);k.rk.rotation.set(p.w,0,0);k.root.updateMatrixWorld(true);
+ const o=handPos(k);R.sh.rotation.copy(sv[0]);R.el.rotation.x=sv[1];k.torso.rotation.copy(sv[2]);k.body.position.y=sv[3];k.body.rotation.copy(sv[4]);k.root.position.copy(sv[5]);k.rk.rotation.copy(sv[6]);k.root.updateMatrixWorld(true);
+ return k.offS[st]=o}
+function styleFor(to,kind,spot){if(kind==='drop')return 'net';if(kind!=='smash')return 'over';
+ const rs=to===0?1:-1;return (spot.x-P[to].x*.3)*rs<-.35?'lowBH':'low'}   // smash: dig it up low, backhand if it's on your non-racket side
 function serve(){G.lock=[0,0];G.state='serve';G.shot=null;G.fallen=null;G.rally=0;
  for(const s of [0,1])moveTo(P[s],HOME[s].x,HOME[s].z,700);
  const sid=G.serveId=(G.serveId||0)+1;if(G.mode==='cpu'&&G.server===1)setTimeout(()=>{if(G.state==='serve'&&G.serveId===sid&&G.mode==='cpu')swing(1,Math.random()<.2,.5)},1300);rotateTurns();drawBoard();
  {const gm=gamePointMsg();if(gm)setTimeout(()=>{vState.until=0;vox(gm.includes('Seri')?'deuce':'gamepoint')},500);else if(G.score[0]+G.score[1]===0)setTimeout(()=>vox('ready'),300);pop(gm||('Servis: '+TEAM[G.server].name+' '+TEAM[G.server].em),gm?'#ffd23f':TEAM[G.server].css)}sfx.serveCue();notify(G.server,{t:'serve'})}
 const now0=()=>performance.now();
 function launch(from,kind,speed,aim){
- const to=1-from,h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),off=contactOffset(P[to]);
- const s={from,to,kind,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,t0:performance.now()+(G.freeze||0)};
+ const to=1-from,h=shuttle.visible?shuttle.position.clone():handPos(P[from]),spot=hitSpot(to,kind,aim),style=styleFor(to,kind,spot),off=contactFor(P[to],style);
+ const s={from,to,kind,style,x0:h.x,y0:h.y,z0:h.z,x1:spot.x,y1:off.y,z1:spot.z,t0:performance.now()+(G.freeze||0)};
  plan(s,speed);const dur=s.dur;
  G.shot=s;G.state='flight';P[to].hop=1;if(now0()>G.lock[to]-650)G.lock[to]=0;
  // receiver runs so the racket (right hand) meets the shuttle
@@ -575,7 +587,7 @@ function plan(s,speed){const dx=s.x1-s.x0,dz=s.z1-s.z0,D=Math.max(1,Math.hypot(d
   const n=dn>0?crossD(T,dn):null;if(r&&(!n||n.y>NETH+.12))break}   // must clear the net
  let ap=0;for(let i=1;i<T.length;i+=2)ap=Math.max(ap,T[i]);s.apex=ap;
  // HIGH shuttle (apex 4.2 m+) = always a smash chance; serves never (house rule); a badly timed 'weak' lob always
- s.chance=s.kind==='weak'||(s.kind!=='serve'&&s.kind!=='smash'&&s.kind!=='drop'&&ap>=4.2);
+ s.chance=s.kind==='weak'||s.kind==='lob';   // popped-up shots (mistimed / soft swing / lifted from low) are the smash chances; clean clears stay blue
  s.T=T;s.Tc=r?r.t:(T.length/2-1)*SDT;s.ex=r?D-D:0;s.ey=r?s.y1-r.y:0;s.v0=v0;s.th=th;
  s.dur=Math.max(s.kind==='smash'?420:650,s.Tc*1000*TS)}
 function shotPos(s,p,out){const tp=Math.max(0,p)*s.Tc/SDT,i=Math.min(Math.floor(tp),s.T.length/2-2),u=tp-i,T=s.T;
@@ -604,7 +616,7 @@ function swing(side,drop,power,dir,chop){
  const aim=kind==='weak'?rnd(-.3,.3):(dir!=null&&Math.abs(dir)>.3)?clamp(dir*.95+rnd(-.08,.08),-1,1):clamp((p-.92)/.16,-1,1);   // swing left/right to choose the sideG.stat.hits[side]++;if(kind==='smash')G.stat.smash[side]++;
  if(G.rally>=8&&G.rally%4===0)setTimeout(()=>{pop('🔥 Rali Panas! '+G.rally,'#ff9f1c');vox('rally')},450);
  BDIR=new THREE.Vector3(0,.35,side?1:-1).normalize();   // 3) sparks fly the way the shuttle goes
- const nc=SHOT_COL[shotType({kind})];P[side].swKind=kind==='weak'||kind==='lob'?'clear':kind;P[side].swDur={smash:330,drop:540,clear:400,lob:420,weak:420}[kind];
+ const nc=SHOT_COL[shotType({kind})];P[side].swKind=s.style&&s.style!=='over'&&kind!=='smash'?{low:'lift',lowBH:'liftBH',net:'netshot'}[s.style]:(kind==='weak'||kind==='lob'?'clear':kind);P[side].swDur={smash:330,drop:540,clear:400,lob:420,weak:420}[kind];if(s.style==='low'||s.style==='lowBH')P[side].swDur=440;else if(s.style==='net')P[side].swDur=520;
  if(kind==='smash'){G.smashT=performance.now();G.punch=1;sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side);vox('smash')}
  else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a');vox('weak',.7)}
  else if(kind==='drop'){sfx.soft();burst(hp,nc,6,2);word(side,'LEMBUT','#bff4ff')}
@@ -658,8 +670,25 @@ const CLIPS={
          {t:.22,a:-1.4,e:-.5,az:-.25,tw:0,tx:.12,la:-.7,le:-.5,w:0,wy:0,by:-.05,bz:0,hR:-.1,kR:.45,hL:-.6,kL:.45,ry:0,ease:'in'},
          {t:.55,a:-2.2,e:-.4,az:-.2,tw:.35,tx:.05,la:-.4,le:-.4,w:-.5,wy:0,by:-.02,bz:-.05,hR:-.55,kR:.35,hL:-.2,kL:.3,ry:0,ease:'out'},
          {t:1,  a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0}]};
+// low strokes: legs stay in the lunge (procedural), the arm does the stroke
+const LG={hR:-1.2,kR:1.2,hL:.5,kL:.2},RDY={a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bx:0,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0};
+const S_=STY;
+CLIPS.lift=[ {t:0,  a:.15,az:-.65,e:-.7,tw:-.15,tx:.3,la:-.5,le:-.3,w:.3,wy:0,by:-.22,bx:.18,bz:0,...LG,ry:0},
+             {t:.18,...S_.low,la:-.6,le:-.3,wy:0,bz:0,...LG,ry:0,ease:'in'},
+             {t:.48,a:-2.1,az:-.35,e:-.55,tw:.55,tx:.2,la:-.9,le:-.5,w:-.55,wy:0,by:-.16,bx:.1,bz:0,...LG,ry:0,ease:'out'},
+             {t:1,...RDY}];
+CLIPS.liftBH=[{t:0, a:-.6,az:.9,e:-1.4,tw:1.25,tx:.25,la:-.3,le:-.4,w:.6,wy:0,by:-.22,bx:.18,bz:0,...LG,ry:0},
+             {t:.18,...S_.lowBH,la:-.3,le:-.4,wy:0,bz:0,...LG,ry:0,ease:'in'},
+             {t:.48,a:-1.9,az:-.1,e:-.3,tw:.2,tx:.2,la:-.8,le:-.5,w:-.7,wy:0,by:-.16,bx:.1,bz:0,...LG,ry:0,ease:'out'},
+             {t:1,...RDY}];
+CLIPS.netshot=[{t:0,a:-1.25,az:-.3,e:-.65,tw:.1,tx:.3,la:-.4,le:-.2,w:-.1,wy:-.2,by:-.26,bx:.25,bz:0,...LG,ry:0},
+             {t:.2,...S_.net,la:-.4,le:-.2,wy:-.3,bz:0,...LG,ry:0,ease:'in'},
+             {t:.42,a:-1.7,az:-.3,e:-.2,tw:.2,tx:.3,la:-.4,le:-.2,w:-.9,wy:.2,by:-.26,bx:.25,bz:0,...LG,ry:0},
+             {t:.7,a:-1.75,az:-.35,e:-.7,tw:.05,tx:.2,la:-.8,le:-.6,w:0,wy:0,by:-.14,bx:.1,bz:0,hR:-.6,kR:.9,hL:-.1,kL:.5,ry:0},
+             {t:1,...RDY}];
+for(const c of ['clear','smash','drop','serve'])for(const k of CLIPS[c])if(k.bx===undefined)k.bx=0;
 CLIPS.weak=CLIPS.clear;CLIPS.lob=CLIPS.clear;
-const CH_KEYS=['a','e','az','tw','tx','la','le','w','wy','by','bz','hR','kR','hL','kL','ry'];
+const CH_KEYS=['a','e','az','tw','tx','la','le','w','wy','by','bz','bx','hR','kR','hL','kL','ry'];
 const _pose={};
 function clipPose(clip,s){let j=0;while(j<clip.length-2&&clip[j+1].t<=s)j++;const A0=clip[j],B0=clip[j+1];let q=clamp((s-A0.t)/(B0.t-A0.t),0,1);
  q=B0.ease==='in'?q*q*(3-2*q)*.4+q*q*.6:B0.ease==='out'?1-(1-q)*(1-q)*(1-q):q*q*(3-2*q);   // 'in' = accelerate into contact, 'out' = burst then settle
@@ -669,7 +698,7 @@ function playClip(k,i,s,dt){const clip=CLIPS[k.swKind]||CLIPS.clear,p=clipPose(c
  const W=(o,ax,v)=>{o[ax]=lerp(o[ax],v,wgt)};
  const R=k.arms[0],L=k.arms[1];W(R.sh.rotation,'x',p.a);W(R.sh.rotation,'z',p.az);W(R.el.rotation,'x',p.e);W(L.sh.rotation,'x',p.la);W(L.el.rotation,'x',p.le);
  W(k.torso.rotation,'y',p.tw);W(k.torso.rotation,'x',p.tx);W(k.rk.rotation,'x',p.w);W(k.rk.rotation,'y',p.wy);
- W(k.body.rotation,'z',p.bz*(i?-1:1));if(!(k.jump>0)){W(k.body.position,'y',p.by);k.root.position.y+=p.ry*wgt}
+ W(k.body.rotation,'z',p.bz*(i?-1:1));W(k.body.rotation,'x',p.bx);if(!(k.jump>0)){W(k.body.position,'y',p.by);k.root.position.y+=p.ry*wgt}
  const [Rl,Ll]=k.legs;if(k.swKind==='smash'||!(k.jump>0)){W(Rl.hip.rotation,'x',p.hR);W(Rl.knee.rotation,'x',p.kR);W(Ll.hip.rotation,'x',p.hL);W(Ll.knee.rotation,'x',p.kL)}}
 function animKid(k,i,dt,t){
  const px=k.x,pz=k.z;
@@ -688,7 +717,7 @@ function animKid(k,i,dt,t){
  const run=Math.sin(k.ph),ra=k.runA,ready=k.cheer<=0&&k.sad<=0,A=1-Math.exp(-dt/55),sw=k.swing>0;
  const sg=i?1:-1,lx=sg*k.vx,lz=sg*k.vz;
  const side=ra*clamp(Math.abs(lx)/(Math.abs(lx)+Math.abs(lz)+1e-6)*1.4-.2,0,1);   // moving sideways -> chasse / side-shuffle instead of running
- const shot=G.shot,lunge=ready&&k.prep&&shot&&shot.kind==='drop'&&shot.to===i,air=k.jump>0;
+ const shot=G.shot,lunge=ready&&k.prep&&shot&&shot.to===i&&(shot.style==='net'||shot.style==='low'||shot.style==='lowBH'||shot.kind==='drop'),air=k.jump>0;
  // split-step hop when the opponent hits
  const hopY=k.hop>0?Math.sin((1-k.hop)*Math.PI)*.09:0;if(k.hop>0)k.hop=Math.max(0,k.hop-dt/260);if(hopY)k.root.position.y+=hopY;
  k.lungeA=E(k.lungeA||0,lunge&&!sw?1:0,A*.8);
@@ -712,14 +741,14 @@ function animKid(k,i,dt,t){
  // swing = free arm pulls down while the chest turns through
  const R=k.arms[0],Lf=k.arms[1];
  let a=lerp(-1.85,-2.1,ra),e=-1.0,az=-.35,tw=ra*run*.1*(1-side),la=lerp(-1.05,-run*.7-.3,ra*(1-side)),le=-.9,lz2=.35;
- if(lunge&&!sw){a=-1.7;e=-.5;la=-.4;le=-.2;lz2=.9}
+ if(lunge&&!sw){const Q=STY[shot.style]||STY.net;a=Q.a-.25;e=Q.e-.25;az=Q.az;tw=Q.tw*.7;la=-.4;le=-.2;lz2=.9}   // low ready: racket down in front, already turned for backhand if needed
  else if(k.prep&&!sw){a=-3.3;e=-1.2;az=-.25;tw=-.6;la=-2.7;le=-.15;lz2=.25}
  let w=0,wy=0;                                    // wrist: + = racket cocked back, - = snapped forward; wy = racket face turned (slice)
  if(k.prep&&!sw&&!lunge){w=.75;const st=G.shot&&shotType(G.shot);if(st==='chance'){a+=Math.sin(t/75)*.12;w+=Math.sin(t/75+1)*.25}}   // smash chance: racket waggles, ready to pounce
  if(lunge&&!sw){w=.3;wy=-.5}
  if(sw){const s=1-k.swing,a0=k.swFrom??-1.85,K=k.swKind||'clear';
   // follow-through end pose per stroke [shoulder, elbow, chest turn, wrist, face]
-  const F={clear:[-.35,0,.55,-.6,0],smash:[.15,-.05,.85,-1.15,0],drop:[-1.35,-.55,.2,-.15,.55],serve:[-2.2,-.4,.35,-.5,0]}[K];
+  const F={clear:[-.35,0,.55,-.6,0],smash:[.15,-.05,.85,-1.15,0],drop:[-1.35,-.55,.2,-.15,.55],serve:[-2.2,-.4,.35,-.5,0]}[K]||[-.35,0,.55,-.6,0];
   if(K==='serve'){   // underarm: racket starts low behind, sweeps forward and up
    if(s<.22){const q=eo(s/.22);a=lerp(.45,-1.4,q);e=lerp(-.25,-.5,q);tw=lerp(-.35,0,q);w=lerp(.6,0,q)}
    else if(s<.6){const q=eo((s-.22)/.38);a=lerp(-1.4,F[0],q);e=lerp(-.5,F[1],q);tw=lerp(0,F[2],q);w=lerp(0,F[3],q)}
@@ -908,7 +937,7 @@ try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket3.html?room=
  intro:'Imbas kod QR dengan kamera telefon, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata. Lawan Komputer: semua telefon jadi pasukan Harimau melawan komputer.',
  onJoin(){drawBoard();rotateTurns()},onStart(){$('toast').hidden=true;begin(G.mode==='cpu'?'cpu':'phone')},onStop(){drawBoard()},onAnswer(){return true},
  onMessage(p,m){if(m.t!=='swing')return;const sd=sideOf(p);if(G.mode==='cpu'&&sd===1)return;const a=activePlayer(sd);if(a&&a!==p)return;swing(sd,!!m.drop,m.tap?null:clamp(+m.power||0,0,1),m.dir==null?null:clamp(+m.dir,-1,1),m.chop==null?null:!!m.chop)}})}catch(e){PH=null}
-window.__BM=G;window.__RP={startReplay,REPLAY,finish,point,plan,shotPos,get REC(){return REC},get PH(){return PH}};window.__FAN={FAN,FANS,placeFans};
+window.__BM=G;window.__RP={contactFor,STY,startReplay,REPLAY,finish,point,plan,shotPos,get REC(){return REC},get PH(){return PH}};window.__FAN={FAN,FANS,placeFans};
 </script>
 <script src="../shared/menu-btn.js"></script>
 <script src="../shared/remote-host.js"></script>
