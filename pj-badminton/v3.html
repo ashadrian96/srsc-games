@@ -437,7 +437,15 @@ const shuttle=new THREE.Group();
  for(let i=0;i<16;i++){const g=new THREE.Group();g.rotation.z=i*Math.PI/8;shuttle.add(g);const m=new THREE.Mesh(fg,featherM);m.quaternion.setFromRotationMatrix(basis);m.rotateY(.18);m.position.set(.058,0,-.012);g.add(m)}
  const ringM=new THREE.MeshStandardMaterial({map:bandT,roughness:.9});
  for(const d of [.085,.13]){const r=.058+Math.sin(TILT)*d,ring=new THREE.Mesh(new THREE.TorusGeometry(r,.0045,6,32),ringM);ring.position.z=-.012-Math.cos(TILT)*d;shuttle.add(ring)}
- shuttle.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+ shuttle.traverse(o=>{if(o.isMesh)o.castShadow=true})
+ // Blender-modelled shuttle (cupped feathers that overlap like a real one, quills, thread rings); the simple one above stays as a fallback
+ const GL2=new GLTFLoader();GL2.setMeshoptDecoder(MeshoptDecoder);
+ GL2.loadAsync('assets/models/shuttle.glb').then(g=>{const fT=featherT.clone();fT.flipY=false;fT.needsUpdate=true;   // glTF UVs are upside-down vs TextureLoader
+  const MT={Feather:new THREE.MeshStandardMaterial({map:fT,alphaTest:.4,side:THREE.DoubleSide,roughness:.8,emissive:0x2e2e2e}),
+   Leather:new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.55}),Cork:corkM,Band:new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.5}),
+   Quill:new THREE.MeshStandardMaterial({color:0xf4f1ea,roughness:.6}),Thread:new THREE.MeshStandardMaterial({map:bandT,roughness:.9})};
+  const old=[...shuttle.children];g.scene.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';o.material=MT[n]||MT.Quill;o.castShadow=true}});
+  old.forEach(o=>o.visible=false);shuttle.add(g.scene);window.__SHUTTLE=true}).catch(e=>console.warn('shuttle model',e))}
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
 const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
