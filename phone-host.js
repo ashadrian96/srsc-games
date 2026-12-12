@@ -26,7 +26,7 @@ window.PhoneHost=function(opt){
  const H={on:false,peer:null,conns:new Map(),cur:null,tried:new Set()};
  const send=(c,msg)=>{try{c.open&&c.send(msg)}catch(e){}};
  H.all=msg=>H.conns.forEach(p=>send(p.conn,msg));
- const list=()=>{const ps=[...H.conns.values()].filter(p=>p.name);chip.textContent=`📱 ${ps.length} ${ps.length===1?'phone':'phones'} · show QR`;q('.phP').innerHTML=ps.map(p=>`<span>${p.team?'🐘':'🐅'} ${esc(p.name)}</span>`).join('')||'<span>No phones yet</span>'};
+ const list=()=>{const ps=[...H.conns.values()].filter(p=>p.name&&!p.gone);chip.textContent=`📱 ${ps.length} ${ps.length===1?'phone':'phones'} · show QR`;q('.phP').innerHTML=ps.map(p=>`<span>${p.team?'🐘':'🐅'} ${esc(p.name)}</span>`).join('')||'<span>No phones yet</span>'};
  H.question=(qid,data)=>{if(!H.on)return;H.tried=new Set();H.cur={t:'q',qid,...data};H.all(H.cur)};
  H.result=data=>{if(!H.on)return;H.cur=null;H.all({t:'res',...data})};
  async function start(){
@@ -39,16 +39,23 @@ window.PhoneHost=function(opt){
    q('.phC').textContent=code;q('.phU').textContent=url;q('.phQ').innerHTML='';
    new QRCode(q('.phQ'),{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
    q('.phT').textContent='Ready! Waiting for phones…';list();opt.onOpen&&opt.onOpen()});
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();start();return}q('.phT').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
-  peer.on('connection',conn=>{H.conns.set(conn.peer,{conn,name:'',team:0});
-   conn.on('data',msg=>{const p=H.conns.get(conn.peer);if(!p||!msg||typeof msg!=='object')return;
-    if(msg.t==='join'){p.name=String(msg.name||'Player').slice(0,16);p.team=msg.team===1?1:0;list();opt.onJoin&&opt.onJoin(p);if(H.cur)send(conn,H.cur);return}
+  peer.on('disconnected',()=>{if(H.on&&H.peer===peer)try{peer.reconnect()}catch(e){}});   // lost the PeerJS server for a moment: keep the room code alive
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();start();return}if(H.on&&['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){q('.phT').textContent='Menyambung semula…';setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000);return}q('.phT').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
+  peer.on('connection',conn=>{const K=conn.connectionId||(conn.peer+':'+Date.now());H.conns.set(K,{conn,name:'',team:0});   // keyed per connection: a phone that reconnects keeps the same peer id
+   conn.on('data',msg=>{const p=H.conns.get(K);if(!p||!msg||typeof msg!=='object')return;
+    if(msg.t==='ping'){send(conn,{t:'pong'});return}   // keep-alive from phones that reconnect by themselves (shared/phone-link.js)
+    if(msg.t==='join'){
+     if(msg.pid){for(const [k,o] of H.conns)if(k!==K&&o.pid===msg.pid){   // same phone coming back: give it its old place (name, team, turn)
+       H.conns.delete(k);try{o.conn.close()}catch(e){}o.conn=conn;o.gone=0;H.conns.set(K,o);break}}
+     const q2=H.conns.get(K);q2.pid=msg.pid||q2.pid;q2.gone=0;q2.name=String(msg.name||'Player').slice(0,16);q2.team=msg.team===1?1:0;list();if(!msg.re||!opt.onRejoin)opt.onJoin&&opt.onJoin(q2);else opt.onRejoin(q2);if(H.cur)send(conn,H.cur);return}
     if(msg.t==='ans'){if(!H.cur||msg.qid!==H.cur.qid||H.tried.has(conn.peer))return;H.tried.add(conn.peer);
      const ok=opt.onAnswer(p,msg);if(!ok)send(conn,{t:'wrong'});return}
     if(msg.t==='again'){const now=Date.now();if(now-(H.lastAgain||0)<2500)return;H.lastAgain=now;   // a student asks to hear the question again
      if(opt.onAgain)opt.onAgain();else{const b=['#hear','#listen','#say','#pic'].map(s=>document.querySelector(s)).find(Boolean);b&&b.click()}return}
     opt.onMessage&&opt.onMessage(p,msg,m2=>send(conn,m2))});
-   conn.on('close',()=>{H.conns.delete(conn.peer);list()})});
+   conn.on('close',()=>{const p=H.conns.get(K);if(!p||p.conn!==conn)return;
+    if(p.pid){p.gone=Date.now();list();setTimeout(()=>{const x=H.conns.get(K);if(x&&x.gone&&Date.now()-x.gone>=59000){H.conns.delete(K);list()}},60000)}   // phones that can reconnect keep their place for a minute
+    else{H.conns.delete(K);list()}})});
  }
  H.stop=()=>{H.on=false;try{H.all({t:'end'});H.peer&&H.peer.destroy()}catch(e){}H.conns.clear();H.peer=null;opt.button&&opt.button.setAttribute('aria-pressed',false);m.hidden=true;chip.hidden=true;opt.onStop&&opt.onStop()};
  if(opt.button)opt.button.addEventListener('click',()=>{if(H.on)m.hidden=false;else start()});

@@ -81,25 +81,24 @@ function onMotion(e){
  if(armed)$('meter').style.width=Math.min(100,mag/30*100)+'%';
  if(armed&&mag>16&&Date.now()-lastSwing>1600){lastSwing=Date.now();send(Math.min(1,.3+(mag-16)/24))}
 }
+let link=null;
 $('go').onclick=async()=>{
  const name=$('name').value.trim()||'Player';if(!room)return;
  try{const s=JSON.parse(localStorage.getItem('srsc-player')||'{}');s.name=name;localStorage.setItem('srsc-player',JSON.stringify(s))}catch(e){}
  $('go').disabled=true;$('jstat').textContent='Joining…';
  motionOk=await askMotion();   // must run inside this tap for iPhone
  try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Could not connect. Check your internet.';$('go').disabled=false;return}
- const peer=new Peer();
- peer.on('open',()=>{
-  conn=peer.connect('srsc-smash-'+room,{reliable:true});
-  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Could not find room '+room+'. Is phone mode on?';$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team:0});$('join').hidden=true;$('stat').hidden=false;$('me').textContent='🏸 '+name;
-   if(!motionOk)$('tapSmash').textContent='Tap to smash';showGrid()});
-  conn.on('data',m=>{if(!m||typeof m!=='object')return;
+ try{if(!window.PhoneLink)await loadScript('../shared/phone-link.js')}catch(e){}
+ if(link)link.stop();
+ const failT=setTimeout(()=>{$('jstat').textContent='Could not find room '+room+' yet. Is phone mode on? (still trying…)';$('go').disabled=false},12000);
+ link=PhoneLink({id:'srsc-smash-'+room,hello:()=>({t:'join',name,team:0}),
+  onOpen(first){clearTimeout(failT);conn=link.conn;if(first){$('join').hidden=true;$('stat').hidden=false;$('me').textContent='🏸 '+name;if(!motionOk)$('tapSmash').textContent='Tap to smash';showGrid()}else{stat('Back in the game ✅');showGrid()}},
+  onStatus(st){if(st==='retry'&&$('join').hidden){armed=false;stat('Reconnecting… 🔄')}},
+  onData(m){
    if(m.t==='hit'){buzz([60,40,120]);$('bigEm').classList.add('hit');stat('SMASH! I am '+m.feel+'!');setTimeout(()=>{$('bigEm').classList.remove('hit');showGrid()},1800)}
    else if(m.t==='round'){showGrid();stat('New round! How do you feel now?')}
-   else if(m.t==='end'){armed=false;$('grid').hidden=true;$('racket').hidden=true;stat('The game has ended. Thanks for playing!')}});
-  conn.on('close',()=>{armed=false;$('grid').hidden=true;$('racket').hidden=true;stat('Disconnected. Scan the QR again to rejoin.')});
- });
- peer.on('error',e=>{$('jstat').textContent='Connection problem ('+e.type+'). Try again or switch to mobile data.';$('go').disabled=false});
+   else if(m.t==='end'){armed=false;$('grid').hidden=true;$('racket').hidden=true;stat('The game has ended. Thanks for playing!')}}});
+ link.start();
 };
 function showGrid(){armed=false;feel=null;$('racket').hidden=true;$('grid').hidden=false;stat('How do you feel? There is no wrong answer.')}
 $('grid').innerHTML=F.map(f=>`<button class="f" data-f="${f[0]}"><b>${f[1]}</b>${f[0]}</button>`).join('');

@@ -97,7 +97,7 @@ function onMotion(e){let x,y,z;const now=Date.now();
  // gentle swing (like a real drop shot) -> Lembut, once it is clear the swing is not getting harder
  if(mag>8.5){if(!pend)pend={t:now,pk:mag};else pend.pk=Math.max(pend.pk,mag)}
  if(pend&&now-pend.t>140){pend=null;send(0,false,true,true)}}
-let pend=null;
+let pend=null,link=null;window.__link=()=>link;
 // ---- 3.0: which way did the racket go? (works however the phone is held, using gravity to find "up") ----
 const UP={x:0,y:0,z:9.8},ab=[];
 function upv(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;return [UP.x/n,UP.y/n,UP.z/n]}
@@ -118,21 +118,25 @@ $('go').onclick=async()=>{
  $('go').disabled=true;$('jstat').textContent='Sedang masuk…';
  motionOk=await askMotion();  // must run inside this tap for iPhone
  try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Tidak dapat sambung. Semak internet.';$('go').disabled=false;return}
- const peer=new Peer();
- peer.on('open',()=>{conn=peer.connect('srsc-badminton-'+room,{reliable:true});
-  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai. Mod telefon sudah dibuka?';$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: a fresh box has no typing history, so shaking the phone won't pop up 'Undo Typing' */$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
-   $('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('Kamu dah masuk!','Lihat skrin besar.');if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'});
-  conn.on('data',m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
+ try{if(!window.PhoneLink)await loadScript('../shared/phone-link.js')}catch(e){}
+ if(link)link.stop();
+ let failT=setTimeout(()=>{$('jstat').textContent='Bilik '+room+' tidak dijumpai lagi. Mod telefon sudah dibuka? (masih mencuba…)';$('go').disabled=false},12000);
+ const onData=m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
    if(m.t==='turn'){myTurn=m.on;if(m.team!=null)document.body.className='t'+m.team;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
    else if(m.t==='serve'){stat('SERVIS! Hayun sekarang 🏸','');buzz([40,40,40])}
    else if(m.t==='ready'){const C={normal:['#4fc3ff','HAYUN SEKARANG! 🔵','Pukulan biasa'],chance:['#ffd23f','BOLEH SMASH! 🟡','Hayun KUAT sekarang!'],smash:['#ff5fa2','SMASH DATANG! 🩷','Cepat, pukul balik!']}[m.type||'normal'];document.body.style.setProperty('--cue',C[0]);document.body.classList.add('go');stat(C[1],C[2]);buzz(m.type==='chance'?[60,40,60]:120)}
    else if(m.t==='hit'){stat(m.kind==='smash'?'SMASH! 💥':m.kind==='drop'?'Lembut 🪶':'Bagus! 👍','Bersedia untuk pukulan seterusnya')}
    else if(m.t==='point'){stat(m.mine?'MATA untuk kamu! 🎉':'Alamak! Cuba lagi 💪','');buzz(m.mine?[80,50,200]:300)}
    else if(m.t==='win'){stat((m.mine!=null?m.mine:m.team===team)?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
-   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}});
-  conn.on('close',()=>{myTurn=false;stat('Terputus.','Imbas kod QR semula untuk masuk.')})});
- peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+'). Cuba lagi atau guna data mudah alih.';$('go').disabled=false})};
+   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}};
+ link=PhoneLink({id:'srsc-badminton-'+room,hello:()=>({t:'join',name,team}),onData,
+  onOpen(first){clearTimeout(failT);conn=link.conn;
+   if(first){{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: a fresh box has no typing history, so shaking the phone won't pop up 'Undo Typing' */
+    $('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;$('me').textContent=(team?'🐘 ':'🐅 ')+name;if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'}
+   stat(first?'Kamu dah masuk!':'Bersambung semula ✅',first?'Lihat skrin besar.':'Teruskan bermain!')},
+  onStatus(st,n){if(st==='retry'&&!$('join').hidden===false){myTurn=false;stat('Menyambung semula… 🔄','Jangan tutup halaman ini')}}});
+ link.start()};
+
 }
 </script>
 </body>

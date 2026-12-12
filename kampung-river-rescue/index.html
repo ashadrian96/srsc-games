@@ -309,17 +309,20 @@ async function phoneStart(){
   $('qrBox').innerHTML='';new QRCode($('qrBox'),{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
   $('pstat').textContent='Ready! Waiting for phones…';ph.list();
   if(!bt.on){bt.on=true;bt.s=[0,0];bt.over=false;$('race').setAttribute('aria-pressed',true);$('track').hidden=false}drawRace()});
- peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();phoneStart();return}$('pstat').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
+ peer.on('disconnected',()=>{if(ph.on&&ph.peer===peer)try{peer.reconnect()}catch(e){}});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();phoneStart();return}if(ph.on&&['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000);return}$('pstat').textContent='Phone mode problem: '+e.type+'. The school Wi-Fi may block it; try mobile data.'});
  peer.on('connection',conn=>{
-  ph.conns.set(conn.peer,{conn,name:'',team:0});
-  conn.on('data',m=>onPhone(conn,m));
-  conn.on('close',()=>{ph.conns.delete(conn.peer);ph.list()});
+  const K=conn.connectionId||(conn.peer+':'+Date.now());ph.conns.set(K,{conn,name:'',team:0});
+  conn.on('data',m=>onPhone(conn,m,K));
+  conn.on('close',()=>{const p=ph.conns.get(K);if(p&&p.conn===conn){ph.conns.delete(K);ph.list()}});
  });
 }
-function onPhone(conn,m){
- const p=ph.conns.get(conn.peer);if(!p||!m||typeof m!=='object')return;
+function onPhone(conn,m,K){
+ const p=ph.conns.get(K);if(!p||!m||typeof m!=='object')return;
+ if(m.t==='ping'){ph.send(conn,{t:'pong'});return}   // keep-alive from phones that reconnect by themselves
  if(m.t==='again'){const now=Date.now();if(now-(ph.lastAgain||0)>2500){ph.lastAgain=now;$('listen').click()}return}
- if(m.t==='join'){p.name=String(m.name||'Player').slice(0,16);p.team=m.team===1?1:0;ph.list();SFX.hop();if(ph.cur)ph.send(conn,{t:'q',...ph.cur});return}
+ if(m.t==='join'){if(m.pid){for(const [k,o] of ph.conns)if(k!==K&&o.pid===m.pid){ph.conns.delete(k);try{o.conn.close()}catch(e){}break}}p.pid=m.pid;if(m.re){p.name=String(m.name||'Player').slice(0,16);p.team=m.team===1?1:0;ph.list();if(ph.cur)ph.send(conn,{t:'q',...ph.cur});return}
+  p.name=String(m.name||'Player').slice(0,16);p.team=m.team===1?1:0;ph.list();SFX.hop();if(ph.cur)ph.send(conn,{t:'q',...ph.cur});return}
  if(m.t==='ans'){
   if(!ph.cur||m.qid!==ph.cur.qid||locked||bt.over||ph.tried.has(conn.peer))return;
   ph.tried.add(conn.peer);

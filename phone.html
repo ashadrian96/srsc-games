@@ -65,7 +65,7 @@ let team=0,conn=null,qid=null,done=false,build=null;
 try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('name').value=s.name||'';team=s.team===1?1:0}}catch(e){}
 const drawTeams=()=>document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===team));drawTeams();
 document.querySelector('.teams').onclick=e=>{const b=e.target.closest('.tm');if(b){team=+b.dataset.t;drawTeams()}};
-const MS=P.get('l')==='ms';const S=MS?{name:'Nama kamu',team:'Pasukan kamu',join:'Masuk permainan',noroom:'Tiada kod bilik. Imbas kod QR di skrin besar.',joining:'Sedang masuk…',noconn:'Tidak dapat sambung. Semak internet.',noroomf:r=>'Bilik '+r+' tidak dijumpai. Mod telefon sudah dibuka?',inn:'Kamu sudah masuk! Lihat skrin besar.',disc:'Terputus. Imbas kod QR semula.',err:t=>'Masalah sambungan ('+t+'). Cuba lagi atau guna data mudah alih.',sent:'Jawapan dihantar!',tapOrder:'Tekan bunyi ikut urutan, kemudian Hantar!',tapRight:'Tekan jawapan yang betul!',wrong:'Alamak! Bukan itu. Tunggu soalan seterusnya.',got:n=>n+' dapat! ',plus:'+1 untuk pasukan kamu! 🎉',end:'Permainan tamat. Terima kasih!',fill:'Isi semua kotak dahulu!',send:'Hantar ➜'}:{name:'Your name',team:'Your team',join:'Join the game',noroom:'No room code. Please scan the QR code on the big screen.',joining:'Joining…',noconn:'Could not connect. Check your internet.',noroomf:r=>'Could not find room '+r+'. Is phone mode on?',inn:'You are in! Look at the big screen.',disc:'Disconnected. Scan the QR again to rejoin.',err:t=>'Connection problem ('+t+'). Try again or switch to mobile data.',sent:'Answer sent!',tapOrder:'Tap the sounds in order, then Send!',tapRight:'Tap the right answer!',wrong:'Oops! Not that one. Wait for the next one.',got:n=>n+' got it! ',plus:'+1 for your team! 🎉',end:'The game has ended. Thanks for playing!',fill:'Fill every box first!',send:'Send ➜'};
+const MS=P.get('l')==='ms';const S=MS?{name:'Nama kamu',team:'Pasukan kamu',join:'Masuk permainan',noroom:'Tiada kod bilik. Imbas kod QR di skrin besar.',joining:'Sedang masuk…',retry:'Menyambung semula… 🔄',back:'Bersambung semula ✅',noconn:'Tidak dapat sambung. Semak internet.',noroomf:r=>'Bilik '+r+' tidak dijumpai. Mod telefon sudah dibuka?',inn:'Kamu sudah masuk! Lihat skrin besar.',disc:'Terputus. Imbas kod QR semula.',err:t=>'Masalah sambungan ('+t+'). Cuba lagi atau guna data mudah alih.',sent:'Jawapan dihantar!',tapOrder:'Tekan bunyi ikut urutan, kemudian Hantar!',tapRight:'Tekan jawapan yang betul!',wrong:'Alamak! Bukan itu. Tunggu soalan seterusnya.',got:n=>n+' dapat! ',plus:'+1 untuk pasukan kamu! 🎉',end:'Permainan tamat. Terima kasih!',fill:'Isi semua kotak dahulu!',send:'Hantar ➜'}:{name:'Your name',team:'Your team',join:'Join the game',noroom:'No room code. Please scan the QR code on the big screen.',joining:'Joining…',retry:'Reconnecting… 🔄',back:'Back in the game ✅',noconn:'Could not connect. Check your internet.',noroomf:r=>'Could not find room '+r+'. Is phone mode on?',inn:'You are in! Look at the big screen.',disc:'Disconnected. Scan the QR again to rejoin.',err:t=>'Connection problem ('+t+'). Try again or switch to mobile data.',sent:'Answer sent!',tapOrder:'Tap the sounds in order, then Send!',tapRight:'Tap the right answer!',wrong:'Oops! Not that one. Wait for the next one.',got:n=>n+' got it! ',plus:'+1 for your team! 🎉',end:'The game has ended. Thanks for playing!',fill:'Fill every box first!',send:'Send ➜'};
 $('againT').textContent=MS?'Dengar lagi':'Listen again';
 $('again').onclick=()=>{if(conn&&conn.open){conn.send({t:'again'});buzz(20);const b=$('again');b.disabled=true;setTimeout(()=>b.disabled=false,2500)}};
 $('lName').textContent=S.name;$('lTeam').textContent=S.team;$('go').textContent=S.join;
@@ -79,16 +79,15 @@ $('go').onclick=async()=>{
  try{localStorage.setItem('srsc-player',JSON.stringify({name,team}))}catch(e){}
  $('go').disabled=true;$('jstat').textContent=S.joining;
  try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent=S.noconn;$('go').disabled=false;return}
- const peer=new Peer();
- peer.on('open',()=>{
-  conn=peer.connect(`srsc-${game}-${room}`,{reliable:true});
-  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent=S.noroomf(room);$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('again').hidden=false;$('stat').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;stat(S.inn)});
-  conn.on('data',onMsg);
-  conn.on('close',()=>{stat(S.disc);$('area').innerHTML=''});
- });
- peer.on('error',e=>{$('jstat').textContent=S.err(e.type);$('go').disabled=false});
+ try{if(!window.PhoneLink)await loadScript('shared/phone-link.js')}catch(e){}
+ if(link)link.stop();
+ const failT=setTimeout(()=>{$('jstat').textContent=S.noroomf(room);$('go').disabled=false},12000);
+ link=PhoneLink({id:`srsc-${game}-${room}`,hello:()=>({t:'join',name,team}),onData:onMsg,
+  onOpen(first){clearTimeout(failT);conn=link.conn;$('join').hidden=true;$('again').hidden=false;$('stat').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;stat(first?S.inn:S.back)},
+  onStatus(st){if(st==='retry'&&$('join').hidden)stat(S.retry)}});
+ link.start();
 };
+let link=null;window.__plink=()=>link;
 function send(ans){if(!conn||!conn.open||done)return;done=true;conn.send({t:'ans',qid,...ans});stat(S.sent)}
 function drawBuild(){
  const s=$('slots'),t=$('tiles');if(!s)return;

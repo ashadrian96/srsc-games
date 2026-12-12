@@ -769,7 +769,7 @@ window.__CAM={detect:camSwingDetect,CAM};
 /* ================= phone rackets ================= */
 // against the computer every phone plays for Harimau (side 0); the computer is Gajah
 const sideOf=p=>G.mode==='cpu'?0:p.team;
-function teamPlayers(s){return PH&&PH.on?[...PH.conns.values()].filter(p=>p.name&&sideOf(p)===s):[]}
+function teamPlayers(s){return PH&&PH.on?[...PH.conns.values()].filter(p=>p.name&&!p.gone&&sideOf(p)===s):[]}
 function activePlayer(s){const l=teamPlayers(s);return l.length?l[turnIdx[s]%l.length]:null}
 function rotateTurns(){for(const s of [0,1]){const l=teamPlayers(s);if(!l.length)continue;const a=activePlayer(s);l.forEach(p=>{try{p.conn.send({t:'turn',on:p===a,team:s,name:a.name})}catch(e){}})}}
 function notify(s,msg){const a=activePlayer(s);if(a)try{a.conn.send(msg)}catch(e){}}
@@ -778,7 +778,7 @@ try{PH=PhoneHost({game:'badminton',button:$('phone'),phoneUrl:'raket3.html?room=
  intro:'Imbas kod QR dengan kamera telefon, kemudian hayun telefon macam raket! Pemain dalam pasukan yang sama bergilir setiap mata. Lawan Komputer: semua telefon jadi pasukan Harimau melawan komputer.',
  onJoin(){drawBoard();rotateTurns()},onStart(){$('toast').hidden=true;begin(G.mode==='cpu'?'cpu':'phone')},onStop(){drawBoard()},onAnswer(){return true},
  onMessage(p,m){if(m.t!=='swing')return;const sd=sideOf(p);if(G.mode==='cpu'&&sd===1)return;const a=activePlayer(sd);if(a&&a!==p)return;swing(sd,!!m.drop,m.tap?null:clamp(+m.power||0,0,1),m.dir==null?null:clamp(+m.dir,-1,1),m.chop==null?null:!!m.chop)}})}catch(e){PH=null}
-window.__BM=G;window.__RP={startReplay,REPLAY,finish,point,get REC(){return REC}};window.__FAN={FAN,FANS,placeFans};
+window.__BM=G;window.__RP={startReplay,REPLAY,finish,point,get REC(){return REC},get PH(){return PH}};window.__FAN={FAN,FANS,placeFans};
 </script>
 <script src="../shared/menu-btn.js"></script>
 <script src="../shared/remote-host.js"></script>

@@ -69,16 +69,15 @@ $('go').onclick=async()=>{
  try{localStorage.setItem('krr-player',JSON.stringify({name,team}))}catch(e){}
  $('go').disabled=true;$('jstat').textContent='Joining…';
  try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Could not connect. Check your internet.';$('go').disabled=false;return}
- peer=new Peer();
- peer.on('open',()=>{
-  conn=peer.connect('srsc-rescue-'+room,{reliable:true});
-  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Could not find room '+room+'. Is phone mode on?';$('go').disabled=false}},9000);
-  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});$('join').hidden=true;$('play').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;$('stat').textContent='You are in! Look at the big screen.'});
-  conn.on('data',onMsg);
-  conn.on('close',()=>{$('stat').textContent='Disconnected. Scan the QR again to rejoin.';$('pads').innerHTML=''});
- });
- peer.on('error',e=>{$('jstat').textContent='Connection problem ('+e.type+'). Try again or switch to mobile data.';$('go').disabled=false});
+ try{if(!window.PhoneLink)await loadScript('../shared/phone-link.js')}catch(e){}
+ if(link)link.stop();
+ const failT=setTimeout(()=>{$('jstat').textContent='Could not find room '+room+' yet. Is phone mode on? (still trying…)';$('go').disabled=false},12000);
+ link=PhoneLink({id:'srsc-rescue-'+room,hello:()=>({t:'join',name,team}),onData:onMsg,
+  onOpen(first){clearTimeout(failT);conn=link.conn;$('join').hidden=true;$('play').hidden=false;$('me').textContent=(team?'🐘 ':'🐅 ')+name;$('stat').textContent=first?'You are in! Look at the big screen.':'Back in the game ✅'},
+  onStatus(st){if(st==='retry'&&$('join').hidden)$('stat').textContent='Reconnecting… 🔄'}});
+ link.start();
 };
+let link=null;
 function onMsg(m){
  if(!m||typeof m!=='object')return;
  if(m.t==='q'){qid=m.qid;done=false;$('stat').textContent='Listen… then tap the right picture!';
