@@ -367,7 +367,8 @@ try{PH=PhoneHost({game:'boling',button:$('phone'),phoneUrl:'phone.html?room=',in
  onRejoin(p){if(!members[p.team].includes(p))members[p.team].push(p);tellPhones()},
  onMessage(p,m){const cm=curMember(G.cur);
   if(m.t==='move'&&p===cm&&G.state==='aim'){nudge(m.d>0?.06:-.06)}
-  if(m.t==='bowl'&&p===cm&&G.state==='aim'){initAudio();throwBall(G.pos,clamp(+m.dir||0,-1,1),clamp(+m.power||.6,0,1),clamp(+m.spin||0,-1,1))}},
+  if(m.t==='angle'&&p===cm&&G.state==='aim'){G.dir=clamp(G.dir+(m.d>0?.12:-.12),-.6,.6)}
+  if(m.t==='bowl'&&p===cm&&G.state==='aim'){initAudio();throwBall(G.pos,clamp(G.dir+(+m.dir||0)*.3,-1,1),clamp(+m.power||.6,0,1),clamp(+m.spin||0,-1,1))}},   // like Switch Sports: aim is set before the throw; the swing itself only nudges it, a wrist twist curves it
  onStop(){members[0].length=members[1].length=0}})}catch(e){}
 window.__BW={G,pins,ball,world,throwBall,frames,status,begin,countDown};
 </script>

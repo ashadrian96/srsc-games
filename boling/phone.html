@@ -55,10 +55,10 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
 <div class="play" id="play" hidden>
   <div class="status" id="stat">Tunggu…</div>
   <div class="sub" id="sub"></div>
-  <div class="mv"><button id="mL">◀ Kiri</button><button id="mR">Kanan ▶</button></div>
+  <div class="mv"><button id="mL">◀ Kiri</button><button id="mR">Kanan ▶</button><button id="aL">↖ Condong</button><button id="aR">Condong ↗</button></div>
   <button class="hold" id="hold" disabled><span>🎳</span><b id="holdLbl">SEDIA</b><small id="holdS">tekan, kemudian hayun</small></button>
   <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-  <p class="tip">1. Tekan ◀ ▶ untuk gerak bola. 2. Tekan butang besar <b>SEDIA</b>. 3. Hayun tangan <b>dari belakang, ke bawah, ke depan</b> (macam menggelek bola). Bola dilepaskan sendiri! Pusing pergelangan tangan di hujung hayunan = bola melengkung.</p>
+  <p class="tip">1. Tekan ◀ ▶ untuk gerak bola, ↖ ↗ untuk arah (lihat anak panah di skrin). 2. Tekan butang besar <b>SEDIA</b>. 3. Hayun tangan <b>dari belakang, ke bawah, ke depan</b> (macam menggelek bola). Bola dilepaskan sendiri! Pusing pergelangan tangan di hujung hayunan = bola melengkung.</p>
 </div>
 <script>
 {
@@ -104,7 +104,7 @@ function startSwingRead(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;SWG.U=[UP.x/n,UP
 const dz=(v,d,full)=>Math.sign(v)*Math.max(0,Math.min(1,(Math.abs(v)-d)/(full-d)));
 function readSwing(from){const now=Date.now();let peak=0;const t0=from?from-300:now-900;for(const h of hist)if(h.t>=t0)peak=Math.max(peak,h.mag);
  const tw=SWG.twist.length?SWG.twist.reduce((a,b)=>a+b.g,0)/SWG.twist.length:0;
- return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:-dz(SWG.yaw,12,55),spin:dz(tw,180,650)*.8,peak,yaw:SWG.yaw,tw}}
+ return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:-dz(SWG.yaw,20,90),spin:dz(tw,180,650)*.8,peak,yaw:SWG.yaw,tw}}
 // ---- the big button is a toggle: tap once to get ready, then swing (the ball goes by itself); tap again to throw at once ----
 let armed=false,sw={t:0,peak:0,low:0},armTO=null;
 function arm(){armed=true;sw={t:0,peak:0,low:0};startSwingRead();$('hold').classList.add('on');$('holdLbl').textContent='HAYUN!';$('holdS').textContent='hayun tangan ke depan sekarang';stat('Hayun sekarang! 🎳','Bola akan dilepaskan sendiri');buzz(30);
@@ -117,6 +117,7 @@ function release(manual){if(!armed)return;const s=readSwing(sw.t);disarm();
 function send(s){window.__bw&&(window.__bw.last={dir:+(+s.dir).toFixed(2),spin:+(+s.spin).toFixed(2),power:+(+s.power).toFixed(2),yaw:s.yaw&&+s.yaw.toFixed(1),tw:s.tw&&Math.round(s.tw)});if(!myTurn)return;
  link&&link.send({t:'bowl',power:+s.power.toFixed(2),dir:+s.dir.toFixed(2),spin:+s.spin.toFixed(2)});myTurn=false;$('hold').disabled=true;stat('Bola bergolek! 🎳','Lihat skrin besar');buzz([30,30,80])}
 const hb=$('hold');hb.addEventListener('click',tap);hb.addEventListener('contextmenu',e=>e.preventDefault());
+$('aL').onclick=()=>{if(myTurn){link&&link.send({t:'angle',d:-1});buzz(10)}};$('aR').onclick=()=>{if(myTurn){link&&link.send({t:'angle',d:1});buzz(10)}};
 $('mL').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:-1});buzz(10)}};$('mR').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:1});buzz(10)}};
 // keep the screen awake while playing (a locked phone stops sending motion)
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
