@@ -107,7 +107,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
    <li>Anak panah bergerak: tekan sekali lagi untuk pilih <b>arah</b>.</li>
    <li>Meter naik turun: tekan sekali lagi untuk pilih <b>kuasa</b>. Bola pun bergolek!</li>
    <li>Jatuhkan semua 10 pin dengan bola pertama = <b>STRIKE ✖</b>. Dengan dua bola = <b>SPARE /</b>.</li>
-   <li>Telefon: tahan butang, <b>hayun tangan dari bawah ke depan</b> (macam menggelek bola), lepaskan butang. Pusing pergelangan tangan untuk bola melengkung.</li>
+   <li>Telefon: tekan butang <b>SEDIA</b>, kemudian <b>hayun tangan dari belakang ke depan</b> (macam menggelek bola). Bola dilepaskan sendiri! Pusing pergelangan tangan untuk bola melengkung.</li>
   </ol></div>
 </div>
 <script src="../phone-host.js"></script>
@@ -278,7 +278,7 @@ function startTurn(newFrame){const st=status(G.rolls[G.cur],G.N);
  G.state='aim';G.pos=0;G.dir=0;G.spin=0;G.phase=0;G.standingBefore=pins.filter(p=>!p.out).length;
  ball.mesh.material.map=BALLS[G.cur];ball.mesh.material.needsUpdate=true;resetBall();
  const tb=$('turn');tb.hidden=false;tb.innerHTML=`${TEAM[G.cur].em} ${bowlerName(G.cur)}<small>Bingkai ${Math.min(st.f+1,G.N)} · Bola ${st.ball+1}</small>`;
- const cpu=G.mode==='cpu'&&G.cur===1;hint(cpu?'Giliran komputer…':(G.mode==='phone'&&curMember(G.cur))?'📱 '+bowlerName(G.cur)+': tahan butang dan hayun telefon!':'◀ ▶ gerak bola · Space / BALING untuk pilih arah');
+ const cpu=G.mode==='cpu'&&G.cur===1;hint(cpu?'Giliran komputer…':(G.mode==='phone'&&curMember(G.cur))?'📱 '+bowlerName(G.cur)+': tekan SEDIA dan hayun telefon!':'◀ ▶ gerak bola · Space / BALING untuk pilih arah');
  drawBoard();tellPhones();if(cpu)cpuTurn()}
 function resetBall(){ball.b.type=CANNON.Body.KINEMATIC;ball.b.mass=0;ball.b.updateMassProperties();ball.b.position.set(G.pos,BR,.9);ball.b.velocity.setZero();ball.b.angularVelocity.setZero();ball.b.quaternion.setFromEuler(0,0,0);ball.b.collisionFilterMask=-1}
 function press(){initAudio();if(G.state!=='aim'||(G.mode==='cpu'&&G.cur===1))return;

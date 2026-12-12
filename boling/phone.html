@@ -56,15 +56,15 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
   <div class="status" id="stat">Tunggu…</div>
   <div class="sub" id="sub"></div>
   <div class="mv"><button id="mL">◀ Kiri</button><button id="mR">Kanan ▶</button></div>
-  <button class="hold" id="hold" disabled><span>🎳</span>TAHAN<small id="holdS">hayun, kemudian lepas</small></button>
+  <button class="hold" id="hold" disabled><span>🎳</span><b id="holdLbl">SEDIA</b><small id="holdS">tekan, kemudian hayun</small></button>
   <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-  <p class="tip">1. Tekan ◀ ▶ untuk gerak bola. 2. <b>Tahan</b> butang besar. 3. Hayun tangan <b>dari belakang, ke bawah, ke depan</b> (macam menggelek bola). 4. <b>Lepaskan</b> butang semasa tangan di depan. Pusing pergelangan tangan semasa melepas = bola melengkung.</p>
+  <p class="tip">1. Tekan ◀ ▶ untuk gerak bola. 2. Tekan butang besar <b>SEDIA</b>. 3. Hayun tangan <b>dari belakang, ke bawah, ke depan</b> (macam menggelek bola). Bola dilepaskan sendiri! Pusing pergelangan tangan di hujung hayunan = bola melengkung.</p>
 </div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const room=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
-let team=0,myTurn=false,motionOk=false,link=null,holding=false,holdT=0;
+let team=0,myTurn=false,motionOk=false,link=null;
 try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('name').value=s.name||'';if(s.team===1)pickTeam(1)}}catch(e){}
 function pickTeam(t){team=t;document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===t))}
 document.querySelectorAll('.tm').forEach(b=>b.onclick=()=>pickTeam(+b.dataset.t));
@@ -81,19 +81,28 @@ function onMotion(e){const now=Date.now();let x,y,z;
  if(e.acceleration&&e.acceleration.x!=null){x=e.acceleration.x;y=e.acceleration.y;z=e.acceleration.z}
  else if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;gx=gx*.9+a.x*.1;gy=gy*.9+a.y*.1;gz=gz*.9+a.z*.1;x=a.x-gx;y=a.y-gy;z=a.z-gz}else return;
  const R=e.rotationRate||{},mag=Math.hypot(x,y,z);hist.push({t:now,mag,w:[R.beta||0,R.gamma||0,R.alpha||0]});while(hist.length&&now-hist[0].t>1200)hist.shift();
- if(holding)$('meter').style.width=Math.min(100,mag/30*100)+'%'}
-function readSwing(){const now=Date.now(),n=Math.hypot(UP.x,UP.y,UP.z)||1,u=[UP.x/n,UP.y/n,UP.z/n];let peak=0,yaw=0,twist=0,tn=0;
- for(const h of hist){if(now-h.t>900)continue;peak=Math.max(peak,h.mag);
+ if(armed){$('meter').style.width=Math.min(100,mag/30*100)+'%';
+  // the throw lets go by itself: once the swing has started (strong movement) and then eases off at the front
+  if(mag>9){if(!sw.t)sw.t=now;sw.peak=Math.max(sw.peak,mag);sw.low=0}
+  else if(sw.t){if(!sw.low)sw.low=now;if(now-sw.low>120&&sw.peak>9)release()}
+  if(sw.t&&now-sw.t>1500)release()}}
+function readSwing(from){const now=Date.now(),n=Math.hypot(UP.x,UP.y,UP.z)||1,u=[UP.x/n,UP.y/n,UP.z/n];let peak=0,yaw=0,twist=0,tn=0;
+ const t0=from?from-300:now-900;for(const h of hist){if(h.t<t0)continue;peak=Math.max(peak,h.mag);
   if(now-h.t<450)yaw+=(h.w[0]*u[0]+h.w[1]*u[1]+h.w[2]*u[2])/60;          // turning round the up axis = aiming left/right (degrees, ~60 Hz)
   if(now-h.t<200){twist+=h.w[1];tn++}}                                       // rolling round the phone's long side = wrist twist = curve
  return {power:Math.max(.2,Math.min(1,(peak-4)/20)),dir:Math.max(-1,Math.min(1,-yaw/35)),spin:tn?Math.max(-1,Math.min(1,twist/tn/320)):0,peak}}
-// ---- the big hold button ----
-function down(e){e.preventDefault();if(!myTurn||holding)return;holding=true;holdT=Date.now();$('hold').classList.add('on');$('holdS').textContent='hayun… lepaskan di depan!';buzz(20)}
-function up(e){e&&e.preventDefault();if(!holding)return;holding=false;$('hold').classList.remove('on');$('holdS').textContent='hayun, kemudian lepas';$('meter').style.width='0%';
- if(!myTurn)return;let s=motionOk?readSwing():{power:.7,dir:0,spin:0,peak:20};
- if(motionOk&&s.peak<6){stat('Hayun lebih kuat! 💪','Tahan butang, hayun tangan, kemudian lepas');buzz(200);return}   // no real swing: do not waste the ball
+// ---- the big button is a toggle: tap once to get ready, then swing (the ball goes by itself); tap again to throw at once ----
+let armed=false,sw={t:0,peak:0,low:0},armTO=null;
+function arm(){armed=true;sw={t:0,peak:0,low:0};$('hold').classList.add('on');$('holdLbl').textContent='HAYUN!';$('holdS').textContent='hayun tangan ke depan sekarang';stat('Hayun sekarang! 🎳','Bola akan dilepaskan sendiri');buzz(30);
+ clearTimeout(armTO);armTO=setTimeout(()=>{if(armed){disarm();stat('Tekan butang dan cuba lagi 🙂','')}},9000)}
+function disarm(){armed=false;clearTimeout(armTO);$('hold').classList.remove('on');$('holdLbl').textContent='SEDIA';$('holdS').textContent='tekan, kemudian hayun';$('meter').style.width='0%'}
+function tap(e){e.preventDefault();if(!myTurn)return;if(!motionOk){send({power:.7,dir:0,spin:0});return}if(!armed)arm();else release(true)}
+function release(manual){if(!armed)return;const s=readSwing(sw.t);disarm();
+ if(s.peak<6){if(manual){send({power:.45,dir:0,spin:0});return}stat('Hayun lebih kuat! 💪','Tekan butang dan cuba lagi');buzz(200);return}   // no real swing: don't waste the ball
+ send(s)}
+function send(s){if(!myTurn)return;
  link&&link.send({t:'bowl',power:+s.power.toFixed(2),dir:+s.dir.toFixed(2),spin:+s.spin.toFixed(2)});myTurn=false;$('hold').disabled=true;stat('Bola bergolek! 🎳','Lihat skrin besar');buzz([30,30,80])}
-const hb=$('hold');hb.addEventListener('pointerdown',down);hb.addEventListener('pointerup',up);hb.addEventListener('pointercancel',up);hb.addEventListener('pointerleave',up);hb.addEventListener('contextmenu',e=>e.preventDefault());
+const hb=$('hold');hb.addEventListener('click',tap);hb.addEventListener('contextmenu',e=>e.preventDefault());
 $('mL').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:-1});buzz(10)}};$('mR').onclick=()=>{if(myTurn){link&&link.send({t:'move',d:1});buzz(10)}};
 // keep the screen awake while playing (a locked phone stops sending motion)
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
@@ -107,19 +116,19 @@ $('go').onclick=async()=>{keepAwake();
  try{if(!window.PhoneLink)await loadScript('../shared/phone-link.js')}catch(e){}
  let failT=setTimeout(()=>{$('jstat').textContent='Bilik '+room+' tidak dijumpai lagi. Mod telefon sudah dibuka? (masih mencuba…)';$('go').disabled=false},12000);
  const onData=m=>{if(!m||typeof m!=='object')return;
-  if(m.t==='turn'){myTurn=!!m.on;$('hold').disabled=!myTurn;if(m.team!=null&&!myTurn)document.body.className='t'+team;
-   stat(m.on?'GILIRAN KAMU! 🎳':'Tunggu giliran…',m.on?(motionOk?'Tahan butang, hayun, lepaskan!':'Tekan butang untuk membaling'):'Sekarang: '+(m.team?'🐘 ':'🐅 ')+m.name);if(m.on)buzz([60,40,60])}
+  if(m.t==='turn'){myTurn=!!m.on;$('hold').disabled=!myTurn;if(!myTurn)disarm();if(m.team!=null&&!myTurn)document.body.className='t'+team;
+   stat(m.on?'GILIRAN KAMU! 🎳':'Tunggu giliran…',m.on?(motionOk?'Tekan SEDIA, kemudian hayun!':'Tekan butang untuk membaling'):'Sekarang: '+(m.team?'🐘 ':'🐅 ')+m.name);if(m.on)buzz([60,40,60])}
   else if(m.t==='result'){stat(m.strike?'STRIKE! ✖ 🎉':m.spare?'SPARE! / 🎉':m.n+' pin jatuh',m.strike||m.spare?'Hebat!':'');buzz(m.strike?[80,50,80,50,200]:80)}
   else if(m.t==='win'){stat(m.team===team?'PASUKAN KAMU JUARA! 🏆':m.team<0?'Seri! 🤝':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}};
  link=PhoneLink({id:'srsc-boling-'+room,hello:()=>({t:'join',name,team}),onData,
   onOpen(first){clearTimeout(failT);
    if(first){{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: avoids 'Undo Typing' when the phone is swung */
-    $('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;$('me').textContent=(team?'🐘 ':'🐅 ')+name;if(!motionOk)$('holdS').textContent='tekan untuk membaling'}
+    $('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;$('me').textContent=(team?'🐘 ':'🐅 ')+name;if(!motionOk){$('holdLbl').textContent='BALING';$('holdS').textContent='tekan untuk membaling'}}
    stat(first?'Kamu dah masuk!':'Bersambung semula ✅',first?'Tunggu giliran kamu.':'Teruskan bermain!')},
-  onStatus(st){if(st==='retry'&&$('join').hidden){myTurn=false;$('hold').disabled=true;stat('Menyambung semula… 🔄','Jangan tutup halaman ini')}}});
+  onStatus(st){if(st==='retry'&&$('join').hidden){myTurn=false;disarm();$('hold').disabled=true;stat('Menyambung semula… 🔄','Jangan tutup halaman ini')}}});
  link.start()};
-window.__bw={readSwing,hist,get link(){return link}};
+window.__bw={readSwing,hist,onMotion,get link(){return link},get motionOk(){return motionOk},set motionOk(v){motionOk=v}};
 }
 </script>
 </body>
