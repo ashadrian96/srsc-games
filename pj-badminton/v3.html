@@ -464,6 +464,7 @@ const shuttle=new THREE.Group();
    Quill:new THREE.MeshStandardMaterial({color:0xf4f1ea,roughness:.6}),Thread:new THREE.MeshStandardMaterial({map:bandT,roughness:.9})};
   const old=[...shuttle.children];g.scene.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';o.material=MT[n]||MT.Quill;o.castShadow=true}});
   old.forEach(o=>o.visible=false);shuttle.add(g.scene);window.__SHUTTLE=true}).catch(e=>console.warn('shuttle model',e))}
+shuttle.scale.setScalar(1.25);   // a touch bigger so it reads at a distance
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
 const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
@@ -604,7 +605,7 @@ function swing(side,drop,power,dir,chop){
  if(G.rally>=8&&G.rally%4===0)setTimeout(()=>{pop('🔥 Rali Panas! '+G.rally,'#ff9f1c');vox('rally')},450);
  BDIR=new THREE.Vector3(0,.35,side?1:-1).normalize();   // 3) sparks fly the way the shuttle goes
  const nc=SHOT_COL[shotType({kind})];P[side].swKind=kind==='weak'||kind==='lob'?'clear':kind;P[side].swDur={smash:330,drop:540,clear:400,lob:420,weak:420}[kind];
- if(kind==='smash'){G.smashT=performance.now();sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side);vox('smash')}
+ if(kind==='smash'){G.smashT=performance.now();G.punch=1;sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side);vox('smash')}
  else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a');vox('weak',.7)}
  else if(kind==='drop'){sfx.soft();burst(hp,nc,6,2);word(side,'LEMBUT','#bff4ff')}
  else if(kind==='lob'){sfx.hit();burst(hp,nc,8,3);word(side,(p<.84?'AWAL':p>1?'LEWAT':'Hayun lemah')+' → bola tinggi','#ffe08a')}
@@ -633,6 +634,43 @@ const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now(
 function moveTo(k,x,z,ms){ms=Math.max(120,ms);let mx=(k.vx||0)*ms,mz=(k.vz||0)*ms;const m=Math.hypot(mx,mz);if(m>1.1){mx*=1.1/m;mz*=1.1/m}   // carry current speed into the new path: no sudden stops or turns
  k.tx=x;k.tz=z;k.mv={x0:k.x,z0:k.z,mx,mz,t0:performance.now(),ms}}
 const E=(cur,tgt,a)=>cur+(tgt-cur)*a,eo=q=>1-(1-q)*(1-q),eio=q=>q<.5?2*q*q:1-2*(1-q)*(1-q);
+/* ---------- Hand-keyed strokes (full body, like an animator's keyframes) ----------
+ channels: a/e = racket shoulder/elbow, az = racket arm out, tw = chest turn, tx = lean, la/le = free arm,
+ w/wy = wrist snap/face, by = body height, bz = body tilt, hR/kR hL/kL = right/left hip & knee, ry = hop (root height)
+ Each stroke: load -> contact (must match CONTACT, so the racket meets the shuttle) -> follow-through -> recover. */
+const C_=CONTACT;
+const CLIPS={
+ clear:[ {t:0,  a:-3.3,e:-1.25,az:-.25,tw:-.75,tx:-.05,la:-2.8,le:-.1,w:.85,wy:0,by:-.1,bz:.08,hR:-.15,kR:.95,hL:-.55,kL:.55,ry:0},
+         {t:.15,a:C_.a,e:C_.e,az:-.2,tw:.05,tx:.08,la:-1.3,le:-.5,w:0,wy:0,by:.03,bz:-.04,hR:-.05,kR:.15,hL:-.35,kL:.2,ry:.03,ease:'in'},
+         {t:.42,a:-.35,e:0,az:-.15,tw:.6,tx:.3,la:-.25,le:-.4,w:-.65,wy:0,by:-.07,bz:-.1,hR:-.75,kR:.7,hL:.35,kL:.35,ry:0,ease:'out'},
+         {t:.75,a:-1.6,e:-.9,az:-.3,tw:.1,tx:.18,la:-.9,le:-.8,w:-.1,wy:0,by:-.08,bz:0,hR:-.45,kR:.75,hL:-.35,kL:.75,ry:0},
+         {t:1,  a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0}],
+ smash:[ {t:0,  a:-3.45,e:-1.35,az:-.2,tw:-.85,tx:-.3,la:-3.0,le:-.05,w:1.15,wy:0,by:0,bz:.1,hR:.25,kR:1.1,hL:-.7,kL:1.0,ry:0},
+         {t:.15,a:C_.a,e:C_.e,az:-.1,tw:.1,tx:.05,la:-1.0,le:-.6,w:0,wy:0,by:0,bz:-.05,hR:.35,kR:.5,hL:-.75,kL:.9,ry:0,ease:'in'},
+         {t:.4, a:.2,e:-.05,az:-.05,tw:.9,tx:.55,la:-.15,le:-.5,w:-1.2,wy:0,by:0,bz:-.12,hR:-.85,kR:1.0,hL:.45,kL:.45,ry:0,ease:'out'},
+         {t:.72,a:-1.3,e:-.7,az:-.25,tw:.25,tx:.3,la:-.7,le:-.7,w:-.3,wy:0,by:-.16,bz:0,hR:-.7,kR:1.05,hL:-.15,kL:.9,ry:0},
+         {t:1,  a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0}],
+ drop:[  {t:0,  a:-3.2,e:-1.2,az:-.25,tw:-.6,tx:0,la:-2.6,le:-.15,w:.6,wy:0,by:-.07,bz:.05,hR:-.2,kR:.85,hL:-.5,kL:.5,ry:0},
+         {t:.2, a:C_.a,e:C_.e,az:-.2,tw:0,tx:.08,la:-1.3,le:-.5,w:0,wy:-.3,by:.01,bz:0,hR:-.1,kR:.25,hL:-.35,kL:.25,ry:.02,ease:'in'},
+         {t:.5, a:-1.35,e:-.55,az:-.2,tw:.2,tx:.2,la:-.6,le:-.5,w:-.15,wy:.55,by:-.05,bz:0,hR:-.6,kR:.6,hL:.15,kL:.35,ry:0},
+         {t:1,  a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0}],
+ serve:[ {t:0,  a:.5,e:-.25,az:-.3,tw:-.45,tx:.25,la:-1.2,le:-.6,w:.6,wy:0,by:-.14,bz:.05,hR:.1,kR:.9,hL:-.7,kL:.7,ry:0},
+         {t:.22,a:-1.4,e:-.5,az:-.25,tw:0,tx:.12,la:-.7,le:-.5,w:0,wy:0,by:-.05,bz:0,hR:-.1,kR:.45,hL:-.6,kL:.45,ry:0,ease:'in'},
+         {t:.55,a:-2.2,e:-.4,az:-.2,tw:.35,tx:.05,la:-.4,le:-.4,w:-.5,wy:0,by:-.02,bz:-.05,hR:-.55,kR:.35,hL:-.2,kL:.3,ry:0,ease:'out'},
+         {t:1,  a:-1.85,e:-1,az:-.35,tw:0,tx:.16,la:-1.05,le:-.9,w:0,wy:0,by:-.09,bz:0,hR:-.4,kR:.78,hL:-.4,kL:.78,ry:0}]};
+CLIPS.weak=CLIPS.clear;CLIPS.lob=CLIPS.clear;
+const CH_KEYS=['a','e','az','tw','tx','la','le','w','wy','by','bz','hR','kR','hL','kL','ry'];
+const _pose={};
+function clipPose(clip,s){let j=0;while(j<clip.length-2&&clip[j+1].t<=s)j++;const A0=clip[j],B0=clip[j+1];let q=clamp((s-A0.t)/(B0.t-A0.t),0,1);
+ q=B0.ease==='in'?q*q*(3-2*q)*.4+q*q*.6:B0.ease==='out'?1-(1-q)*(1-q)*(1-q):q*q*(3-2*q);   // 'in' = accelerate into contact, 'out' = burst then settle
+ for(const c of CH_KEYS)_pose[c]=lerp(A0[c],B0[c],q);return _pose}
+function playClip(k,i,s,dt){const clip=CLIPS[k.swKind]||CLIPS.clear,p=clipPose(clip,s);
+ const wgt=Math.min(1,s/.04)*(s>.8?1-(s-.8)/.2:1);   // ease in from the current pose, hand back to the procedural one at the end
+ const W=(o,ax,v)=>{o[ax]=lerp(o[ax],v,wgt)};
+ const R=k.arms[0],L=k.arms[1];W(R.sh.rotation,'x',p.a);W(R.sh.rotation,'z',p.az);W(R.el.rotation,'x',p.e);W(L.sh.rotation,'x',p.la);W(L.el.rotation,'x',p.le);
+ W(k.torso.rotation,'y',p.tw);W(k.torso.rotation,'x',p.tx);W(k.rk.rotation,'x',p.w);W(k.rk.rotation,'y',p.wy);
+ W(k.body.rotation,'z',p.bz*(i?-1:1));if(!(k.jump>0)){W(k.body.position,'y',p.by);k.root.position.y+=p.ry*wgt}
+ const [Rl,Ll]=k.legs;if(k.swKind==='smash'||!(k.jump>0)){W(Rl.hip.rotation,'x',p.hR);W(Rl.knee.rotation,'x',p.kR);W(Ll.hip.rotation,'x',p.hL);W(Ll.knee.rotation,'x',p.kL)}}
 function animKid(k,i,dt,t){
  const px=k.x,pz=k.z;
  if(k.mv){const q=Math.min(1,(t-k.mv.t0)/k.mv.ms),q2=q*q,q3=q2*q,h00=2*q3-3*q2+1,h10=q3-2*q2+q,h01=-2*q3+3*q2;   // Hermite path: starts at the current velocity, ends at rest
@@ -704,6 +742,7 @@ function animKid(k,i,dt,t){
   k.body.position.y=E(k.body.position.y,-.3*q*(k.fall>.25?1:k.fall*4),F2);k.body.rotation.x=E(k.body.rotation.x,.5*q,F2);k.body.rotation.z=E(k.body.rotation.z,.12*Math.sin(t/60)*k.fall,F2);
   const [Rl,Ll]=k.legs;Rl.hip.rotation.x=E(Rl.hip.rotation.x,-1.3,F2);Rl.knee.rotation.x=E(Rl.knee.rotation.x,1.8,F2);Ll.hip.rotation.x=E(Ll.hip.rotation.x,.2,F2);Ll.knee.rotation.x=E(Ll.knee.rotation.x,1.5,F2);
   k.arms[0].sh.rotation.x=E(k.arms[0].sh.rotation.x,-.9+Math.sin(t/70)*.4,F2);k.arms[1].sh.rotation.x=E(k.arms[1].sh.rotation.x,-1.4-Math.sin(t/70)*.4,F2);k.head.rotation.x=E(k.head.rotation.x,.3,F2)}
+ if(k.swing>0&&ready)playClip(k,i,1-k.swing,dt);   // hand-keyed full-body stroke on top of the procedural pose
  if((k.cheer>0||k.sad>0)&&k.celeb){const C=k.celeb,F2=A*1.8,R=k.arms[0],Lf=k.arms[1],[Rl,Ll]=k.legs,base=i?0:Math.PI;
   if(C==='pump'){const pm=Math.max(0,Math.sin(t/110));R.sh.rotation.x=E(R.sh.rotation.x,-2.2-pm*.7,F2);R.el.rotation.x=E(R.el.rotation.x,-1.5+pm*.6,F2);Lf.sh.rotation.x=E(Lf.sh.rotation.x,-.35,F2);Lf.sh.rotation.z=E(Lf.sh.rotation.z,.95,F2);Lf.el.rotation.x=E(Lf.el.rotation.x,-1.7,F2);k.root.position.y=Math.abs(Math.sin(t/220))*.08}
   else if(C==='spin'){const q=Math.min(1,(performance.now()-(k.spin0||0))/900);k.root.rotation.set(0,base+eio(q)*Math.PI*2,0);k.root.position.y=Math.sin(q*Math.PI)*.45}
@@ -748,7 +787,8 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
  const ease=1-Math.exp(-dt/260);
  if(SPLIT.on){camera.fov=56;camera.position.x+=(P[0].x*.55-camera.position.x)*ease;camera.position.y=3.1;camera.position.z+=(P[0].z+5.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.35,1.2,-2.5);
   cam1.position.x+=(P[1].x*.55-cam1.position.x)*ease;cam1.position.y=3.1;cam1.position.z+=(P[1].z-5.6-cam1.position.z)*ease;cam1.lookAt(cam1.position.x*.35,1.2,2.5)}
- else{camera.fov=46;camera.position.x+=(P[0].x*.45-camera.position.x)*ease;camera.position.y=3.4;camera.position.z+=(11.6-camera.position.z)*ease;camera.lookAt(camera.position.x*.3,1.3,-1.5)}
+ else{G.punch=Math.max(0,(G.punch||0)-dt/380);camera.fov=45-Math.sin(Math.min(1,G.punch)*Math.PI)*5;   // smash = quick zoom-punch (no flashing)
+ camera.position.x+=(P[0].x*.5-camera.position.x)*ease;camera.position.y=3.05;camera.position.z+=(P[0].z*.25+9.75-camera.position.z)*ease;camera.lookAt(camera.position.x*.3,1.45,-1.5)}   // closer + lower: characters fill more of the screen
  if(shake>0){const k2=shake*shake;camera.rotateZ(Math.sin(t/22)*.012*k2);camera.rotateX(Math.sin(t/31)*.01*k2);if(SPLIT.on){cam1.rotateZ(Math.sin(t/22)*.012*k2)}shake=Math.max(0,shake-dt/320)}
  if(G.state==='serve'||G.state==='serving'){shuttle.visible=true;const h=handPos(P[G.server]);shuttle.position.set(h.x+(G.server?.2:-.2),h.y+.35,h.z+(G.server?.3:-.3));shuttle.rotation.set(-Math.PI/2,0,0);ring.visible=false;updRibbon(null,0,0,false);
 }
