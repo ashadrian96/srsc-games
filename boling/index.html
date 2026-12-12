@@ -203,9 +203,9 @@ for(const s of [-1,1])for(const k of [1,2])for(const sp of SPOTS){const m=pinMes
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);
 const mLane=new CANNON.Material('lane'),mBall=new CANNON.Material('ball'),mPin=new CANNON.Material('pin'),mWall=new CANNON.Material('wall');
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mLane,{friction:.04,restitution:.05}));   // oiled lane: the ball skids, then rolls
-world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.35,restitution:.15}));
-world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,restitution:.5}));   // near-zero: the rolling ball must not 'climb' the pins
-world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.25,restitution:.5}));
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.25,restitution:.2}));
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,restitution:.65}));   // near-zero: the rolling ball must not 'climb' the pins
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.2,restitution:.6}));
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mWall,{friction:.2,restitution:.55}));
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mWall,{friction:.1,restitution:.3}));
 function sbox(hx,hy,hz,x,y,z,mat){const b=new CANNON.Body({mass:0,material:mat});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);world.addBody(b);return b}
@@ -214,14 +214,16 @@ for(const s of [-1,1]){sbox(.12,.05,(L+1)/2,s*(W/2+.12),-.13,-(L+1)/2,mLane);   
  sbox(.03,.8,(L+3)/2,s*(W/2+.29),.6,-(L+3)/2+.5,mWall)}                       // walls between lanes / kickbacks
 sbox(2,.1,1.2,0,-.75,-L-1.6,mLane);sbox(2,1,.05,0,.3,-L-1.75,mWall);           // pit floor and back cushion
 // pins: tapered cylinder, centre of mass low like a real pin (1.5 kg)
-const pins=[];
+const pins=[],PCG=.145;
 for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.5,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
- b.addShape(new CANNON.Cylinder(.058,.05,.22,12),new CANNON.Vec3(0,.01,0));    // belly (body origin at .1 m: low centre of mass)
- b.addShape(new CANNON.Cylinder(.028,.045,.14,10),new CANNON.Vec3(0,.19,0));   // neck
- b.addShape(new CANNON.Sphere(.03),new CANNON.Vec3(0,.245,0));                  // head
+ // shaped like a real USBC pin: narrow base (5.2 cm across), widest 12.1 cm at 11.4 cm up, centre of gravity ~14.5 cm up (= body origin)
+ b.addShape(new CANNON.Cylinder(.0605,.026,.114,12),new CANNON.Vec3(0,.057-PCG,0));   // base -> belly (a narrow foot: tips over easily)
+ b.addShape(new CANNON.Cylinder(.023,.0605,.14,12),new CANNON.Vec3(0,.184-PCG,0));    // belly -> neck
+ b.addShape(new CANNON.Cylinder(.031,.023,.08,10),new CANNON.Vec3(0,.294-PCG,0));     // neck -> head
+ b.addShape(new CANNON.Sphere(.03),new CANNON.Vec3(0,.35-PCG,0));
  world.addBody(b);const mesh=pinMesh();scene.add(mesh);const p={b,mesh,i,down:false,out:false};
  b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>.6)sfx.clack(v)});pins.push(p)}
-function setPin(p,x,z,standing=true){p.b.position.set(x,.1,z);p.b.quaternion.set(0,0,0,1);p.b.velocity.setZero();p.b.angularVelocity.setZero();p.out=!standing;p.down=false;p.mesh.visible=standing;
+function setPin(p,x,z,standing=true){p.b.position.set(x,PCG,z);p.b.quaternion.set(0,0,0,1);p.b.velocity.setZero();p.b.angularVelocity.setZero();p.out=!standing;p.down=false;p.mesh.visible=standing;
  if(standing){p.b.collisionFilterMask=-1;p.b.type=CANNON.Body.DYNAMIC;p.b.mass=1.5;p.b.updateMassProperties();p.b.wakeUp()}else{p.b.position.set(0,-5,-30-p.i);p.b.type=CANNON.Body.STATIC;p.b.mass=0;p.b.updateMassProperties();p.b.collisionFilterMask=0}}
 function rackAll(){pins.forEach((p,i)=>setPin(p,SPOTS[i].x,SPOTS[i].z,true))}
 // ball
@@ -287,7 +289,7 @@ function press(){initAudio();if(G.state!=='aim'||(G.mode==='cpu'&&G.cur===1))ret
  else if(G.phase===2){$('meter').hidden=true;throwBall(G.pos,G.dir,G.power,0)}}
 function nudge(d){if(G.state!=='aim'||G.phase>0)return;G.pos=clamp(G.pos+d,-.42,.42);resetBall()}
 function throwBall(pos,dir,power,spin){G.state='roll';hint('');G.pos=pos;G.spin=clamp(spin,-1,1);
- const v=lerp(5.2,10.5,clamp(power,0,1)),a=dir*.055;
+ const v=lerp(6.2,10.5,clamp(power,0,1)),a=dir*.055;
  ball.b.type=CANNON.Body.DYNAMIC;ball.b.mass=6.5;ball.b.updateMassProperties();ball.b.position.set(pos,BR+.002,.25);ball.b.velocity.set(Math.sin(a)*v,0,-Math.cos(a)*v);ball.b.angularVelocity.set(-v/BR*.25,0,0);ball.b.wakeUp();
  G.simT=0;G.rollT=0;G.reached=0;sfx.release();arrow.visible=false;tellPhones()}
 function cpuTurn(){const sk=[.55,.75,.9][G.diff];setTimeout(()=>{if(G.state!=='aim'||G.cur!==1)return;
@@ -307,7 +309,7 @@ function settle(){const n=countDown(),t=G.cur,st0=status(G.rolls[t],G.N),first=s
  if(PH&&PH.on){const cm=curMember(t);if(cm)sendTo(cm,{t:'result',n,strike,spare})}
  const turnOver=st.done||st.f!==st0.f;
  setTimeout(()=>{
-  if(turnOver||st.rack){rackAll()}else pins.forEach(p=>{if(p.down)setPin(p,0,0,false);else{p.b.velocity.setZero();p.b.angularVelocity.setZero();const e=new CANNON.Vec3();p.b.quaternion.toEuler(e);p.b.quaternion.setFromEuler(0,e.y,0);p.b.position.y=.1}});
+  if(turnOver||st.rack){rackAll()}else pins.forEach(p=>{if(p.down)setPin(p,0,0,false);else{p.b.velocity.setZero();p.b.angularVelocity.setZero();const e=new CANNON.Vec3();p.b.quaternion.toEuler(e);p.b.quaternion.setFromEuler(0,e.y,0);p.b.position.y=PCG}});
   if(turnOver){if(G.mode==='phone')G.memberIdx[t]++;
    const o=1-t;const so=status(G.rolls[o],G.N);
    if(st.done&&so.done)return finish();
@@ -339,7 +341,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
  else arrow.visible=false;
  // sync meshes
  ball.mesh.position.copy(ball.b.position);ball.mesh.quaternion.copy(ball.b.quaternion);
- for(const p of pins){if(p.out)continue;p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion);p.mesh.translateY(-.1)}
+ for(const p of pins){if(p.out)continue;p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion);p.mesh.translateY(-PCG)}
  // camera: behind the ball, follow it down the lane, then watch the pins
  const bz=ball.b.position.z;let cz,cy,lz;
  if(G.state==='roll'||G.state==='settle'){cz=Math.max(bz+2.2,-L+4.2);cy=lerp(1.0,1.15,clamp(-bz/L,0,1));lz=Math.min(bz-3,-L)}else{cz=3.0;cy=1.3;lz=-8}
