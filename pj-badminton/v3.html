@@ -130,7 +130,15 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
     <div class="side h"><button class="hit" data-s="0" data-d="0">🏸 Pukul<small>Harimau · A</small></button><button class="hit soft" data-s="0" data-d="1">🪶 Lembut<small>S</small></button><div class="who" id="wH"></div></div>
     <div class="side g"><button class="hit" data-s="1" data-d="0">🏸 Pukul<small>Gajah · L</small></button><button class="hit soft" data-s="1" data-d="1">🪶 Lembut<small>K</small></button><div class="who" id="wG"></div></div>
   </div>
-  <p class="how"><b>Cara main:</b> pukul bila bulu tangkis sampai dalam bulatan (bulatan membesar = tepat!). <b>Warna bulu tangkis:</b> 🔵 biru = pukulan biasa · 🟡 kuning bergoyang = boleh SMASH, hayun kuat! · 🩷 merah jambu = smash datang, cepat! Hayun kuat bila bulu tangkis tinggi untuk SMASH, pukul lembut untuk jatuhkan dekat jaring. <b>Arah:</b> pukul awal = bulu tangkis ke kiri, pukul lewat = ke kanan. Menang mesti beza 2 mata. Rali panjang jadi semakin laju 🔥. Harimau: A / S · Gajah: L / K · Telefon: hayun macam raket; tekan butang bulat 🪶 untuk hidupkan pukulan lembut. <b>📷 Kamera:</b> berdiri depan kamera komputer dan hayun tangan macam raket (2 pemain: Harimau di kiri, Gajah di kanan; hayun dari bawah = pukulan lembut). Gambar kamera tidak dihantar ke mana-mana. <b>Lawan komputer dengan telefon:</b> pilih Lawan Komputer, kemudian tekan 📱 Mod Telefon (semua telefon jadi Harimau dan bergilir).</p>
+  <div class="how"><b>Cara main</b>
+   <ol style="margin:.3em 0 0 1.2em;padding:0;line-height:1.5">
+    <li><b>Pukul</b> bila bulatan luar mengecil sampai bulatan dalam. Tepat = <b>TEPAT!</b></li>
+    <li>Pukul tepat → bola <b>rendah &amp; laju</b>. Awal/lewat → bola <b>tinggi</b>, lawan boleh SMASH!</li>
+    <li>🔵 Biru = pukul biasa · 🟡 Kuning (tinggi) = <b>SMASH!</b> hayun kuat · 🩷 Merah jambu = smash datang, cepat!</li>
+    <li><b>Lembut</b> = jatuhkan dekat jaring.</li>
+    <li>Kekunci: Harimau <b>A</b> / <b>S</b> · Gajah <b>L</b> / <b>K</b>. Telefon: hayun macam raket, potong ke bawah untuk SMASH, hayun ke kiri/kanan untuk arah.</li>
+    <li>📷 Kamera: hayun tangan depan kamera komputer (gambar tidak dihantar ke mana-mana).</li>
+   </ol></div>
 </main>
 <p class="how" style="max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px">Pendidikan Jasmani: kemahiran manipulasi (memukul objek dengan alatan), masa tindak balas dan semangat kesukanan. Permainan asli SRSC; reka bentuk watak dibantu Gemini. Komputer perlahan? Cuba versi <a href="klasik.html" style="color:#ffd23f">2D</a>.</p>
 <script src="../phone-host.js"></script>
@@ -433,7 +441,7 @@ const shuttle=new THREE.Group();
 scene.add(shuttle);
 // shot colour like Switch Sports: blue = normal, yellow + wobble = high shuttle you can SMASH, pink = a smash is coming
 const SHOT_COL={normal:0x4fc3ff,chance:0xffd23f,smash:0xff5fa2};
-const shotType=s=>s.kind==='smash'?'smash':(s.kind==='lob'||s.kind==='weak')?'chance':'normal';
+const shotType=s=>s.kind==='smash'?'smash':(s.chance!=null?s.chance:(s.kind==='lob'||s.kind==='weak'))?'chance':'normal';
 const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4fc3ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));glow.scale.set(.9,.9,.9);scene.add(glow);
 glow.visible=false;const trail=[];   // (old glow + sprite trail retired)
@@ -518,7 +526,7 @@ function launch(from,kind,speed,aim){
  G.shot=s;G.state='flight';P[to].hop=1;if(now0()>G.lock[to]-650)G.lock[to]=0;
  // receiver runs so the racket (right hand) meets the shuttle
  moveTo(P[to],spot.x-off.x,spot.z-off.z,dur*.72);moveTo(P[from],HOME[from].x*.3,HOME[from].z,Math.min(900,dur));
- if(G.mode==='cpu'&&to===1)s.cpuAt=rnd(.86,.97);   // checked every frame (timers can lag on slow PCs)
+ if(G.mode==='cpu'&&to===1)s.cpuAt=Math.random()<[.35,.6,.85][G.diff]?rnd(.87,.97):(Math.random()<.5?rnd(.8,.83):rnd(1.01,1.04));   // CPU timing accuracy = difficulty; off-timing pops it up high   // checked every frame (timers can lag on slow PCs)
  drawBoard();
  setTimeout(()=>{if(G.shot===s&&G.state==='flight')notify(to,{t:'ready',type:shotType(s)})},Math.max(0,dur*.62-120))}
 /* Real shuttle flight (Cohen et al., "The physics of badminton", 2015): drag grows with speed squared,
@@ -529,7 +537,7 @@ function simFly(v0,th,h0,stopD){let x=0,y=h0,vx=v0*Math.cos(th),vy=v0*Math.sin(t
 function crossD(T,D){for(let i=2;i<T.length;i+=2)if(T[i]>=D){const u=(D-T[i-2])/(T[i]-T[i-2]);return {t:(i/2-1+u)*SDT,y:T[i-1]+(T[i+1]-T[i-1])*u}}return null}
 function solveV(th,D,h0,h1){let lo=2,hi=90;for(let k=0;k<32;k++){const m=(lo+hi)/2,r=crossD(simFly(m,th,h0,D),D);if(!r||r.y<h1)lo=m;else hi=m}return hi}
 function solveTh(v0,D,h0,h1){let lo=-1.3,hi=1.2;for(let k=0;k<32;k++){const m=(lo+hi)/2,r=crossD(simFly(v0,m,h0,D),D);if(!r||r.y<h1)lo=m;else hi=m}return hi}
-const DEG=Math.PI/180,LOFT={serve:34,clear:25,lob:42,drop:14,weak:45}   // clear = flat + deep (blue), lob = high + floaty (yellow, smashable);
+const DEG=Math.PI/180,LOFT={serve:34,clear:17,lob:42,drop:14,weak:45}   // clear = flat + deep (blue), lob = high + floaty (yellow, smashable);
 function plan(s,speed){const dx=s.x1-s.x0,dz=s.z1-s.z0,D=Math.max(1,Math.hypot(dx,dz));s.ux=dx/D;s.uz=dz/D;s.D=D;
  const dn=(s.z0*s.z1<0)?D*s.z0/(s.z0-s.z1):-1;   // distance to the net along the path
  let v0,th,T,r;
@@ -538,6 +546,9 @@ function plan(s,speed){const dx=s.x1-s.x0,dz=s.z1-s.z0,D=Math.max(1,Math.hypot(d
   else{th=(LOFT[s.kind]||30)*DEG*clamp(speed,.6,1.1)*(G.flat&&s.kind==='clear'?.7:1)+tries*3*DEG;v0=solveV(th,D,s.y0,s.y1)}
   T=simFly(v0,th,s.y0);r=crossD(T,D);
   const n=dn>0?crossD(T,dn):null;if(r&&(!n||n.y>NETH+.12))break}   // must clear the net
+ let ap=0;for(let i=1;i<T.length;i+=2)ap=Math.max(ap,T[i]);s.apex=ap;
+ // HIGH shuttle (apex 4.2 m+) = always a smash chance; serves never (house rule); a badly timed 'weak' lob always
+ s.chance=s.kind==='weak'||(s.kind!=='serve'&&s.kind!=='smash'&&s.kind!=='drop'&&ap>=4.2);
  s.T=T;s.Tc=r?r.t:(T.length/2-1)*SDT;s.ex=r?D-D:0;s.ey=r?s.y1-r.y:0;s.v0=v0;s.th=th;
  s.dur=Math.max(s.kind==='smash'?420:650,s.Tc*1000*TS)}
 function shotPos(s,p,out){const tp=Math.max(0,p)*s.Tc/SDT,i=Math.min(Math.floor(tp),s.T.length/2-2),u=tp-i,T=s.T;
@@ -554,11 +565,13 @@ function swing(side,drop,power,dir,chop){
   if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
    // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
    P[side].fall=1;sfx.squeak();sfx.oops();setTimeout(()=>vox(s.miss[side]>=2?'miss':'early'),250);if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
- G.rally++;const perfect=p>=.84&&p<=1.0,high=s.kind==='lob'||s.kind==='weak';   // only high, floaty shuttles can be smashed
+ G.rally++;const perfect=p>=.84&&p<=1.0,high=!!s.chance;   // only high, floaty shuttles can be smashed
  const smashOk=chop==null?(power==null?(p>=.74&&p<=1.08):power>=.55):(p>=.74&&p<=1.08&&(chop||power>=.85));   // phone: chop downwards (or a very hard swing) to smash
  let kind=drop?'drop':(high&&smashOk)?'smash':'clear';
  if(kind==='clear'&&(p<.82||p>1.06))kind='weak';
- else if(kind==='clear'){const pY=power!=null&&power>.7?.15:perfect?.2:.45;if(Math.random()<pY)kind='lob'}   // ~60% blue attacking clears, ~40% yellow lobs overall; good shots give fewer smash chances   // badly timed: a slow floaty lob to mid-court = free smash chance for the other side
+ else if(kind==='clear'){   // SKILL, not luck: a clean hit stays flat (blue); a so-so hit pops up high (yellow = free smash for the other side)
+  const flat=s.kind==='smash'?perfect:(power==null?perfect:(perfect&&power>=.4)||power>=.75);   // returning a smash needs perfect timing
+  if(!flat)kind='lob'}   // badly timed: a slow floaty lob to mid-court = free smash chance for the other side
  const speed=Math.max(.55,1-G.rally*.025)*(perfect?.92:1)*(G.rally>=8?.9:1)*(power!=null&&kind!=='drop'?lerp(1.12,.8,power):1);   // long rallies heat up; a harder swing sends it faster
  G.flat=power!=null&&power>.7&&kind==='clear';   // ...and flatter
  const aim=kind==='weak'?rnd(-.3,.3):(dir!=null&&Math.abs(dir)>.3)?clamp(dir*.95+rnd(-.08,.08),-1,1):clamp((p-.92)/.16,-1,1);   // swing left/right to choose the sideG.stat.hits[side]++;if(kind==='smash')G.stat.smash[side]++;
@@ -568,6 +581,7 @@ function swing(side,drop,power,dir,chop){
  if(kind==='smash'){G.smashT=performance.now();sfx.smash();P[side].jump=1;burst(hp,nc,20,6,.3);shock(hp,nc,true);shake=1;comic(hp,side);vox('smash')}
  else if(kind==='weak'){sfx.soft();burst(hp,nc,5,2);word(side,'LEMAH…','#ffcf8a');vox('weak',.7)}
  else if(kind==='drop'){sfx.soft();burst(hp,nc,6,2);word(side,'LEMBUT','#bff4ff')}
+ else if(kind==='lob'){sfx.hit();burst(hp,nc,8,3);word(side,(p<.84?'AWAL':p>1?'LEWAT':'Hayun lemah')+' → bola tinggi','#ffe08a')}
  else{sfx.hit();if(perfect){burst(hp,0xffd23f,14,4.5,.26);shock(hp,0xffd23f);shake=Math.max(shake,.35);word(side,'TEPAT!','#ffd23f');vox('perfect',.5)}else{burst(hp,nc,8,3);word(side,p<.84?'AWAL':'LEWAT',p<.84?'#7fd8ff':'#ffb36b')}}
  BDIR=null;
  // 4) knockback + 5) hit-stop: a tiny freeze on big hits makes them feel heavy (no screen flashing)
@@ -586,7 +600,7 @@ function finish(w){G.state='over';G.winner=w;P[w].cheer=60;P[w].celeb='dance';P[
  if(rp)setTimeout(()=>{if(G.state==='over'&&startReplay(w))pop('📺 Ulang tayang: SMASH!','#ff7ab6')},1300);
  setTimeout(function wait(){if(G.state==='replay'){setTimeout(wait,300);return}if(G.state==='over')showEnd(w)},rp?3200:3600)}
 function cpuReact(s){const skill=[.8,.9,.97][G.diff];let ok=Math.random()<(s.kind==='smash'?skill-.25:s.kind==='drop'?skill-.08:skill);ok=ok&&G.rally<[14,24,60][G.diff];
- if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=s.kind==='lob'||s.kind==='weak',r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4,Math.random()<.6?rnd(-1,1):null)}
+ if(!ok){P[1].swing=1;sfx.whiff();word(1,'TERLEPAS!','#d6dee8');return}const high=!!s.chance,r=Math.random();swing(1,r<.2,high&&r>[.85,.65,.45][G.diff]?.9:.4,Math.random()<.6?rnd(-1,1):null)}
 /* ================= loop ================= */
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let last=performance.now();
 // players move on a timed path so they always arrive in time, whatever the frame rate
