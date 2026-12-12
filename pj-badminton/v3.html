@@ -364,13 +364,16 @@ const uniTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#1d2b5e';g.fillRect(0,0,w,
  const sw=(c,a,wid,y0,y1,bend)=>{g.strokeStyle=c;g.globalAlpha=a;g.lineWidth=wid;g.lineCap='round';g.beginPath();g.moveTo(-40,y0);g.quadraticCurveTo(w*.45,y0-bend,w+40,y1);g.stroke();g.globalAlpha=1};
  for(let i=0;i<7;i++)sw(i%2?'#ffffff':'#e53935',.25,4,330+i*22,120+i*18,60);   // thin speed lines
  sw('#e53935',1,46,430,170,90);sw('#ffffff',1,30,380,120,90);sw('#e53935',.9,16,470,250,80);sw('#ffffff',.85,10,500,300,70)});
+const backTex=canvasTex(512,212,(g,w,h)=>{g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+ g.font='700 52px "Baloo 2", Arial';g.fillText('SEKOLAH RENDAH',w/2,44);g.font='800 66px "Baloo 2", Arial';g.fillText('SERI CEMERLANG',w/2,112);g.font='700 30px "Baloo 2", Arial';g.fillText('POTENSI MENYERLAH KOMPETENSI',w/2,176)});
 const crestTex=new THREE.TextureLoader().load('../shared/img/srsc-logo.png');crestTex.colorSpace=THREE.SRGBColorSpace;
 function wearUniform(k,i){const TO=c=>new THREE.MeshToonMaterial({color:c,gradientMap:toonGrad});
  for(const c of [...k.torso.children]){if(!c.isMesh)continue;const ty=c.geometry.type;
   if(c.geometry instanceof RoundedBoxGeometry){c.material=new THREE.MeshToonMaterial({map:uniTex,gradientMap:toonGrad})}
   else if(ty==='TorusGeometry'){c.material=TO(UNI.navy);const r=new THREE.Mesh(new THREE.TorusGeometry(.125,.012,6,24),TO(UNI.red));r.position.copy(c.position);r.position.y+=.022;r.rotation.copy(c.rotation);k.torso.add(r)}
-  else if(ty==='PlaneGeometry'){if(c.position.z>0){c.visible=false}else{c.visible=true;c.material=new THREE.MeshToonMaterial({map:letterTex(i?'G':'H','#1d2b5e'),gradientMap:toonGrad,transparent:true})}}
+  else if(ty==='PlaneGeometry'){c.visible=false}
   else if(ty==='SphereGeometry')c.visible=false}   // tiger stripes printed on the old jersey
+ const bk=new THREE.Mesh(new THREE.PlaneGeometry(.36,.15),new THREE.MeshToonMaterial({map:backTex,transparent:true,gradientMap:toonGrad}));bk.position.set(0,.35,-.183);bk.rotation.y=Math.PI;k.torso.add(bk);   // school name on the back
  const cr=new THREE.Mesh(new THREE.PlaneGeometry(.13,.13),new THREE.MeshToonMaterial({map:crestTex,transparent:true,gradientMap:toonGrad}));cr.position.set(.13,.36,.182);k.torso.add(cr);   // crest on the left chest
  k.arms.forEach((A,n)=>{for(const c of A.sh.children){if(!c.isMesh)continue;if(c.geometry instanceof RoundedBoxGeometry)c.material=TO(0xf7f7f7);else if(c.geometry.type==='CylinderGeometry')c.material=TO(n?UNI.red:UNI.navy)}});
  // long track pants
