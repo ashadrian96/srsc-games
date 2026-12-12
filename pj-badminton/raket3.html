@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="icon" href="../shared/img/favicon.png">
+<title>Raket Juara · Raket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10243f;--c:#0f4c5c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--c);color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px;-webkit-user-select:none;user-select:none;overflow-x:hidden;transition:background .3s}
+body.t0{--c:#c75c00}body.t1{--c:#1f4f9e}
+.go-cue{position:fixed;inset:0;pointer-events:none;border:16px solid var(--cue,#4fc3ff);border-radius:0;opacity:0;transition:opacity .25s}
+body.go .go-cue{opacity:1}
+body,button{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+h1{font:800 30px/1.05 "Baloo 2",sans-serif;margin:4px 0 12px;text-align:center}
+.card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:420px;box-shadow:0 8px 0 #0003}
+label{font-weight:700;display:block;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:3px solid #dde6ee;margin-bottom:14px}
+button{font:inherit;border:0;cursor:pointer;color:inherit;border-radius:18px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tm{min-height:90px;font:800 22px "Baloo 2";background:#eef3f8;box-shadow:0 5px 0 #c9d6e2}
+.tm span{display:block;font-size:40px;line-height:1.1}
+.tm[aria-pressed=true]{background:#ffd23f}
+.go-b{width:100%;min-height:58px;background:#2fb35b;color:#fff;font:800 22px "Baloo 2";box-shadow:0 5px 0 #1d7a3c}.go-b:disabled{opacity:.5}
+.status{text-align:center;font:800 26px/1.2 "Baloo 2";margin:6px 0 10px;min-height:32px}
+.sub{text-align:center;font-weight:700;opacity:.9;min-height:24px}
+.play{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:420px}
+.rk{font-size:130px;line-height:1;transition:transform .15s}
+.rk.sw{animation:sw .35s}@keyframes sw{40%{transform:rotate(-50deg) scale(1.2)}}
+.meter{width:100%;height:20px;border-radius:10px;background:#ffffff33;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#ffd23f;transition:width .08s}
+.btns{display:grid;grid-template-columns:1fr auto;gap:16px;width:100%;align-items:center}
+.b{min-height:96px;font:800 22px "Baloo 2";background:#fff;color:var(--ink);box-shadow:0 6px 0 #0004}
+.b small{display:block;font:700 13px Andika}
+.b:active{transform:translateY(4px)}
+.soft{width:min(46vw,190px);aspect-ratio:1;border-radius:50%!important;font:800 24px/1.1 "Baloo 2";background:#ffffff;color:var(--ink);box-shadow:0 7px 0 #0004;border:6px solid #ffffff55}
+.soft span{display:block;font-size:56px;line-height:1}
+.soft small{display:block;font:800 15px Andika;margin-top:2px}
+.soft[aria-pressed=true]{background:#7ee8fa;border-color:#fff;box-shadow:0 0 0 6px #7ee8fa66,0 7px 0 #0004}
+.me{position:fixed;bottom:8px;right:10px;font-size:14px;opacity:.9}
+.tip{font-size:15px;opacity:.9;text-align:center}
+</style>
+</head>
+<body>
+<div class="go-cue" aria-hidden="true"></div>
+<div class="me" id="me"></div>
+<h1>Raket Juara 🏸</h1>
+<div class="card" id="join">
+  <label for="name">Nama kamu</label>
+  <input id="name" maxlength="16" autocomplete="off" placeholder="cth. Aisyah">
+  <label>Pilih pasukan</label>
+  <div class="teams"><button class="tm" data-t="0" aria-pressed="true"><span>🐅</span>Harimau</button><button class="tm" data-t="1" aria-pressed="false"><span>🐘</span>Gajah</button></div>
+  <button class="go-b" id="go">Ambil raket saya</button>
+  <p class="sub" id="jstat" style="color:var(--ink)"></p>
+</div>
+<div class="play" id="play" hidden>
+  <div class="status" id="stat">Tunggu…</div>
+  <div class="sub" id="sub"></div>
+  <div class="rk" id="rk">🏸</div>
+  <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+  <div class="btns">
+    <button class="b" id="tap">👆 Pukul<small>Kalau tak boleh hayun</small></button>
+    <button class="soft" id="soft" aria-pressed="false"><span>🪶</span>Lembut<small id="softS">TUTUP</small></button>
+  </div>
+  <p class="tip">Pegang telefon kuat-kuat dan hayun macam raket. Hayun KUAT bila bulu tangkis tinggi untuk SMASH! Hayun ke KIRI atau KANAN untuk pilih arah. Hayun ke BAWAH (macam potong) untuk smash. Hayun PERLAHAN-LAHAN untuk pukulan lembut, atau tekan butang bulat 🪶 (ia tutup sendiri selepas satu pukulan). Pukul awal = ke kiri, pukul lewat = ke kanan. Warna: 🔵 biasa · 🟡 boleh SMASH · 🩷 smash datang.</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const room=(new URLSearchParams(location.search).get('room')||'').replace(/\D/g,'').slice(0,4);
+let conn=null,team=0,myTurn=true,lastSwing=0,soft=false,motionOk=false,gx=0,gy=0,gz=0;
+try{const s=JSON.parse(localStorage.getItem('srsc-player')||'null');if(s){$('name').value=s.name||'';if(s.team===1)pickTeam(1)}}catch(e){}
+function pickTeam(t){team=t;document.querySelectorAll('.tm').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===t))}
+document.querySelectorAll('.tm').forEach(b=>b.onclick=()=>pickTeam(+b.dataset.t));
+if(!room)$('jstat').textContent='Tiada kod bilik. Imbas kod QR di skrin besar.';
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const stat=(t,s)=>{$('stat').textContent=t;if(s!=null)$('sub').textContent=s};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function askMotion(){
+ try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
+ if(typeof DeviceMotionEvent==='undefined')return false;window.addEventListener('devicemotion',onMotion);return true}
+// twist the wrist (rotate the phone around its long side) while swinging = Lembut shot
+let rr=[];
+function onMotion(e){let x,y,z;const now=Date.now();
+ if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;if(a.x!=null){UP.x=UP.x*.94+a.x*.06;UP.y=UP.y*.94+a.y*.06;UP.z=UP.z*.94+a.z*.06}}   // slow average = which way is up
+ if(e.rotationRate){const R=e.rotationRate;rr.push({t:now,b:Math.abs(R.beta||0),g:Math.abs(R.gamma||0),w:[R.beta||0,R.gamma||0,R.alpha||0]});while(rr.length&&now-rr[0].t>300)rr.shift()}
+ if(e.acceleration&&e.acceleration.x!=null){x=e.acceleration.x;y=e.acceleration.y;z=e.acceleration.z}
+ else if(e.accelerationIncludingGravity){const a=e.accelerationIncludingGravity;gx=gx*.9+a.x*.1;gy=gy*.9+a.y*.1;gz=gz*.9+a.z*.1;x=a.x-gx;y=a.y-gy;z=a.z-gz}else return;
+ const mag=Math.sqrt(x*x+y*y+z*z);{const u=upv();ab.push({t:now,d:x*u[0]+y*u[1]+z*u[2]});while(ab.length&&now-ab[0].t>260)ab.shift()}$('meter').style.width=Math.min(100,mag/36*100)+'%';
+ const gM=()=>Math.max(0,...rr.map(r=>r.g)),bM=()=>Math.max(0,...rr.map(r=>r.b)),tw=()=>gM()>240&&gM()>bM()*.8;
+ if(Date.now()-lastSwing<450)return;
+ // hard swing -> normal hit / smash straight away
+ if(mag>14){pend=null;send(Math.min(1,(mag-14)/12),false,tw());return}
+ // gentle swing (like a real drop shot) -> Lembut, once it is clear the swing is not getting harder
+ if(mag>8.5){if(!pend)pend={t:now,pk:mag};else pend.pk=Math.max(pend.pk,mag)}
+ if(pend&&now-pend.t>140){pend=null;send(0,false,true,true)}}
+let pend=null;
+// ---- 3.0: which way did the racket go? (works however the phone is held, using gravity to find "up") ----
+const UP={x:0,y:0,z:9.8},ab=[];
+function upv(){const n=Math.hypot(UP.x,UP.y,UP.z)||1;return [UP.x/n,UP.y/n,UP.z/n]}
+function swingShape(){const u=upv(),now=Date.now();let yaw=0,tilt=0;
+ for(const r of rr){if(now-r.t>220)continue;const w=r.w,d=w[0]*u[0]+w[1]*u[1]+w[2]*u[2],px=w[0]-d*u[0],py=w[1]-d*u[1],pz=w[2]-d*u[2];yaw+=d;tilt+=Math.hypot(px,py,pz)}
+ const ay=Math.abs(yaw),side=ay>tilt*.75;                 // spinning round the up axis = a sideways swing
+ const dir=side?-Math.sign(yaw)*Math.min(1,ay/(ay+tilt+1)*1.6):0;   // right-to-left swing sends it to your left
+ const down=Math.min(0,...ab.map(a=>a.d));                // strong push towards the floor = chop
+ return {dir:+dir.toFixed(2),chop:!side&&down<-9}}
+function send(power,tap,twist,gentle){lastSwing=Date.now();if(!conn||!conn.open||!myTurn)return;const sh=tap?{dir:null,chop:null}:swingShape();conn.send({t:'swing',power,drop:soft||!!twist,tap,dir:sh.dir,chop:sh.chop});if(sh.chop&&!soft&&!twist)stat('Smash! ⬇️','');else if(Math.abs(sh.dir)>.3&&!soft&&!twist)stat(sh.dir<0?'⬅️ Ke kiri':'Ke kanan ➡️','');if(twist)stat(gentle?'Hayun perlahan = Lembut 🪶':'Pusing! Lembut 🪶','');if(soft)setTimeout(()=>softOn(false),150);const r=$('rk');r.classList.remove('sw');void r.offsetWidth;r.classList.add('sw');buzz(25)}
+const softOn=v=>{soft=v;$('soft').setAttribute('aria-pressed',v);$('softS').textContent=v?'HIDUP':'TUTUP';buzz(20)};
+$('soft').addEventListener('click',e=>{e.preventDefault();softOn(!soft)});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+$('tap').addEventListener('pointerdown',e=>{e.preventDefault();if(Date.now()-lastSwing>300)send(.5,true)});
+$('go').onclick=async()=>{
+ const name=$('name').value.trim()||'Pemain';if(!room)return;
+ try{localStorage.setItem('srsc-player',JSON.stringify({name,team}))}catch(e){}
+ $('go').disabled=true;$('jstat').textContent='Sedang masuk…';
+ motionOk=await askMotion();  // must run inside this tap for iPhone
+ try{if(!window.Peer)await loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')}catch(e){$('jstat').textContent='Tidak dapat sambung. Semak internet.';$('go').disabled=false;return}
+ const peer=new Peer();
+ peer.on('open',()=>{conn=peer.connect('srsc-badminton-'+room,{reliable:true});
+  const t=setTimeout(()=>{if(!conn.open){$('jstat').textContent='Bilik '+room+' tidak dijumpai. Mod telefon sudah dibuka?';$('go').disabled=false}},9000);
+  conn.on('open',()=>{clearTimeout(t);conn.send({t:'join',name,team});{const ni=$('name');ni.blur();const nn=ni.cloneNode();nn.value=name;ni.replaceWith(nn)}   /* iPhone: a fresh box has no typing history, so shaking the phone won't pop up 'Undo Typing' */$('join').hidden=true;$('play').hidden=false;document.body.className='t'+team;
+   $('me').textContent=(team?'🐘 ':'🐅 ')+name;stat('Kamu dah masuk!','Lihat skrin besar.');if(!motionOk)$('tap').querySelector('small').textContent='Tekan untuk pukul'});
+  conn.on('data',m=>{if(!m||typeof m!=='object')return;document.body.classList.remove('go');
+   if(m.t==='turn'){myTurn=m.on;if(m.team!=null)document.body.className='t'+m.team;stat(m.on?'GILIRAN KAMU! 🏸':'Tunggu giliran…',m.on?'Bersedia di gelanggang':'Sekarang: '+m.name)}
+   else if(m.t==='serve'){stat('SERVIS! Hayun sekarang 🏸','');buzz([40,40,40])}
+   else if(m.t==='ready'){const C={normal:['#4fc3ff','HAYUN SEKARANG! 🔵','Pukulan biasa'],chance:['#ffd23f','BOLEH SMASH! 🟡','Hayun KUAT sekarang!'],smash:['#ff5fa2','SMASH DATANG! 🩷','Cepat, pukul balik!']}[m.type||'normal'];document.body.style.setProperty('--cue',C[0]);document.body.classList.add('go');stat(C[1],C[2]);buzz(m.type==='chance'?[60,40,60]:120)}
+   else if(m.t==='hit'){stat(m.kind==='smash'?'SMASH! 💥':m.kind==='drop'?'Lembut 🪶':'Bagus! 👍','Bersedia untuk pukulan seterusnya')}
+   else if(m.t==='point'){stat(m.mine?'MATA untuk kamu! 🎉':'Alamak! Cuba lagi 💪','');buzz(m.mine?[80,50,200]:300)}
+   else if(m.t==='win'){stat((m.mine!=null?m.mine:m.team===team)?'PASUKAN KAMU JUARA! 🏆':'Tahniah pasukan lawan 🤝',m.score.join(' : '))}
+   else if(m.t==='end'){myTurn=false;stat('Permainan tamat. Terima kasih!','')}});
+  conn.on('close',()=>{myTurn=false;stat('Terputus.','Imbas kod QR semula untuk masuk.')})});
+ peer.on('error',e=>{$('jstat').textContent='Masalah sambungan ('+e.type+'). Cuba lagi atau guna data mudah alih.';$('go').disabled=false})};
+}
+</script>
+</body>
+</html>
