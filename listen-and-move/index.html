@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen and Move!</title>
+<meta name="claude:search" content="Camera movement game for Year 1 English (KP2027). Pupils listen to short instructions such as Touch your nose or Clap your hands and do them in front of the webcam. Level 2 is Simon says.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Listen and Move! — Year 1 English, KP2027.
+   DK Bahasa Inggeris Tahun 1: 1.2.2 understand short, simple instructions with visual or gesture support
+   (also Language Awareness: imperatives such as "Close the door, please"; World of Self: Myself / body parts).
+   Children listen, then DO the instruction in front of the webcam. The picture hint comes a little later,
+   so they listen first and only then get visual support. Level 2 is "Simon says" (listen for the key words). */
+:root{--ink:#14243d;--p1:#ff7a1a;--p2:#2f7be0;--ok:#2fb35b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#1b2f4d;color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.t{font-family:"Baloo 2",Andika,sans-serif;font-weight:800}
+.top{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font:800 clamp(26px,3.6vw,38px)/1 "Baloo 2",sans-serif;color:#ffd23f;text-shadow:0 3px 0 #0005}
+.top h1 small{display:block;font:700 13px Andika,sans-serif;color:#cfe3ff}
+.pill{min-height:48px;padding:0 16px;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;box-shadow:0 4px 0 #0004}
+.pill[aria-pressed=true]{background:#ffd23f}
+.wrap{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 20px}
+.stage{position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0006;background:radial-gradient(circle at 50% 40%,#2c5a8f,#10203a)}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.85}
+#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* instruction card */
+.card{position:absolute;z-index:3;top:3%;left:2%;max-width:44%!important;display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:22px;padding:8px 22px 8px 10px;box-shadow:0 6px 0 #0005;transition:transform .25s}
+.card .ic{font-size:clamp(40px,6vw,70px);line-height:1;width:1.2em;text-align:center}
+.card .tx{font:800 clamp(22px,3.6vw,44px)/1.05 "Baloo 2",sans-serif}
+.card .sub{font:700 clamp(12px,1.4vw,16px) Andika;color:#5b6b85}
+.card.ear .ic{animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:scale(1.12)}}
+.card.simon{outline:6px solid #ffd23f}
+/* timer bar */
+.bar{position:absolute;z-index:3;left:2%;width:40%;top:calc(3% + clamp(70px,9.5vw,108px));height:10px;border-radius:9px;background:#0005;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#ffd23f;transform-origin:left}
+/* player chips */
+.pl{position:absolute;z-index:3;bottom:3%;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font:800 clamp(16px,2vw,24px) "Baloo 2";box-shadow:0 4px 0 #0005}
+.pl.p1{left:2%;background:var(--p1)}.pl.p2{right:2%;background:var(--p2)}
+.pl .st{letter-spacing:1px}
+.pl.seen::after{content:"👀";font-size:.8em}
+.pop{position:absolute;z-index:5;font:800 clamp(30px,5vw,60px) "Baloo 2";text-shadow:0 4px 0 #0007;pointer-events:none;animation:up 1.1s ease-out forwards}
+@keyframes up{from{opacity:1;transform:translate(-50%,0) scale(.7)}30%{transform:translate(-50%,-20px) scale(1.15)}to{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+.coach{position:absolute;z-index:3;right:2%;top:3%;font-size:clamp(34px,5vw,60px);filter:drop-shadow(0 4px 0 #0005)}
+.coach.talk{animation:bob .5s ease-in-out infinite}
+/* panels */
+.panel{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:#0d1a2ecc;padding:3%}
+.box{background:#fff;color:var(--ink);border-radius:26px;padding:clamp(14px,2.4vw,28px);max-width:760px;width:100%;box-shadow:0 10px 0 #0006;text-align:center}
+.box h2{margin:0 0 6px;font:800 clamp(26px,3.6vw,40px)/1.1 "Baloo 2"}
+.box p{margin:6px 0}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+.opt{min-height:56px;padding:6px 18px;border-radius:18px;background:#eef4ff;color:var(--ink);font-weight:800;box-shadow:0 4px 0 #c9d6ea}
+.opt[aria-pressed=true]{background:#ffd23f;box-shadow:0 4px 0 #c9a100}
+.go{min-height:64px;padding:0 34px;border-radius:999px;background:var(--ok);color:#fff;font:800 clamp(22px,3vw,30px) "Baloo 2";box-shadow:0 6px 0 #1d7a3c;margin-top:6px}
+.go.alt{background:#5b6b85;box-shadow:0 6px 0 #3c475a;font-size:18px;min-height:52px}
+.lbl{font-weight:800;color:#5b6b85;font-size:15px;margin-top:8px}
+.res{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.res div{border-radius:18px;padding:10px 20px;color:#fff;font:800 22px "Baloo 2"}
+.wait{font:800 clamp(22px,3vw,32px) "Baloo 2"}
+/* teacher buttons (no-camera mode) */
+.tb{position:absolute;z-index:4;bottom:14%;display:flex;gap:8px}
+.tb button{min-height:56px;padding:0 18px;border-radius:16px;font:800 20px "Baloo 2";color:#fff;box-shadow:0 4px 0 #0005}
+.how{max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px;color:#cfe3ff;font-size:16px}
+.how h3{margin:4px 0;color:#ffd23f}
+.how ul{margin:4px 0;padding-left:22px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Listen and Move! <small>English Year 1 · listen, then move your body · camera game</small></h1>
+  <button class="pill" id="newB">🔁 New game</button>
+  <button class="pill" id="camB" aria-pressed="false">📷 Camera</button>
+</header>
+<main class="wrap">
+  <div class="stage" id="stage">
+    <video id="vid" muted playsinline></video>
+    <canvas id="cv"></canvas>
+    <div class="coach" id="coach" aria-hidden="true">🦘</div>
+    <div class="card" id="card" hidden><div class="ic" id="cIc">👂</div><div><div class="tx" id="cTx">Listen…</div><div class="sub" id="cSub"></div></div></div>
+    <div class="bar" id="bar" hidden><i id="barI"></i></div>
+    <div class="pl p1" id="pl1"><span>Player 1</span><span class="st" id="st1">0 ⭐</span></div>
+    <div class="pl p2" id="pl2" hidden><span>Player 2</span><span class="st" id="st2">0 ⭐</span></div>
+    <div class="tb" id="tb1" style="left:2%" hidden><button style="background:var(--p1)" id="ok1">✓ Player 1</button></div>
+    <div class="tb" id="tb2" style="right:2%" hidden><button style="background:var(--p2)" id="ok2">✓ Player 2</button></div>
+
+    <div class="panel" id="setup">
+      <div class="box">
+        <h2>🦘 Listen and Move!</h2>
+        <p>Listen to Kiki. Then do it with your body!</p>
+        <div class="lbl">Level</div>
+        <div class="opts" id="lvOpts">
+          <button class="opt" data-lv="1" aria-pressed="true">👂 Level 1 · Listen and do</button>
+          <button class="opt" data-lv="2" aria-pressed="false">🗣️ Level 2 · Simon says</button>
+        </div>
+        <div class="lbl">Words</div>
+        <div class="opts" id="setOpts">
+          <button class="opt" data-set="mix" aria-pressed="true">🎲 Mix</button>
+          <button class="opt" data-set="body" aria-pressed="false">👃 Body parts</button>
+          <button class="opt" data-set="act" aria-pressed="false">🙌 Actions</button>
+        </div>
+        <div class="lbl">Players</div>
+        <div class="opts" id="plOpts">
+          <button class="opt" data-n="1" aria-pressed="true">🙋 1 player</button>
+          <button class="opt" data-n="2" aria-pressed="false">🙋🙋 2 players</button>
+        </div>
+        <button class="go" id="goCam">📷 Start with camera</button><br>
+        <button class="go alt" id="goTeach">✋ No camera: teacher gives the stars</button>
+        <p id="camMsg" class="lbl" hidden></p>
+      </div>
+    </div>
+    <div class="panel" id="look" hidden><div class="box"><div class="wait" id="lookTx">Stand in front of the camera 🙂</div><p>Step back until Kiki can see your head, shoulders and hands.</p></div></div>
+    <div class="panel" id="end" hidden>
+      <div class="box">
+        <h2>🎉 Well done!</h2>
+        <div class="res" id="res"></div>
+        <button class="go" id="again">Play again</button>
+        <button class="go alt" id="toSet">Change level</button>
+      </div>
+    </div>
+  </div>
+</main>
+<section class="how">
+  <h3>How to play</h3>
+  <ul>
+    <li>Stand 2–3 steps back from the laptop camera. One or two children can play at the same time (left and right).</li>
+    <li>Kiki says an instruction. Listen, then do it. The picture comes after a moment to help.</li>
+    <li>Level 2: only move when Kiki says <b>“Simon says”</b>. If she doesn't, stay still!</li>
+    <li>No camera? Choose <b>teacher gives the stars</b> and press ✓ (or keys 1 and 2) when a child does it right.</li>
+    <li>DK Bahasa Inggeris Tahun 1 (KP2027): 1.2.2 understand short, simple instructions with visual or gesture support · theme World of Self (Myself).</li>
+    <li>The camera picture stays on this computer. Nothing is recorded or sent.</li>
+  </ul>
+</section>
+<script src="../shared/menu-btn.js"></script>
+<script src="../shared/pose-cam.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------------- instructions ----------------
+   kind: 'hold' = keep the pose for a moment, 'event' = happens once (jump, wave, clap)
+   tip: body points to ring on screen as the visual support */
+const INS={
+ up:   {tx:'Hands up!',             ic:'🙌',set:'act', kind:'hold'},
+ head: {tx:'Touch your head.',      ic:'🙆',set:'body',kind:'hold',tip:['head']},
+ nose: {tx:'Touch your nose.',      ic:'👃',set:'body',kind:'hold',tip:[0]},
+ ears: {tx:'Touch your ears.',      ic:'👂',set:'body',kind:'hold',tip:[7,8]},
+ mouth:{tx:'Touch your mouth.',     ic:'👄',set:'body',kind:'hold',tip:['mouth']},
+ eyes: {tx:'Touch your eyes.',      ic:'👀',set:'body',kind:'hold',tip:[2,5]},
+ shoulders:{tx:'Touch your shoulders.',ic:'🤷',set:'body',kind:'hold',tip:[11,12]},
+ hips: {tx:'Hands on your hips.',   ic:'🧍',set:'act', kind:'hold',tip:[23,24]},
+ clap: {tx:'Clap your hands.',      ic:'👏',set:'act', kind:'event'},
+ wave: {tx:'Wave your hand.',       ic:'👋',set:'act', kind:'event'},
+ arms: {tx:'Arms out.',             ic:'🤸',set:'act', kind:'hold'},
+ jump: {tx:'Jump!',                 ic:'🦘',set:'act', kind:'event'},
+ sit:  {tx:'Sit down, please.',     ic:'🪑',set:'act', kind:'hold'},
+ stand:{tx:'Stand up, please.',     ic:'🧍',set:'act', kind:'hold'}
+};
+const ROUNDS=10;
+
+/* ---------------- sound ---------------- */
+let AC=null,MASTER=null;const BUF={};
+function initAudio(){if(AC){AC.resume&&AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.9;MASTER.connect(AC.destination);loadVoices()}catch(e){AC=null}}
+const VO=['title','stand','ready','simon','up','head','nose','ears','mouth','eyes','shoulders','hips','clap','wave','arms','jump','sit','standup','welldone','greatjob','super','oops','goodlistening','timesup','again'];
+function loadVoices(){for(const k of VO)fetch('audio/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&AC.decodeAudioData(b)).then(a=>{if(a)BUF[k]=a}).catch(()=>{})}
+let curSrc=null;
+function say(keys,cb){   // play clips one after another; cb when done
+ if(!AC){cb&&setTimeout(cb,900);return}
+ if(curSrc){try{curSrc.onended=null;curSrc.stop()}catch(e){}curSrc=null}
+ const list=[].concat(keys);let i=0;$('coach').classList.add('talk');
+ const next=()=>{if(i>=list.length){$('coach').classList.remove('talk');cb&&cb();return}const b=BUF[list[i++]];if(!b){setTimeout(next,500);return}
+  const s=AC.createBufferSource();s.buffer=b;s.connect(MASTER);s.onended=()=>{curSrc=null;next()};curSrc=s;s.start()};
+ next()}
+function tone(f,d,type='triangle',v=.25,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+.05)}
+const ding=()=>{tone(784,.18);tone(1046,.3,'triangle',.25,.1)};
+const bonk=()=>{tone(220,.25,'square',.12);tone(165,.3,'square',.1,.12)};
+
+/* ---------------- game state ---------------- */
+const G={lv:1,set:'mix',n:1,mode:'cam',state:'setup',round:0,list:[],cur:null,simon:true,t0:0,dur:0,hintAt:0,stars:[0,0],done:[false,false],failed:[false,false],hold:[0,0],sat:[false,false]};
+const P=[{},{}];   // per-player tracking memory (baseline height, wave history, clap state)
+function pressGroup(id,attr,val){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val)))}
+$('lvOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.lv=+b.dataset.lv;pressGroup('lvOpts','lv',G.lv)};
+$('setOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.set=b.dataset.set;pressGroup('setOpts','set',G.set)};
+$('plOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.n=+b.dataset.n;pressGroup('plOpts','n',G.n)};
+
+function buildList(){
+ let keys=Object.keys(INS).filter(k=>k!=='stand'&&k!=='sit'&&(G.set==='mix'||INS[k].set===G.set));
+ if(G.set!=='body')keys.push('sit');
+ let out=[];while(out.length<ROUNDS)out=out.concat(shuffle(keys.slice()));
+ out=out.slice(0,ROUNDS);
+ // "Stand up" always follows "Sit down" (and needs one round of its own)
+ const r=[];for(const k of out){if(r.length>=ROUNDS)break;r.push(k);if(k==='sit'&&r.length<ROUNDS)r.push('stand')}
+ if(r[r.length-1]==='sit')r[r.length-1]=keys.find(k=>k!=='sit')||'up';
+ // Level 2: about 6 in 10 are "Simon says"; never "not Simon" on Stand up (they may still be sitting)
+ return r.map(k=>({k,simon:G.lv===1?true:(k==='stand'?true:Math.random()<.6)}));
+}
+
+function setStars(){$('st1').textContent=G.stars[0]+' ⭐';$('st2').textContent=G.stars[1]+' ⭐'}
+function popAt(side,txt,col){const st=$('stage'),d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.color=col||'#fff';
+ d.style.left=(G.n===1?50:(side?75:25))+'%';d.style.top='42%';st.appendChild(d);setTimeout(()=>d.remove(),1200)}
+
+async function startCam(){
+ initAudio();$('camMsg').hidden=false;$('camMsg').textContent='Opening the camera… (the first time takes a few seconds)';
+ try{await PoseCam.start({video:$('vid'),players:2,onPoses});$('camB').setAttribute('aria-pressed','true');$('camB').textContent='📷 Camera: on';return true}
+ catch(e){console.warn(e);$('camMsg').textContent='The camera could not open. Allow the camera, or play with “teacher gives the stars”.';return false}
+}
+function stopCam(){PoseCam.stop();$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Camera'}
+$('camB').onclick=async()=>{if(PoseCam.on)stopCam();else await startCam()};
+
+$('goCam').onclick=async()=>{G.mode='cam';if(!PoseCam.on&&!(await startCam()))return;newGame()};
+$('goTeach').onclick=()=>{initAudio();G.mode='teach';newGame()};
+$('newB').onclick=()=>{stopRound();$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false;G.state='setup'};
+$('again').onclick=()=>{$('end').hidden=true;newGame()};
+$('toSet').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
+$('ok1').onclick=()=>teacherOk(0);$('ok2').onclick=()=>teacherOk(1);
+addEventListener('keydown',e=>{if(G.mode!=='teach'||G.state!=='play')return;if(e.key==='1')teacherOk(0);if(e.key==='2'&&G.n===2)teacherOk(1)});
+
+function newGame(){
+ $('setup').hidden=true;G.stars=[0,0];setStars();G.round=0;G.list=buildList();
+ $('pl2').hidden=G.n<2;$('tb1').hidden=$('tb2').hidden=true;
+ for(const p of P){p.base=null;p.hist=[];p.apart=false}
+ if(G.mode==='cam'){G.state='look';$('look').hidden=false;$('lookTx').textContent=G.n===2?'Two players: stand side by side 🙂':'Stand in front of the camera 🙂';say(['title','stand'])}
+ else{G.state='intro';say(['title','ready'],()=>nextRound())}
+}
+let seenSince=0;
+function checkReady(poses){   // wait until the right number of bodies is seen for a second
+ if(G.state!=='look')return;const need=G.n;
+ if(poses.length>=need){if(!seenSince)seenSince=performance.now();if(performance.now()-seenSince>1000){G.state='intro';$('look').hidden=true;say('ready',()=>nextRound())}}
+ else seenSince=0;
+}
+
+let roundTimer=0,hintTimer=0,raf=0;
+function stopRound(){clearTimeout(roundTimer);clearTimeout(hintTimer);cancelAnimationFrame(raf);$('bar').hidden=true;$('card').hidden=true}
+function nextRound(){
+ stopRound();
+ if(G.round>=G.list.length){finish();return}
+ const it=G.list[G.round++];G.cur=it;const ins=INS[it.k];
+ G.done=[false,false];G.failed=[false,false];G.hold=[0,0];G.state='listen';
+ for(const p of P){p.hist=[];p.ev=false}
+ const card=$('card');card.hidden=false;card.className='card ear';$('cIc').textContent='👂';$('cTx').textContent='Listen…';$('cSub').textContent=G.lv===2?'Only move if you hear “Simon says”!':'Round '+G.round+' of '+G.list.length;
+ const keys=(it.simon&&G.lv===2?['simon']:[]).concat([it.k==='stand'?'standup':it.k]);
+ say(keys,()=>{
+  G.state='play';G.t0=performance.now();
+  G.dur=G.lv===1?6500:(it.simon?5500:3800);
+  // visual support comes after the children have had time to listen
+  hintTimer=setTimeout(showHint,G.lv===1?1800:1400);
+  if(G.mode==='teach'){$('tb1').hidden=false;$('tb2').hidden=G.n<2}
+  $('bar').hidden=false;tick();
+  roundTimer=setTimeout(endRound,G.dur);
+ });
+}
+function showHint(){const it=G.cur,ins=INS[it.k];G.hintAt=performance.now();const c=$('card');c.className='card'+(G.lv===2&&it.simon?' simon':'');$('cIc').textContent=ins.ic;$('cTx').textContent=(G.lv===2&&it.simon?'Simon says: ':'')+ins.tx;$('cSub').textContent=G.lv===2&&!it.simon?'Did Kiki say “Simon says”?':''}
+function tick(){if(G.state!=='play')return;const f=1-(performance.now()-G.t0)/G.dur;$('barI').style.transform='scaleX('+clamp(f,0,1)+')';raf=requestAnimationFrame(tick)}
+
+function success(side){
+ if(G.done[side]||G.state!=='play')return;G.done[side]=true;
+ if(G.cur.simon){G.stars[side]++;setStars();ding();popAt(side,'⭐ +1','#ffd23f')}
+ else{G.failed[side]=true;bonk();popAt(side,'Oops!','#ff8a8a')}
+ if(G.cur.simon&&G.done.slice(0,G.n).every(Boolean))setTimeout(endRound,500);   // everyone did it: move on
+}
+function teacherOk(side){success(side)}
+function endRound(){
+ if(G.state!=='play')return;G.state='fb';clearTimeout(roundTimer);$('bar').hidden=true;$('tb1').hidden=$('tb2').hidden=true;
+ const it=G.cur;let fb;
+ if(it.simon){const n=G.done.slice(0,G.n).filter(Boolean).length;fb=n?(['welldone','greatjob','super'][Math.floor(Math.random()*3)]):'timesup'}
+ else{ // not Simon: stillness wins a star
+  for(let s=0;s<G.n;s++)if(!G.failed[s]){G.stars[s]++;popAt(s,'👂 +1','#7CFFB2')}
+  setStars();fb=G.failed.slice(0,G.n).some(Boolean)?'oops':'goodlistening';if(fb==='goodlistening')ding()}
+ if(it.k==='sit')for(const p of P)p.seated=true;
+ say(fb,()=>setTimeout(nextRound,500));
+}
+function finish(){
+ stopRound();G.state='end';const r=$('res');r.innerHTML='';
+ for(let s=0;s<G.n;s++){const d=document.createElement('div');d.style.background=s?'var(--p2)':'var(--p1)';d.textContent='Player '+(s+1)+': '+G.stars[s]+' ⭐ / '+G.list.length;r.appendChild(d)}
+ $('end').hidden=false;say('welldone');
+}
+
+/* ---------------- reading the body ----------------
+   All sizes are in shoulder-widths, so it works near or far from the camera. */
+const vis=(q,i)=>q[i]&&q[i].v>.35;
+function D(a,b){const v=$('vid'),ar=(v.videoWidth||640)/(v.videoHeight||480);return Math.hypot((a.x-b.x)*ar,a.y-b.y)}
+function hands(q){const h=[];for(const [f,w] of [[19,15],[20,16]]){if(vis(q,f))h.push(q[f]);else if(vis(q,w))h.push(q[w])}return h}
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function facePts(q){const sw=D(q[11],q[12]);return{nose:q[0],mouth:mid(q[9],q[10]),eyeL:q[2],eyeR:q[5],earL:q[7],earR:q[8],head:{x:q[0].x,y:q[0].y-sw*.75}}}
+function nearestFace(q,h){const f=facePts(q),sw=D(q[11],q[12]);let best=null,bd=1e9;for(const k in f){const d=D(h,f[k])/sw;if(d<bd){bd=d;best=k}}return{k:best,d:bd}}
+function check(k,q,side){
+ const p=P[side],sw=D(q[11],q[12]);if(!(sw>.02))return false;
+ const H=hands(q),shY=(q[11].y+q[12].y)/2,ok=(n)=>H.filter(n).length;
+ const touch=(names,lim)=>ok(h=>{const r=nearestFace(q,h);return names.includes(r.k)&&r.d<lim});
+ switch(k){
+  case'up':return H.length===2&&H.every(h=>h.y<q[0].y-sw*.45);
+  case'head':return touch(['head'],.55)>=1;
+  case'nose':return touch(['nose'],.38)>=1;
+  case'mouth':return touch(['mouth'],.38)>=1;
+  case'eyes':return touch(['eyeL','eyeR'],.38)>=1;
+  case'ears':return touch(['earL','earR'],.45)>=1;
+  case'shoulders':return H.length===2&&H.every(h=>Math.min(D(h,q[11]),D(h,q[12]))/sw<.5);
+  case'hips':{if(!vis(q,23)||!vis(q,24)||!vis(q,13)||!vis(q,14))return false;const c=(q[11].x+q[12].x)/2,ar=D({x:1,y:0},{x:0,y:0}),out=e=>(Math.abs(e.x-c)-Math.abs(q[11].x-c))*ar/sw>.35;   /* elbows pointing out, not arms hanging down */
+   return out(q[13])&&out(q[14])&&H.length===2&&H.every(h=>Math.min(D(h,q[23]),D(h,q[24]))/sw<.55)}
+  case'arms':return H.length===2&&D(H[0],H[1])/sw>2.4&&H.every(h=>Math.abs(h.y-shY)/sw<.7);
+  case'clap':{if(H.length<2)return false;return D(H[0],H[1])/sw<.45&&H[0].y>q[0].y}   /* hands together in front of the body */
+  case'wave':{const hi=H.filter(h=>h.y<shY);if(!hi.length)return false;const h=hi[0],now=performance.now();p.hist.push({x:h.x/sw,t:now});p.hist=p.hist.filter(e=>now-e.t<1500);
+   let turns=0,dir=0,ext=p.hist.length?p.hist[0].x:0;for(const e of p.hist){const dx=e.x-ext;if(Math.abs(dx)>.18){const nd=Math.sign(dx);if(nd!==dir){if(dir)turns++;dir=nd}ext=e.x}else if(Math.sign(dx)===dir&&dir)ext=dir>0?Math.max(ext,e.x):Math.min(ext,e.x)}
+   return turns>=2}
+  case'jump':return p.base!=null&&(p.base-shY)/sw>.32;
+  case'sit':return p.base!=null&&(shY-p.base)/sw>.75;
+  case'stand':return p.base!=null&&Math.abs(shY-p.base)/sw<.35;
+ }return false}
+function updBase(q,side){   // standing height, learnt slowly while the child stands still
+ const p=P[side],sw=D(q[11],q[12]),shY=(q[11].y+q[12].y)/2;if(!(sw>.02))return;
+ if(p.base==null){p.base=shY;return}
+ const busy=G.state==='play'&&['jump','sit','stand'].includes(G.cur&&G.cur.k);
+ if(!busy&&Math.abs(shY-p.base)/sw<.3)p.base+=(shY-p.base)*.08;
+}
+let lastPoses=[];
+function onPoses(poses,t){
+ lastPoses=poses;checkReady(poses);
+ // which pose is which player: 1 player = the biggest/nearest; 2 players = left half / right half
+ const byside=[null,null];
+ if(G.n===1)byside[0]=poses.slice().sort((a,b)=>Math.abs(b[11].x-b[12].x)-Math.abs(a[11].x-a[12].x))[0]||null;
+ else for(const q of poses){const cx=(q[11].x+q[12].x)/2;byside[cx<.5?0:1]=byside[cx<.5?0:1]||q}
+ for(let s=0;s<2;s++){const q=byside[s];$(s?'pl2':'pl1').classList.toggle('seen',!!q);if(!q)continue;updBase(q,s);
+  if(G.state==='play'&&G.mode==='cam'&&!G.done[s]){const ins=INS[G.cur.k],hit=check(G.cur.k,q,s);
+   if(ins.kind==='event'){if(hit)success(s)}
+   else{if(hit){if(!G.hold[s])G.hold[s]=t;else if(t-G.hold[s]>350)success(s)}else G.hold[s]=0}}}
+ draw(byside);
+}
+/* ---------------- drawing: skeleton + hint rings ---------------- */
+const cv=$('cv'),cx=cv.getContext('2d');
+function draw(byside){
+ const st=$('stage'),W=st.clientWidth,H=st.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);const v=$('vid');
+ const S=p=>PoseCam.toScreen(p,v);
+ for(let s=0;s<2;s++){const q=byside[s];if(!q)continue;const col=s?'#2f7be0':'#ff7a1a';
+  cx.lineWidth=6;cx.strokeStyle=col;cx.lineCap='round';
+  for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]]){if(!vis(q,a)||!vis(q,b))continue;const A=S(q[a]),B=S(q[b]);cx.beginPath();cx.moveTo(A.x,A.y);cx.lineTo(B.x,B.y);cx.stroke()}
+  for(const i of [15,16,19,20]){if(!vis(q,i))continue;const A=S(q[i]);cx.fillStyle=G.done[s]&&G.cur&&G.cur.simon?'#2fb35b':col;cx.beginPath();cx.arc(A.x,A.y,i>18?9:6,0,7);cx.fill()}
+  // hint rings show WHERE to touch, after the listening time
+  if(G.state==='play'&&G.hintAt>G.t0&&G.cur&&INS[G.cur.k].tip&&!G.done[s]){const f=facePts(q);
+   for(const t of INS[G.cur.k].tip){const pt=t==='head'?f.head:t==='mouth'?f.mouth:q[t];if(!pt)continue;const A=S(pt),r=Math.max(16,D(q[11],q[12])*W*.22);
+    cx.strokeStyle='#ffd23f';cx.lineWidth=5;cx.setLineDash([8,6]);cx.beginPath();cx.arc(A.x,A.y,r,0,7);cx.stroke();cx.setLineDash([])}}
+ }
+}
+window.__LM={G,P,INS,check,onPoses,buildList,success,endRound,nextRound,facePts};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tangkap Suku Kata</title>
+<meta name="claude:search" content="Permainan kamera Bahasa Melayu Tahun 1 (KP2027). Murid mendengar perkataan, kemudian menyentuh belon suku kata mengikut urutan dengan tangan di depan kamera untuk membina perkataan KV+KV dan KV+KV+KV.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Tangkap Suku Kata — Bahasa Melayu Tahun 1, KP2027.
+   DK Bahasa Melayu SK Tahun 1: 3.1.2 membaca suku kata dan perkataan melalui lagu dan permainan bahasa;
+   1.1.2 mendengar untuk mengecam bunyi suku kata; 2.1.2 menyebut bunyi suku kata dengan sebutan yang betul.
+   Murid dengar perkataan, kemudian "tangkap" belon suku kata mengikut urutan dengan tangan (kamera),
+   atau sentuh di skrin pintar / klik tetikus jika tiada kamera. */
+:root{--ink:#3a1f0f;--a:#ff8a1f;--b:#2f7be0;--ok:#2fb35b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#3b1d4f;color:#fff;font:18px/1.4 Andika,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.top{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.top h1{margin:0 auto 0 0;font:800 clamp(26px,3.6vw,38px)/1 "Baloo 2",sans-serif;color:#ffd23f;text-shadow:0 3px 0 #0005}
+.top h1 small{display:block;font:700 13px Andika,sans-serif;color:#f1dcff}
+.pill{min-height:48px;padding:0 16px;border-radius:999px;background:#fff;color:#22163a;font-weight:800;box-shadow:0 4px 0 #0004}
+.pill[aria-pressed=true]{background:#ffd23f}
+.wrap{max-width:1280px;margin:0 auto;padding:10px max(2vw,10px) 20px}
+.stage{position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;box-shadow:0 10px 0 #0006;background:linear-gradient(#7ad0ff,#c8ecff 60%,#9be38b 60%);touch-action:none;user-select:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.7}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+/* word card */
+.card{position:absolute;z-index:3;top:3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#fff;color:#22163a;border-radius:22px;padding:8px 18px 8px 10px;box-shadow:0 6px 0 #0005}
+.card .pic{font-size:clamp(44px,6.4vw,76px);line-height:1}
+.slots{display:flex;gap:8px}
+.slot{min-width:clamp(62px,8vw,100px);height:clamp(54px,7vw,84px);border-radius:16px;border:4px dashed #b9a6d6;display:grid;place-items:center;font:800 clamp(28px,4.2vw,52px)/1 "Baloo 2";color:#22163a}
+.slot.hint{color:#cbbbe3}
+.slot.on{border:4px solid var(--ok);background:#dff7e6;animation:pop .35s}
+.slot.next{border-color:#ffb020;border-style:solid}
+@keyframes pop{50%{transform:scale(1.15)}}
+.spk{min-height:52px;min-width:52px;border-radius:50%;background:#ffd23f;font-size:24px;box-shadow:0 4px 0 #c9a100}
+.hud{position:absolute;z-index:3;bottom:3%;left:2%;display:flex;gap:8px}
+.chip{padding:6px 14px;border-radius:999px;background:#22163acc;font:800 clamp(15px,1.8vw,22px) "Baloo 2"}
+.chip.cam::before{content:"📷 ";}
+.pop{position:absolute;z-index:5;font:800 clamp(30px,5vw,60px) "Baloo 2";text-shadow:0 4px 0 #0007;pointer-events:none;animation:up 1.1s ease-out forwards;transform:translateX(-50%)}
+@keyframes up{from{opacity:1;transform:translate(-50%,0) scale(.7)}30%{transform:translate(-50%,-20px) scale(1.15)}to{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+.panel{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:#22163acc;padding:3%}
+.box{background:#fff;color:#22163a;border-radius:26px;padding:clamp(14px,2.4vw,28px);max-width:760px;width:100%;box-shadow:0 10px 0 #0006;text-align:center}
+.box h2{margin:0 0 6px;font:800 clamp(26px,3.6vw,40px)/1.1 "Baloo 2"}
+.box p{margin:6px 0}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+.opt{min-height:56px;padding:6px 18px;border-radius:18px;background:#f3ecff;color:#22163a;font-weight:800;box-shadow:0 4px 0 #d6c8ef}
+.opt[aria-pressed=true]{background:#ffd23f;box-shadow:0 4px 0 #c9a100}
+.go{min-height:64px;padding:0 34px;border-radius:999px;background:var(--ok);color:#fff;font:800 clamp(22px,3vw,30px) "Baloo 2";box-shadow:0 6px 0 #1d7a3c;margin-top:6px}
+.go.alt{background:#7a5ca8;box-shadow:0 6px 0 #54407a;font-size:18px;min-height:52px}
+.lbl{font-weight:800;color:#6b5a85;font-size:15px;margin-top:8px}
+.big{font:800 clamp(40px,6vw,64px) "Baloo 2";margin:6px 0}
+.wait{font:800 clamp(22px,3vw,32px) "Baloo 2"}
+.how{max-width:1280px;margin:0 auto;padding:0 max(2vw,10px) 24px;color:#f1dcff;font-size:16px}
+.how h3{margin:4px 0;color:#ffd23f}
+.how ul{margin:4px 0;padding-left:22px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Tangkap Suku Kata <small>Bahasa Melayu Tahun 1 · dengar, tangkap, baca · permainan kamera</small></h1>
+  <button class="pill" id="newB">🔁 Mula semula</button>
+  <button class="pill" id="camB" aria-pressed="false">📷 Kamera</button>
+</header>
+<main class="wrap">
+  <div class="stage" id="stage">
+    <video id="vid" muted playsinline></video>
+    <canvas id="cv"></canvas>
+    <div class="card" id="card" hidden><div class="pic" id="pic">⚽</div><div class="slots" id="slots"></div><button class="spk" id="spk" aria-label="Dengar semula">🔊</button></div>
+    <div class="hud"><span class="chip" id="cnt">Perkataan 0/8</span><span class="chip" id="sc">⭐ 0</span></div>
+
+    <div class="panel" id="setup">
+      <div class="box">
+        <h2>🎈 Tangkap Suku Kata</h2>
+        <p>Dengar perkataan. Tangkap belon suku kata <b>mengikut urutan</b>!</p>
+        <div class="lbl">Tahap</div>
+        <div class="opts" id="lvOpts">
+          <button class="opt" data-lv="1" aria-pressed="true">🎈 Tahap 1 · KV + KV (bola)</button>
+          <button class="opt" data-lv="2" aria-pressed="false">🎈🎈 Tahap 2 · KV + KV + KV (kereta)</button>
+        </div>
+        <div class="lbl">Bantuan</div>
+        <div class="opts" id="hlOpts">
+          <button class="opt" data-h="0" aria-pressed="true">👂 Dengar sahaja</button>
+          <button class="opt" data-h="1" aria-pressed="false">👀 Tunjuk ejaan samar</button>
+        </div>
+        <button class="go" id="goCam">📷 Main dengan kamera</button><br>
+        <button class="go alt" id="goTap">👆 Tiada kamera: sentuh skrin / klik</button>
+        <p id="camMsg" class="lbl" hidden></p>
+      </div>
+    </div>
+    <div class="panel" id="look" hidden><div class="box"><div class="wait">Berdiri di depan kamera 🙂</div><p>Undur sedikit sehingga kepala, bahu dan tangan nampak. Dua murid boleh main bersama.</p></div></div>
+    <div class="panel" id="end" hidden>
+      <div class="box">
+        <h2>🎉 Pandai!</h2>
+        <div class="big" id="endSc">⭐ 0</div>
+        <p id="endTx"></p>
+        <button class="go" id="again">Main lagi</button>
+        <button class="go alt" id="toSet">Tukar tahap</button>
+      </div>
+    </div>
+  </div>
+</main>
+<section class="how">
+  <h3>Cara bermain</h3>
+  <ul>
+    <li>Berdiri 2–3 langkah dari kamera komputer riba. Satu atau dua murid boleh main bersama.</li>
+    <li>Dengar perkataan. Gerakkan tangan ke belon suku kata yang betul <b>mengikut urutan</b> (contoh: <b>bo</b> → <b>la</b> = bola).</li>
+    <li>Tersentuh belon yang salah? Tidak mengapa — dengar bunyinya dan cuba lagi.</li>
+    <li>Tekan 🔊 untuk dengar semula. Tiada kamera? Sentuh belon di skrin pintar atau klik dengan tetikus.</li>
+    <li>DK Bahasa Melayu SK Tahun 1 (KP2027): 3.1.2 membaca suku kata dan perkataan melalui permainan bahasa · 1.1.2 mengecam bunyi suku kata · 2.1.2 menyebut bunyi suku kata.</li>
+    <li>Gambar kamera kekal dalam komputer ini. Tiada rakaman dan tiada yang dihantar.</li>
+  </ul>
+</section>
+<script src="../shared/menu-btn.js"></script>
+<script src="../shared/pose-cam.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------------- words (suku kata terbuka) ---------------- */
+const W1=[['bola','⚽'],['buku','📕'],['kuda','🐴'],['roti','🍞'],['gigi','🦷'],['mata','👁️'],['susu','🥛'],['topi','🧢'],['kaki','🦶'],['baju','👕'],['lori','🚚'],['kopi','☕'],['padi','🌾'],['batu','🪨'],['labu','🎃'],['nasi','🍚']];
+const W2=[['kereta','🚗'],['kelapa','🥥'],['sepatu','👟'],['kamera','📷'],['tomato','🍅'],['kemeja','👔']];
+const SPLIT=w=>w.match(/[^aeiou]?[aeiou]/g);   // KV KV (KV): every syllable here is one consonant + one vowel
+const ALLSYL=[...new Set(W1.concat(W2).flatMap(([w])=>SPLIT(w)))];
+const ROUNDS=8;
+
+/* ---------------- sound ---------------- */
+let AC=null,MASTER=null;const BUF={};
+function initAudio(){if(AC){AC.resume&&AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.9;MASTER.connect(AC.destination);loadAll()}catch(e){AC=null}}
+function load(k){if(BUF[k]!==undefined)return;BUF[k]=null;fetch('audio/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&AC.decodeAudioData(b)).then(a=>{if(a)BUF[k]=a}).catch(()=>{})}
+function loadAll(){for(const k of ['mula','berdiri','arahan','bagus','hebat','pandai','cuba','tamat'])load(k);for(const [w] of W1.concat(W2))load('w_'+w);for(const s of ALLSYL)load('s_'+s)}
+let cur=null;
+function say(keys,cb){if(!AC){cb&&setTimeout(cb,700);return}if(cur){try{cur.onended=null;cur.stop()}catch(e){}cur=null}
+ const list=[].concat(keys);let i=0;const next=()=>{if(i>=list.length){cb&&cb();return}const b=BUF[list[i++]];if(!b){setTimeout(next,300);return}const s=AC.createBufferSource();s.buffer=b;s.connect(MASTER);s.onended=()=>{cur=null;next()};cur=s;s.start()};next()}
+function blip(k){   // quick syllable sound that does not cut the sentence queue for long
+ if(!AC||!BUF[k])return;const s=AC.createBufferSource();s.buffer=BUF[k];s.connect(MASTER);s.start()}
+function tone(f,d,type='triangle',v=.22,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+.05)}
+const popSnd=()=>{tone(660,.12,'sine',.25);tone(990,.18,'sine',.2,.06)};
+const bonk=()=>tone(180,.22,'square',.08);
+
+/* ---------------- state ---------------- */
+const G={lv:1,help:0,mode:'cam',state:'setup',list:[],ri:0,word:'',syl:[],got:0,miss:0,score:0,t0:0,hinted:false,bubbles:[],hands:[]};
+function pressGroup(id,attr,val){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val)))}
+$('lvOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.lv=+b.dataset.lv;pressGroup('lvOpts','lv',G.lv)};
+$('hlOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.help=+b.dataset.h;pressGroup('hlOpts','h',G.help)};
+
+async function startCam(){initAudio();$('camMsg').hidden=false;$('camMsg').textContent='Membuka kamera… (kali pertama ambil beberapa saat)';
+ try{await PoseCam.start({video:$('vid'),players:2,onPoses});$('camB').setAttribute('aria-pressed','true');$('camB').textContent='📷 Kamera: Hidup';return true}
+ catch(e){console.warn(e);$('camMsg').textContent='Kamera tidak dapat dibuka. Benarkan kamera, atau main dengan sentuh skrin / klik.';return false}}
+function stopCam(){PoseCam.stop();G.hands=[];$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Kamera'}
+$('camB').onclick=async()=>{if(PoseCam.on)stopCam();else await startCam()};
+$('goCam').onclick=async()=>{G.mode='cam';if(!PoseCam.on&&!(await startCam()))return;newGame()};
+$('goTap').onclick=()=>{initAudio();G.mode='tap';newGame()};
+$('newB').onclick=()=>{G.state='setup';$('card').hidden=true;G.bubbles=[];$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false};
+$('again').onclick=()=>{$('end').hidden=true;newGame()};
+$('toSet').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
+$('spk').onclick=()=>{initAudio();if(G.state==='play')say(['w_'+G.word])};
+
+function newGame(){
+ $('setup').hidden=true;G.score=0;G.ri=0;
+ const pool=shuffle((G.lv===1?W1:W2).slice());G.list=[];while(G.list.length<ROUNDS)G.list.push(pool[G.list.length%pool.length]);
+ $('sc').textContent='⭐ 0';
+ if(G.mode==='cam'){G.state='look';$('look').hidden=false;say(['mula','berdiri'])}
+ else{G.state='intro';say(['mula','arahan'],nextWord)}
+}
+let seenSince=0;
+function checkReady(n){if(G.state!=='look')return;if(n>0){if(!seenSince)seenSince=performance.now();if(performance.now()-seenSince>900){G.state='intro';$('look').hidden=true;say('arahan',nextWord)}}else seenSince=0}
+
+/* ---------------- a round ---------------- */
+function nextWord(){
+ if(G.ri>=G.list.length){finish();return}
+ const [w,pic]=G.list[G.ri++];G.word=w;G.syl=SPLIT(w);G.got=0;G.miss=0;G.hinted=false;G.t0=performance.now();
+ $('cnt').textContent='Perkataan '+G.ri+'/'+G.list.length;$('pic').textContent=pic;$('card').hidden=false;
+ const sl=$('slots');sl.innerHTML='';G.syl.forEach((s,i)=>{const d=document.createElement('div');d.className='slot'+(G.help?' hint':'')+(i===0?' next':'');d.textContent=G.help?s:'';sl.appendChild(d)});
+ makeBubbles();G.state='play';say(['w_'+w]);
+}
+function makeBubbles(){
+ const need=G.syl.slice(),extra=G.lv===1?3:3;
+ const others=shuffle(ALLSYL.filter(s=>!need.includes(s))).slice(0,extra);
+ const all=shuffle(need.concat(others));const st=$('stage'),W=st.clientWidth,H=st.clientHeight;
+ const R=Math.max(38,Math.min(W,H*1.78)*.058);
+ const cols=['#ff6b6b','#ffb020','#4fc3dc','#7bd389','#b388ff','#ff8fc7','#5c9dff'];
+ G.bubbles=all.map((s,i)=>{const a=i/all.length*Math.PI*2+Math.random()*.4;
+  return{s,x:W*(.5+.33*Math.cos(a)),y:H*(.58+.22*Math.sin(a)),vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,r:R,col:cols[i%cols.length],t:Math.random()*6,cool:0,shake:0,gone:0,glow:0}});
+}
+function touchBubble(b){
+ if(G.state!=='play'||b.gone||performance.now()<b.cool)return;
+ const want=G.syl[G.got];
+ if(b.s===want){
+  b.gone=performance.now();popSnd();blip('s_'+b.s);
+  const sl=$('slots').children[G.got];sl.className='slot on';sl.textContent=b.s;G.got++;
+  if(sl.nextElementSibling)sl.nextElementSibling.classList.add('next');
+  burst(b.x,b.y,b.col);
+  for(const o of G.bubbles)o.glow=0;
+  if(G.got>=G.syl.length)wordDone();
+ }else{
+  b.cool=performance.now()+1100;b.shake=performance.now();G.miss++;bonk();blip('s_'+b.s);
+ }
+}
+function wordDone(){
+ G.state='done';const stars=G.miss===0?3:G.miss<3?2:1;G.score+=stars;$('sc').textContent='⭐ '+G.score;
+ popTxt('⭐'.repeat(stars));
+ const fb=['bagus','hebat','pandai'][Math.floor(Math.random()*3)];
+ setTimeout(()=>say(G.syl.map(s=>'s_'+s).concat(['w_'+G.word,fb]),()=>setTimeout(nextWord,500)),350);
+}
+function finish(){G.state='end';$('card').hidden=true;G.bubbles=[];$('endSc').textContent='⭐ '+G.score+' / '+(G.list.length*3);
+ $('endTx').textContent='Kamu membaca '+G.list.length+' perkataan: '+G.list.map(x=>x[0]).join(', ')+'.';$('end').hidden=false;say('pandai')}
+function popTxt(t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left='50%';d.style.top='34%';$('stage').appendChild(d);setTimeout(()=>d.remove(),1200)}
+
+/* ---------------- hands from the camera ---------------- */
+const vis=(q,i)=>q[i]&&q[i].v>.35;
+function onPoses(poses){
+ checkReady(poses.length);const v=$('vid'),now=performance.now(),list=[];
+ poses.forEach((q,pi)=>{for(const [f,w] of [[19,15],[20,16]]){const p=vis(q,f)?q[f]:vis(q,w)?q[w]:null;if(!p)continue;const s=PoseCam.toScreen(p,v);list.push({x:s.x,y:s.y,pl:pi})}});
+ // match new points to existing cursors so each glides smoothly instead of jumping
+ const old=G.hands;G.hands=list.map(n=>{let best=null,bd=1e9;for(const o of old){const d=Math.hypot(o.tx-n.x,o.ty-n.y);if(d<bd){bd=d;best=o}}
+  if(best&&bd<200){best.tx=n.x;best.ty=n.y;best.seen=now;best.pl=n.pl;old.splice(old.indexOf(best),1);return best}
+  return{x:n.x,y:n.y,tx:n.x,ty:n.y,seen:now,pl:n.pl}});
+}
+/* mouse / touch (smart board) */
+$('stage').addEventListener('pointerdown',e=>{if(G.state!=='play')return;initAudio();const r=$('stage').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ for(const b of G.bubbles){if(!b.gone&&Math.hypot(b.x-x,b.y-y)<b.r*1.1){touchBubble(b);break}}});
+
+/* ---------------- animation ---------------- */
+const cv=$('cv'),cx=cv.getContext('2d');const PARTS=[];
+function burst(x,y,col){for(let i=0;i<14;i++){const a=Math.random()*7,s=80+Math.random()*160;PARTS.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:0,col})}}
+let last=performance.now();
+function frame(now){
+ requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ const st=$('stage'),W=st.clientWidth,H=st.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ // hint after 20 s: the next bubble glows and the word is said again
+ if(G.state==='play'&&!G.hinted&&now-G.t0>20000){G.hinted=true;const want=G.syl[G.got];for(const b of G.bubbles)if(!b.gone&&b.s===want){b.glow=1;break}say(['w_'+G.word,'s_'+want])}
+ // bubbles drift gently and push apart; they stay in the part of the picture children can reach
+ const top=H*.3,bot=H*.92;
+ for(const b of G.bubbles){if(b.gone)continue;b.t+=dt;b.vx+=(Math.random()-.5)*20*dt;b.vy+=(Math.random()-.5)*20*dt;b.vx*=.995;b.vy*=.995;
+  const sp=Math.hypot(b.vx,b.vy),mx=W*.035;if(sp>mx){b.vx*=mx/sp;b.vy*=mx/sp}
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.x<b.r+W*.04){b.x=b.r+W*.04;b.vx=Math.abs(b.vx)}if(b.x>W*.96-b.r){b.x=W*.96-b.r;b.vx=-Math.abs(b.vx)}
+  if(b.y<top+b.r){b.y=top+b.r;b.vy=Math.abs(b.vy)}if(b.y>bot-b.r){b.y=bot-b.r;b.vy=-Math.abs(b.vy)}
+  for(const o of G.bubbles){if(o===b||o.gone)continue;const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),m=b.r+o.r+8;if(d>0&&d<m){const k=(m-d)/d*.5;b.x+=dx*k*.5;b.y+=dy*k*.5}}}
+ // hands: glide toward the newest tracked point, and pop what they touch
+ for(const h of G.hands){h.x+=(h.tx-h.x)*Math.min(1,dt*14);h.y+=(h.ty-h.y)*Math.min(1,dt*14)}
+ G.hands=G.hands.filter(h=>now-h.seen<500);
+ // a hand must rest on a balloon for a moment, so arms passing across the screen don't pop the wrong one
+ if(G.state==='play')for(const h of G.hands){let inB=null;for(const b of G.bubbles){if(!b.gone&&Math.hypot(b.x-h.x,b.y-h.y)<b.r*.95){inB=b;break}}
+  if(!inB){h.onB=null;continue}if(h.onB!==inB){h.onB=inB;h.since=now}else if(now-h.since>200){touchBubble(inB);h.since=now+900}}
+ // draw bubbles
+ for(const b of G.bubbles){
+  let x=b.x,y=b.y+Math.sin(b.t*1.6)*4,r=b.r,al=1;
+  if(b.gone){const k=(now-b.gone)/300;if(k>1)continue;r*=1+k*.6;al=1-k}
+  if(b.shake&&now-b.shake<400)x+=Math.sin((now-b.shake)/25)*8;
+  cx.globalAlpha=al;
+  if(b.glow){cx.fillStyle='#fff6';cx.beginPath();cx.arc(x,y,r*1.35+Math.sin(now/200)*4,0,7);cx.fill()}
+  cx.strokeStyle='#fff9';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,y+r);cx.quadraticCurveTo(x+8,y+r*1.5,x,y+r*1.9);cx.stroke();
+  const g=cx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.25,b.col);g.addColorStop(1,b.col);
+  cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.lineWidth=3;cx.strokeStyle='#0003';cx.stroke();
+  cx.fillStyle='#22163a';cx.font='800 '+Math.round(r*.85)+'px "Baloo 2",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(b.s,x,y+r*.06);
+  cx.globalAlpha=1}
+ for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t+=dt;if(p.t>.7){PARTS.splice(i,1);continue}p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;cx.globalAlpha=1-p.t/.7;cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,5,0,7);cx.fill()}
+ cx.globalAlpha=1;
+ // hand cursors
+ for(const h of G.hands){cx.fillStyle=h.pl?'#2f7be0cc':'#ff8a1fcc';cx.strokeStyle='#fff';cx.lineWidth=4;cx.beginPath();cx.arc(h.x,h.y,16,0,7);cx.fill();cx.stroke();cx.font='22px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('✋',h.x,h.y)}
+}
+requestAnimationFrame(frame);
+window.__TS={G,SPLIT,ALLSYL,touchBubble,onPoses,newGame,nextWord};
+})();
+</script>
+</body>
+</html>
