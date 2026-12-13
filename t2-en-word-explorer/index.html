@@ -65,7 +65,7 @@ function ask(it,prompt,o,items){
 const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
 
 const levels=[
- bank('Sounds sh ch th','Phonics',[['🐑','sheep','sh'],['🚢','ship','sh'],['🐚','shell','sh'],['👕','shirt','sh'],['🧀','cheese','ch'],['🍒','cherry','ch'],['🐥','chick','ch'],['🪑','chair','ch'],['👍','thumb','th'],['3️⃣','three','th'],['🌩️','thunder','th'],['🧵','thread','th']].map(x=>[x[0],x[1]+' starts with…',x[2],['sh','ch','th'].filter(s=>s!==x[2]),x[1]]),'q0',{say:it=>['w_'+it[4]],sayA:it=>['p_'+it[2],'w_'+it[4]]}),
+ bank('Sounds sh ch th','Phonics',[['🐑','sheep','sh'],['🚢','ship','sh'],['🐚','shell','sh'],['👕','shirt','sh'],['🧀','cheese','ch'],['🍒','cherry','ch'],['🐥','chick','ch'],['🪑','chair','ch'],['👍','thumb','th'],['3️⃣','three','th'],['🌩️','thunder','th'],['🧵','thread','th']].map(x=>[x[0],x[1]+' starts with…',x[2],['sh','ch','th'].filter(s=>s!==x[2]),x[1]]),'q0',{say:it=>['w_'+it[4],'gap'],sayA:it=>['gap','s_'+it[2],'gap','w_'+it[4],'gap','s_'+it[2],'gap','w_'+it[4]]}),
  bank('Clothes & Weather','Vocabulary',[['👕','What is this?','T-shirt'],['👖','What is this?','trousers'],['👗','What is this?','dress'],['🧢','What is this?','cap'],['🧦','What are these?','socks'],['👟','What are these?','shoes'],['🧥','What is this?','jacket'],['☀️','What is the weather like?','sunny'],['🌧️','What is the weather like?','rainy'],['🌬️','What is the weather like?','windy'],['☁️','What is the weather like?','cloudy'],['⛈️','What is the weather like?','stormy']].map(x=>[x[0],x[1],x[2],(x[1].includes('weather')?['sunny','rainy','windy','cloudy','stormy']:['T-shirt','trousers','dress','cap','socks','shoes','jacket']).filter(w=>w!==x[2])]),'q1'),
  bank('am, is, are, have, has','Language Awareness',[
   ['🙋','I ___ seven years old.','am',['is','are']],['👦','He ___ my brother.','is',['am','are']],['👧👦','We ___ happy.','are',['am','is']],['⚽','They ___ playing football.','are',['is','am']],['🐘','It ___ a big elephant.','is',['are','am']],
@@ -76,7 +76,7 @@ const levels=[
 const G=SRSC.create({game:'t2-en-word-explorer',title:'Word Explorer',lang:'en',levels,intro:['intro'],startOn:'scene',replay:'hear',
  music:{mel:[392, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 440, 392, 0, 330, 0],bass:[98,110,131,110],ms:230,wave:'triangle'},
  onQuestion(){const e=$('em');e.textContent=card.em;e.className='em'+(card.cls?' '+card.cls:'');$('tx').textContent=card.tx;$('msg').textContent=''},
- onRight(){score++;$('streak').textContent='⭐ '+score},
+ onRight(q,G){G.cfg.nextDelay=G.lv===0?6800:2600;score++;$('streak').textContent='⭐ '+score},
  onMessage(t){$('msg').textContent=t}});
 }
 </script>
