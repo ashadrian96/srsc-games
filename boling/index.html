@@ -46,6 +46,8 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .hint{position:absolute;z-index:3;left:50%;top:clamp(70px,17%,130px);transform:translateX(-50%);background:#000a;border-radius:999px;padding:6px 16px;font-weight:700;font-size:clamp(12px,1.5vw,17px);white-space:nowrap}
 .pop{z-index:5;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.3);opacity:0;font:800 clamp(34px,7vw,90px)/1 "Baloo 2";color:#ffd23f;-webkit-text-stroke:3px #10243f;text-shadow:0 6px 0 #10243f;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none;white-space:nowrap}
 .pop.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.rtag{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:27%;white-space:nowrap;cursor:pointer;background:#d61f2c;color:#fff;font:800 clamp(14px,2vw,22px)/1 "Baloo 2";padding:6px 14px;border-radius:999px;box-shadow:0 4px 0 #0005}
+.rtag small{font-weight:700;opacity:.85;margin-left:8px;font-size:.7em}
 .pop small{display:block;text-align:center;font-size:.4em;-webkit-text-stroke:1.5px #10243f}
 .ov{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#140c22cc;padding:16px}
 .box{background:#fff;color:var(--ink);border-radius:24px;padding:clamp(14px,2.5vw,26px);width:min(680px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 0 #0006}
@@ -81,6 +83,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
   <div class="turn" id="turn" hidden></div>
   <div class="meter" id="meter" hidden><i id="mfill"></i><b id="mmark"></b></div>
   <div class="hint" id="hint" hidden></div>
+  <div class="rtag" id="rtag" hidden>🎬 ULANGAN STRIKE<small>tekan untuk langkau</small></div>
   <div class="pop" id="pop"></div>
   <div class="ov" id="setup">
    <div class="box">
@@ -296,7 +299,7 @@ function tellPhones(){if(!PH||!PH.on)return;const cm=curMember(G.cur);PH.conns.f
 function sendTo(p,m){try{p.conn.open&&p.conn.send(m)}catch(e){}}
 
 /* ---------- turn flow ---------- */
-function begin(mode){initAudio();G.mode=mode;G.N=+$('selN').value;G.diff=+$('selD').value;G.rolls=[[],[]];G.who=[[],[]];G.cur=0;G.memberIdx=[0,0];
+function begin(mode){RP.on=false;RP.done=null;$('rtag').hidden=true;initAudio();G.mode=mode;G.N=+$('selN').value;G.diff=+$('selD').value;G.rolls=[[],[]];G.who=[[],[]];G.cur=0;G.memberIdx=[0,0];
  if(mode==='phone'&&G.N===5)G.N=10;   // more frames = more children get a turn
  $('setup').hidden=true;$('end').hidden=true;rackAll();startTurn(true)}
 function startTurn(newFrame){const st=status(G.rolls[G.cur],G.N);
@@ -315,7 +318,7 @@ function nudge(d){if(G.state!=='aim'||G.phase>0)return;G.pos=clamp(G.pos+d,-.42,
 function throwBall(pos,dir,power,spin){G.state='roll';FX.hit=false;hint('');G.pos=pos;G.spin=clamp(spin,-1,1);
  const v=lerp(6.2,10.5,clamp(power,0,1)),a=dir*.055;
  ball.b.type=CANNON.Body.DYNAMIC;ball.b.mass=6.5;ball.b.updateMassProperties();ball.b.position.set(pos,BR+.002,.25);ball.b.velocity.set(Math.sin(a)*v,0,-Math.cos(a)*v);ball.b.angularVelocity.set(-v/BR*.25,0,0);ball.b.wakeUp();
- G.simT=0;G.rollT=0;G.reached=0;sfx.release();arrow.visible=false;tellPhones()}
+ G.simT=0;G.rollT=0;G.reached=0;REC.length=0;sfx.release();arrow.visible=false;tellPhones()}
 function cpuTurn(){const sk=[.55,.75,.9][G.diff];setTimeout(()=>{if(G.state!=='aim'||G.cur!==1)return;
  const left=pins.filter(p=>!p.out),tx=left.length&&left.length<10?left.reduce((s,p)=>s+p.b.position.x,0)/left.length:0;   // aim at what is left
  const pos=clamp(rnd(-.15,.15),-.4,.4),need=(tx-pos)/16/.055;G.pos=pos;resetBall();
@@ -331,23 +334,51 @@ function settle(){const n=countDown(),t=G.cur,st0=status(G.rolls[t],G.N),first=s
  else pop(n+' pin'+(n?' 👍':''),'#fff',1100);
  drawBoard();
  if(PH&&PH.on){const cm=curMember(t);if(cm)sendTo(cm,{t:'result',n,strike,spare})}
- const turnOver=st.done||st.f!==st0.f;
- setTimeout(()=>{
+ const turnOver=st.done||st.f!==st0.f,human=!(G.mode==='cpu'&&t===1);
+ const cont=()=>{
   if(turnOver||st.rack){rackAll()}else pins.forEach(p=>{if(p.down)setPin(p,0,0,false);else{p.b.velocity.setZero();p.b.angularVelocity.setZero();const e=new CANNON.Vec3();p.b.quaternion.toEuler(e);p.b.quaternion.setFromEuler(0,e.y,0);p.b.position.y=PCG}});
   if(turnOver){if(G.mode==='phone')G.memberIdx[t]++;
    const o=1-t;const so=status(G.rolls[o],G.N);
    if(st.done&&so.done)return finish();
    G.cur=so.done?t:o;startTurn(true)}
-  else startTurn(false)},strike||spare?2300:1500)}
+  else startTurn(false)};
+ if(strike&&human&&REC.length>20)setTimeout(()=>playReplay(cont),1500);   // a player's strike gets an instant replay (the computer's doesn't)
+ else setTimeout(cont,strike||spare?2300:1500)}
 function finish(){G.state='over';$('turn').hidden=true;hint('');drawBoard();const a=total(G.rolls[0]),b=total(G.rolls[1]);const w=a===b?-1:a>b?0:1;
  $('endT').textContent=w<0?'Seri! 🤝':`${TEAM[w].em} ${teamLabel(w)} JUARA! 🏆`;$('endS').textContent=`Harimau ${a} · ${b} ${G.mode==='cpu'?'Komputer':'Gajah'}`;
  setTimeout(()=>{$('end').hidden=false},1200);sfx.win();if(w>=0)G.cheer[w]=6;
  if(PH&&PH.on)PH.conns.forEach(p=>p.name&&sendTo(p,{t:'win',team:w,score:[a,b]}))}
 
+/* ================= strike replay =================
+   Every throw is recorded (ball + 10 pins, each frame). After a player's strike the
+   last part is played back in slow motion from a low side camera. No flashing. */
+const REC=[],RP={on:false,t:0,t0:0,t1:0,i:0,done:null};
+function recFrame(){if(REC.length>2400)return;const f=new Float32Array(1+7*11);let k=0;f[k++]=G.simT;
+ const put=b=>{f[k++]=b.position.x;f[k++]=b.position.y;f[k++]=b.position.z;f[k++]=b.quaternion.x;f[k++]=b.quaternion.y;f[k++]=b.quaternion.z;f[k++]=b.quaternion.w};
+ put(ball.b);for(const p of pins)put(p.b);REC.push(f)}
+function playReplay(done){
+ // start a little before the ball reaches the pins, end ~2.2 s after the hit
+ let i0=REC.findIndex(f=>f[3]<-L+5.5);if(i0<0)i0=0;const tHit=G.reached||REC[REC.length-1][0];
+ RP.t0=REC[i0][0];RP.t1=Math.min(REC[REC.length-1][0],tHit+2200);RP.t=RP.t0;RP.i=i0;RP.done=done;RP.on=true;
+ G.state='replay';$('rtag').hidden=false;hint('');camera.position.set(.5,.38,-L+3.4)}
+function endReplay(){if(!RP.on)return;RP.on=false;$('rtag').hidden=true;
+ ball.mesh.position.copy(ball.b.position);ball.mesh.quaternion.copy(ball.b.quaternion);   // back to the real (final) positions
+ for(const p of pins){p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion);p.mesh.translateY(-PCG)}
+ G.state='settle';const d=RP.done;RP.done=null;setTimeout(d,500)}
+function replayStep(dt){
+ RP.t+=dt*(RP.t<(G.reached||1e9)-150?.6:.35);   // slow motion, slowest right at the hit
+ while(RP.i<REC.length-1&&REC[RP.i+1][0]<=RP.t)RP.i++;
+ const f=REC[RP.i];let k=1;
+ const get=(m,pin)=>{m.position.set(f[k],f[k+1],f[k+2]);m.quaternion.set(f[k+3],f[k+4],f[k+5],f[k+6]);if(pin)m.translateY(-PCG);k+=7};
+ get(ball.mesh,false);for(const p of pins)get(p.mesh,true);
+ // low camera beside the pin deck, slowly sliding in
+ const q=clamp((RP.t-RP.t0)/(RP.t1-RP.t0),0,1);camera.position.set(lerp(.5,.42,q),lerp(.38,.46,q),lerp(-L+3.4,-L+1.9,q));camera.lookAt(-.05,.2,-L-.4);
+ if(RP.t>=RP.t1||RP.i>=REC.length-1)endReplay()}
+
 /* ================= loop ================= */
 let last=performance.now();const tmp=new THREE.Vector3();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t;
- if(G.state==='roll'||G.state==='settle'){const sdt=performance.now()<FX.stopUntil?dt*.08:dt;world.step(1/240,sdt/1000,24);G.simT+=sdt;const t=G.simT;   /* sdt: slowed to 8% for a few frames on impact */   // timings below use game time, so a slow device still waits for the pins
+ if(G.state==='roll'||G.state==='settle'){const sdt=performance.now()<FX.stopUntil?dt*.08:dt;world.step(1/240,sdt/1000,24);G.simT+=sdt;recFrame();const t=G.simT;   /* sdt: slowed to 8% for a few frames on impact */   // timings below use game time, so a slow device still waits for the pins
   const bp=ball.b.position,bv=ball.b.velocity,sp=Math.hypot(bv.x,bv.z);
   // hook: once the ball leaves the oil (last third), its spin bends it
   if(G.state==="roll"&&bp.y<BR+.02&&bp.y>0&&Math.abs(bp.x)<W/2&&bp.z<-L*.55&&bp.z>-L)ball.b.applyForce(new CANNON.Vec3(G.spin*5,0,0),bp);
@@ -364,6 +395,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   if(ph===2){G.power=(Math.sin((t-G.t0)/380-Math.PI/2)+1)/2;$('mfill').style.height=(G.power*100)+'%'}
   arrow.position.set(G.pos,.006,.55);arrow.rotation.z=-G.dir*.055*6;arrow.material.opacity=ph===2?.5:.85}
  else arrow.visible=false;
+ if(G.state==='replay'){replayStep(dt);renderer.render(scene,camera);return}
  // sync meshes
  ball.mesh.position.copy(ball.b.position);ball.mesh.quaternion.copy(ball.b.quaternion);
  for(const p of pins){if(p.out)continue;p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion);p.mesh.translateY(-PCG)}
@@ -384,10 +416,12 @@ requestAnimationFrame(loop);
 /* ================= input ================= */
 document.querySelectorAll('.mb[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='phone'){if(!PH){alert('Mod telefon perlukan internet.');return}G.mode='phone';$('phone').click();return}begin(b.dataset.m)});
 $('again').onclick=()=>begin(G.mode);$('toMenu').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup';drawBoard()};
-$('restart').onclick=()=>{G.state='setup';$('setup').hidden=false;$('end').hidden=true;$('turn').hidden=true;hint('');rackAll();resetBall();drawBoard()};
+$('restart').onclick=()=>{RP.on=false;RP.done=null;$('rtag').hidden=true;G.state='setup';$('setup').hidden=false;$('end').hidden=true;$('turn').hidden=true;hint('');rackAll();resetBall();drawBoard()};
 $('pL').onclick=()=>nudge(-.06);$('pR').onclick=()=>nudge(.06);$('pGo').onclick=press;
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'){nudge(-.06);e.preventDefault()}else if(e.key==='ArrowRight'){nudge(.06);e.preventDefault()}else if(e.key===' '||e.key==='Enter'){if(G.state==='aim'){press();e.preventDefault()}}});
-cv.addEventListener('pointerdown',e=>{if(G.state==='aim')press()});
+cv.addEventListener('pointerdown',e=>{if(G.state==='replay'){endReplay();return}if(G.state==='aim')press()});
+$('rtag').onclick=()=>endReplay();
+document.addEventListener('keydown',e=>{if(G.state==='replay'&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){endReplay();e.preventDefault()}},true);
 try{PH=PhoneHost({game:'boling',button:$('phone'),phoneUrl:'phone.html?room=',intro:'Imbas dengan kamera telefon. Pilih pasukan Harimau atau Gajah. Setiap bingkai, seorang murid daripada pasukan itu membaling.',
  onStart(){begin('phone')},
  onJoin(p){members[p.team].push(p);drawBoard();tellPhones()},
@@ -397,7 +431,7 @@ try{PH=PhoneHost({game:'boling',button:$('phone'),phoneUrl:'phone.html?room=',in
   if(m.t==='angle'&&p===cm&&G.state==='aim'){G.dir=clamp(G.dir+(m.d>0?.12:-.12),-.6,.6)}
   if(m.t==='bowl'&&p===cm&&G.state==='aim'){initAudio();throwBall(G.pos,clamp(G.dir+(+m.dir||0)*.3,-1,1),clamp(+m.power||.6,0,1),clamp(+m.spin||0,-1,1))}},   // like Switch Sports: aim is set before the throw; the swing itself only nudges it, a wrist twist curves it
  onStop(){members[0].length=members[1].length=0}})}catch(e){}
-window.__BW={FX,G,pins,ball,world,throwBall,frames,status,begin,countDown};
+window.__BW={FX,G,pins,ball,world,throwBall,frames,status,begin,countDown,REC,RP,endReplay};
 </script>
 <script src="../shared/menu-btn.js"></script>
 </body>
