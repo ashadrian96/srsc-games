@@ -172,6 +172,7 @@ function buildLane(cx,main){
  for(const s of [-1,1])box(.06,.7,2.4,M(0x2a1f45),cx+s*(W/2+.29),.35,-L-.6);
  box(W+.7,.06,.06,M(0x2a1f45),cx,.68,-L+.6);
  box(W+.7,2.2,.05,M(0x05030a),cx,.6,-L-1.75);   // dark pit curtain
+ box(W+.56,.04,.8,M(0x020104,{roughness:1}),cx,-.42,-L-1.35);   // the pit: a dark hole behind the pin deck that catches the ball
  if(main){const mask=new THREE.Mesh(new THREE.PlaneGeometry(W+.9,.6),new THREE.MeshStandardMaterial({map:maskTex,emissive:0xffffff,emissiveMap:maskTex,emissiveIntensity:.35}));mask.position.set(cx,1.05,-L+.55);scene.add(mask)}
  else{const mask=new THREE.Mesh(new THREE.PlaneGeometry(W+.9,.6),M(0x3b2a66,{emissive:0x2a1a55,emissiveIntensity:.4}));mask.position.set(cx,1.05,-L+.55);scene.add(mask)}}
 const maskTex=canvasTex(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);['#ff5a5f','#ffd23f','#2fb35b','#3d7be0','#7a3cc7'].forEach((c,i)=>gr.addColorStop(i/4,c));g.fillStyle='#1d1433';g.fillRect(0,0,w,h);g.fillStyle=gr;g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14);
@@ -208,11 +209,14 @@ world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,res
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.2,restitution:.6}));
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mWall,{friction:.2,restitution:.55}));
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mWall,{friction:.1,restitution:.3}));
+const mPit=new CANNON.Material('pit');   // soft pit cushion: soaks up the hit, nothing bounces back out
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPit,{friction:.8,restitution:0}));
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPit,{friction:.6,restitution:.05}));
 function sbox(hx,hy,hz,x,y,z,mat){const b=new CANNON.Body({mass:0,material:mat});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);world.addBody(b);return b}
 sbox(W/2,.1,(L+.95)/2+1.5,0,-.1,-(L+.95)/2+1.5,mLane);                 // lane + pin deck + approach (top at y=0)
 for(const s of [-1,1]){sbox(.12,.05,(L+1)/2,s*(W/2+.12),-.13,-(L+1)/2,mLane);   // gutter floor (8 cm lower)
  sbox(.03,.8,(L+3)/2,s*(W/2+.29),.6,-(L+3)/2+.5,mWall)}                       // walls between lanes / kickbacks
-sbox(2,.1,1.2,0,-.75,-L-1.6,mLane);sbox(2,1,.05,0,.3,-L-1.75,mWall);           // pit floor and back cushion
+sbox(2,.1,1.2,0,-.75,-L-1.6,mPit);sbox(2,1,.05,0,.3,-L-1.75,mPit);           // pit floor and back cushion (soft)
 // pins: tapered cylinder, centre of mass low like a real pin (1.5 kg)
 const pins=[],PCG=.145;
 for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.5,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
@@ -334,6 +338,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
   // hook: once the ball leaves the oil (last third), its spin bends it
   if(G.state==="roll"&&bp.y<BR+.02&&bp.y>0&&Math.abs(bp.x)<W/2&&bp.z<-L*.55&&bp.z>-L)ball.b.applyForce(new CANNON.Vec3(G.spin*5,0,0),bp);
   if(bp.y<BR-.03&&bp.z>-L)G.gutter=true;
+  if(bp.z<-L-.95){if(bv.z>0)bv.z=0;bv.x*=.9;if(bp.y>-.5)bv.y=Math.min(bv.y,-1.5)}   // past the pin deck the ball drops into the pit and stays there
   rumble(bp.y>-.2&&bp.z>-L-.9?sp:0);
   if(!G.reached&&bp.z<-L+.3)G.reached=t;
   const waited=G.reached?t-G.reached:0,sleeping=pins.every(p=>p.out||p.b.sleepState===CANNON.Body.SLEEPING||(p.b.velocity.length()<.05&&p.b.angularVelocity.length()<.2));
