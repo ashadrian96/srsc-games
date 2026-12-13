@@ -100,7 +100,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
   </div>
   <div class="ov" id="end" hidden>
    <div class="box"><h2 id="endT">Tamat!</h2><p id="endS"></p>
-    <div class="modes" style="grid-template-columns:1fr 1fr"><button class="mb" id="again"><span>🔁</span>Main lagi</button><button class="mb" id="toMenu"><span>⚙</span>Tukar mod</button></div></div>
+    <div class="modes" style="grid-template-columns:1fr 1fr"><button class="mb" id="again"><span>🔁</span><b id="againT" style="font-weight:inherit">Main lagi</b></button><button class="mb" id="toMenu"><span>⚙</span>Tukar mod</button></div></div>
   </div>
  </div>
  <div class="pads"><button class="pad" id="pL">◀ Kiri</button><button class="pad go" id="pGo">🎳 BALING</button><button class="pad" id="pR">Kanan ▶</button></div>
@@ -346,7 +346,7 @@ function settle(){const n=countDown(),t=G.cur,st0=status(G.rolls[t],G.N),first=s
  else setTimeout(cont,strike||spare?2300:1500)}
 function finish(){G.state='over';$('turn').hidden=true;hint('');drawBoard();const a=total(G.rolls[0]),b=total(G.rolls[1]);const w=a===b?-1:a>b?0:1;
  $('endT').textContent=w<0?'Seri! 🤝':`${TEAM[w].em} ${teamLabel(w)} JUARA! 🏆`;$('endS').textContent=`Harimau ${a} · ${b} ${G.mode==='cpu'?'Komputer':'Gajah'}`;
- setTimeout(()=>{$('end').hidden=false},1200);sfx.win();if(w>=0)G.cheer[w]=6;
+ setTimeout(()=>{if(G.state!=='over')return;$('end').hidden=false;endCount(5)},1200);sfx.win();if(w>=0)G.cheer[w]=6;
  if(PH&&PH.on)PH.conns.forEach(p=>p.name&&sendTo(p,{t:'win',team:w,score:[a,b]}))}
 
 /* ================= strike replay =================
@@ -415,8 +415,14 @@ requestAnimationFrame(loop);
 
 /* ================= input ================= */
 document.querySelectorAll('.mb[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='phone'){if(!PH){alert('Mod telefon perlukan internet.');return}G.mode='phone';$('phone').click();return}begin(b.dataset.m)});
-$('again').onclick=()=>begin(G.mode);$('toMenu').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup';drawBoard()};
-$('restart').onclick=()=>{RP.on=false;RP.done=null;$('rtag').hidden=true;G.state='setup';$('setup').hidden=false;$('end').hidden=true;$('turn').hidden=true;hint('');rackAll();resetBall();drawBoard()};
+// after a game, a new one starts by itself in 5 seconds (keeps the queue moving); "Tukar mod" stops it
+let endTimer=null;
+function endCount(n){clearTimeout(endTimer);$('againT').textContent='Main lagi ('+n+')';
+ if(n<=0){endStop();if(!$('end').hidden&&G.state==='over')$('again').click();return}
+ endTimer=setTimeout(()=>{if($('end').hidden||G.state!=='over'){endStop();return}endCount(n-1)},1000)}
+function endStop(){clearTimeout(endTimer);endTimer=null;$('againT').textContent='Main lagi'}
+$('again').onclick=()=>{endStop();begin(G.mode)};$('toMenu').onclick=()=>{endStop();$('end').hidden=true;$('setup').hidden=false;G.state='setup';drawBoard()};
+$('restart').onclick=()=>{endStop();RP.on=false;RP.done=null;$('rtag').hidden=true;G.state='setup';$('setup').hidden=false;$('end').hidden=true;$('turn').hidden=true;hint('');rackAll();resetBall();drawBoard()};
 $('pL').onclick=()=>nudge(-.06);$('pR').onclick=()=>nudge(.06);$('pGo').onclick=press;
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'){nudge(-.06);e.preventDefault()}else if(e.key==='ArrowRight'){nudge(.06);e.preventDefault()}else if(e.key===' '||e.key==='Enter'){if(G.state==='aim'){press();e.preventDefault()}}});
 cv.addEventListener('pointerdown',e=>{if(G.state==='replay'){endReplay();return}if(G.state==='aim')press()});
@@ -431,7 +437,7 @@ try{PH=PhoneHost({game:'boling',button:$('phone'),phoneUrl:'phone.html?room=',in
   if(m.t==='angle'&&p===cm&&G.state==='aim'){G.dir=clamp(G.dir+(m.d>0?.12:-.12),-.6,.6)}
   if(m.t==='bowl'&&p===cm&&G.state==='aim'){initAudio();throwBall(G.pos,clamp(G.dir+(+m.dir||0)*.3,-1,1),clamp(+m.power||.6,0,1),clamp(+m.spin||0,-1,1))}},   // like Switch Sports: aim is set before the throw; the swing itself only nudges it, a wrist twist curves it
  onStop(){members[0].length=members[1].length=0}})}catch(e){}
-window.__BW={FX,G,pins,ball,world,throwBall,frames,status,begin,countDown,REC,RP,endReplay};
+window.__BW={FX,G,pins,ball,world,throwBall,frames,status,begin,countDown,REC,RP,endReplay,finish};
 </script>
 <script src="../shared/menu-btn.js"></script>
 </body>
