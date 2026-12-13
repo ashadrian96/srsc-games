@@ -203,7 +203,7 @@ for(const s of [-1,1])for(const k of [1,2])for(const sp of SPOTS){const m=pinMes
 /* ================= physics (cannon-es) ================= */
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);
 const mLane=new CANNON.Material('lane'),mBall=new CANNON.Material('ball'),mPin=new CANNON.Material('pin'),mWall=new CANNON.Material('wall');
-world.addContactMaterial(new CANNON.ContactMaterial(mBall,mLane,{friction:.04,restitution:.05}));   // oiled lane: the ball skids, then rolls
+world.addContactMaterial(new CANNON.ContactMaterial(mBall,mLane,{friction:0,restitution:.05}));   // ball-lane friction is done by hand below (the engine's own friction grips almost instantly)
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.25,restitution:.2}));
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,restitution:.65}));   // near-zero: the rolling ball must not 'climb' the pins
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.2,restitution:.6}));
@@ -219,7 +219,7 @@ for(const s of [-1,1]){sbox(.12,.05,(L+1)/2,s*(W/2+.12),-.13,-(L+1)/2,mLane);   
 sbox(2,.1,1.2,0,-.75,-L-1.6,mPit);sbox(2,1,.05,0,.3,-L-1.75,mPit);           // pit floor and back cushion (soft)
 // pins: tapered cylinder, centre of mass low like a real pin (1.5 kg)
 const pins=[],PCG=.145;
-for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.5,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
+for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.59,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
  // shaped like a real USBC pin: narrow base (5.2 cm across), widest 12.1 cm at 11.4 cm up, centre of gravity ~14.5 cm up (= body origin)
  b.addShape(new CANNON.Cylinder(.0605,.026,.114,12),new CANNON.Vec3(0,.057-PCG,0));   // base -> belly (a narrow foot: tips over easily)
  b.addShape(new CANNON.Cylinder(.023,.0605,.14,12),new CANNON.Vec3(0,.184-PCG,0));    // belly -> neck
@@ -231,7 +231,21 @@ function setPin(p,x,z,standing=true){p.b.position.set(x,PCG,z);p.b.quaternion.se
  if(standing){p.b.collisionFilterMask=-1;p.b.type=CANNON.Body.DYNAMIC;p.b.mass=1.5;p.b.updateMassProperties();p.b.wakeUp()}else{p.b.position.set(0,-5,-30-p.i);p.b.type=CANNON.Body.STATIC;p.b.mass=0;p.b.updateMassProperties();p.b.collisionFilterMask=0}}
 function rackAll(){pins.forEach((p,i)=>setPin(p,SPOTS[i].x,SPOTS[i].z,true))}
 // ball
-const ball={b:new CANNON.Body({mass:6.5,material:mBall,linearDamping:.01,angularDamping:.02})};ball.b.addShape(new CANNON.Sphere(BR));world.addBody(ball.b);
+const ball={b:new CANNON.Body({mass:6.5,material:mBall,linearDamping:0,angularDamping:0})};ball.b.addShape(new CANNON.Sphere(BR));world.addBody(ball.b);
+/* Real lane friction (sliding friction F = mu*m*g at the contact point):
+   the front ~2/3 of a real lane is oiled (very slippery), the back end is dry.
+   So the ball SKIDS through the oil keeping its speed, then grips and ROLLS on the dry part,
+   losing about a fifth of its speed on the way, like a real throw (~21 mph out, ~17 mph at the pins). */
+const MU_OIL=.04,MU_DRY=.2,OIL_END=-L*.67,GRAV=9.81;
+const _rel=new CANNON.Vec3(0,-BR,0),_f=new CANNON.Vec3();
+world.addEventListener('preStep',()=>{const b=ball.b;if(b.type!==CANNON.Body.DYNAMIC)return;
+ const p=b.position;if(p.z<-L-.9||p.z>3.4)return;   // off the lane (in the pit or behind the line)
+ const inGutter=Math.abs(p.x)>W/2,floorY=inGutter?-.08:0;if(p.y>floorY+BR+.006)return;   // only while touching the lane
+ const v=b.velocity,w=b.angularVelocity;   // contact point velocity = v + w x (0,-R,0)
+ const sx=v.x+w.z*BR,sz=v.z-w.x*BR,slip=Math.hypot(sx,sz);if(slip<1e-4)return;
+ const mu=inGutter?.15:(p.z>OIL_END?MU_OIL:MU_DRY),dt=world.dt||1/240;
+ const F=Math.min(mu*b.mass*GRAV,slip*b.mass/(3.5*dt));   // never more than it takes to stop the slipping this step
+ _f.set(-sx/slip*F,0,-sz/slip*F);b.applyForce(_f,_rel)});
 // the moment the ball meets the pins: a tiny freeze (hit-stop) and a camera shake sized to the ball's speed
 ball.b.addEventListener('collide',e=>{if(FX.hit||G.state!=='roll'||!pins.some(p=>p.b===e.body))return;FX.hit=true;const sp=ball.b.velocity.length(),k=clamp((sp-4)/6,.25,1);
  if(!RM){FX.trauma=Math.min(1,FX.trauma+.35+.45*k);FX.stopUntil=performance.now()+40+50*k}
