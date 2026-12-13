@@ -51,6 +51,8 @@ const LANG={
      teams:[['Harimau','🐅','shared:ms_giliran_h','shared:ms_menang_h'],['Gajah','🐘','shared:ms_giliran_g','shared:ms_menang_g']],
      battle:'⚔ Lawan Kelas',phone:'📱 Mod Telefon',music:'♪ Muzik',voice:'Suara',first:'Pertama capai 10 mata',restart:'Mula semula',team:'Pasukan',turn:'giliran anda!',wins:'menang!',point:'Satu mata untuk',was:'Jawapannya:',phoneIntro:'Imbas dengan kamera telefon untuk masuk. Semua jawab di telefon; jawapan betul pertama dapat mata untuk pasukan.'},
 };
+LANG.en={...LANG.ms,cheers:[['shared:en_welldone','Well done!'],['shared:en_greatjob','Great job!'],['shared:en_super','Super!']],tryk:[['shared:en_again',"Let's try again."]],
+ teams:[['Tiger','🐅','',''],['Elephant','🐘','','']],battle:'⚔ Class Battle',phone:'📱 Phone Mode',music:'♪ Music',voice:'Voice',first:'First to 10 points',restart:'Restart',team:'Team',turn:'your turn!',wins:'wins!',point:'One point for',was:'The answer:',phoneIntro:'Scan with the phone camera to join. Everyone answers on their phone; the first right answer wins a point for the team.'};
 LANG.ar={...LANG.ms,cheers:[['shared:ar_ahsanta','أَحْسَنْتَ!'],['shared:ar_mumtaz','مُمْتَازٌ!'],['shared:ar_jayyid','جَيِّدٌ!'],['shared:ar_ahsanta','أَحْسَنْتَ!']],tryk:[['shared:ar_hawil','حَاوِلْ مَرَّةً أُخْرَى'],['shared:ms_cuba','Cuba lagi.']]};
 // ---------- pick game ----------
 window.SRSC={$,shuffle,pick,esc,A,confetti,

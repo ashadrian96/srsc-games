@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammar Galaxy</title>
+<meta name="claude:search" content="Year 3 English game (KSSR CEFR-aligned): plurals, present continuous, can and cannot, days and months, possessive adjectives.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+:root{--bg:light-dark(#ecebff,#14161f);--ink:light-dark(#1c2333,#eef2ff);--panel:light-dark(#fff,#232a3b);--soft:light-dark(#5b6577,#b4bdd0);--accent:#4b3fc4;--accent2:#a03fc4}
+.scene{position:relative;border-radius:26px;background:linear-gradient(135deg,#4b3fc4,#a03fc4);padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.6fr);gap:16px;align-items:center;min-height:clamp(280px,32vw,350px);overflow:hidden}
+.scene::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:60%;background:radial-gradient(ellipse at center,#ffffff33,transparent 70%);pointer-events:none}
+.host{text-align:center;color:#fff}
+.host .d{font-size:clamp(78px,11vw,116px);line-height:1;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.host .n{font:800 19px "Baloo 2";margin-top:6px}
+.card{position:relative;z-index:1;background:var(--panel);color:var(--ink);border-radius:24px;padding:20px 18px 16px;box-shadow:0 10px 0 #0003;text-align:center}
+.card .em{font-size:clamp(54px,8vw,84px);line-height:1.1;min-height:1em}
+.card .em.txt{font:800 clamp(40px,7vw,72px)/1.1 "Baloo 2";color:var(--accent)}
+.card .em.ar{font-family:Amiri,serif;direction:rtl}
+.card .tx{font:800 clamp(20px,2.7vw,28px)/1.25 "Baloo 2";margin-top:6px;white-space:pre-line}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;min-height:84px;font:800 clamp(19px,2.4vw,26px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .ar{font-size:1.3em}
+.streak{position:absolute;right:14px;top:12px;z-index:2;background:#ffffffd9;color:#1c2333;border-radius:999px;padding:2px 12px;font:800 16px "Baloo 2"}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.host .d{font-size:64px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Grammar Galaxy<span class="sub">English · Year 3 (KSSR)</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div class="host"><span class="d" role="img" aria-label="Captain Nova">👩‍🚀</span><div class="n">Captain Nova</div></div>
+    <div class="card"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Listen</button></div>
+    <span class="streak" id="streak">⭐ 0</span>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Follows the KSSR (Semakan 2017) English Year 3 DSKP: Language Awareness and Reading 3.2 (plurals, present continuous, can for ability, days and months, possessive adjectives). Voice: AI voice.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+let card={em:'',tx:'',cls:''},score=0;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const uniq=a=>[...new Set(a)];
+// bank level: items are [picture, question, answer, wrongAnswers?]; with no wrong answers given, other items' answers are used
+function bank(name,sub,items,prompt,o={}){return {name,sub,make(){const it=pick(items);return ask(it,prompt,o,items)}}}
+// generated level: f() returns [picture, question, answer, wrongAnswers]
+function gen(name,sub,f,prompt,o={}){return {name,sub,make(){return ask(f(),prompt,o)}}}
+function ask(it,prompt,o,items){
+ const [em,q,ans]=it;card={em,tx:q,cls:o.cls||''};
+ let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
+ wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
+ const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
+ return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
+
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const levels=[
+ bank('Plurals','one → many',[['📦','one box, two ___','boxes',['boxs','boxies']],['👶','one baby, two ___','babies',['babys','babyes']],['🧒','one child, two ___','children',['childs','childrens']],['🐭','one mouse, two ___','mice',['mouses','mices']],['🦷','one tooth, two ___','teeth',['tooths','teeths']],['🦶','one foot, two ___','feet',['foots','feets']],['🚌','one bus, two ___','buses',['buss','busies']],['🍃','one leaf, two ___','leaves',['leafs','leafes']],['👨','one man, two ___','men',['mans','mens']],['🍒','one cherry, two ___','cherries',['cherrys','cherryes']]],'q0'),
+ bank('Present Continuous','-ing',[['🏊','Look! She ___ in the pool.','is swimming',['are swimming','swim']],['🍽️','We ___ lunch now.','are eating',['is eating','eats']],['📖','Ali ___ a book.','is reading',['are reading','read']],['⚽','The boys ___ football.','are playing',['is playing','plays']],['🎤','I ___ a song.','am singing',['is singing','are singing']],['🖍️','Mei Ling ___ a picture.','is drawing',['are drawing','draw']],['🏃','They ___ to school.','are running',['is running','runs']],['😴','The baby ___ now.','is sleeping',['are sleeping','sleep']],['🚲','My father ___ a bicycle.','is riding',['are riding','ride']],['🧹','You ___ the floor.','are sweeping',['is sweeping','am sweeping']]],'q1'),
+ bank('can or can’t','Ability',[['🐟','A fish ___ swim.','can',["can't"]],['🐟','A fish ___ fly.',"can't",['can']],['🐦','A bird ___ fly.','can',["can't"]],['🐘','An elephant ___ climb a tree.',"can't",['can']],['🐒','A monkey ___ climb a tree.','can',["can't"]],['🐢','A tortoise ___ run fast.',"can't",['can']],['🐆','A cheetah ___ run fast.','can',["can't"]],['🐄','A cow ___ talk.',"can't",['can']],['🦜','A parrot ___ fly.','can',["can't"]],['🐧','A penguin ___ fly.',"can't",['can']]],'q2',{n:1}),
+ gen('Days & Months','Time',()=>{const t=Math.random();if(t<.5){const i=Math.floor(Math.random()*7);return ['📅','What day comes after '+DAYS[i]+'?',DAYS[(i+1)%7],DAYS.filter((_,j)=>j!==(i+1)%7)]}const i=Math.floor(Math.random()*12);return ['🗓️','Which month comes after '+MON[i]+'?',MON[(i+1)%12],MON.filter((_,j)=>j!==(i+1)%12)]},'q3'),
+ bank('my, his, her…','Possessives',[['👦','This is Ali. ___ bag is blue.','His',['Her','Their']],['👧','This is Siti. ___ shoes are new.','Her',['His','Our']],['🏫','We love ___ school.','our',['their','his']],['🧼','They wash ___ hands.','their',['our','her']],['🛏️','I clean ___ room.','my',['your','his']],['✏️','Is this ___ pencil, Adam?','your',['my','their']],['🐈','The cat licks ___ paw.','its',['his','their']],['👩‍🏫','Miss Lee reads ___ book.','her',['his','its']],['👨‍👩‍👧','We visit ___ grandparents.','our',['their','her']],['🐶','Abu feeds ___ dog.','his',['her','our']]],'q4')
+];
+const G=SRSC.create({game:'t3-en-grammar-galaxy',title:'Grammar Galaxy',lang:'en',levels,intro:['intro'],startOn:'scene',replay:'hear',
+ music:{mel:[392, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 440, 392, 0, 330, 0],bass:[98,110,131,110],ms:230,wave:'triangle'},
+ onQuestion(){const e=$('em');e.textContent=card.em;e.className='em'+(card.cls?' '+card.cls:'');$('tx').textContent=card.tx;$('msg').textContent=''},
+ onRight(){score++;$('streak').textContent='⭐ '+score},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js" data-home="../tahun-3/"></script>
+<script src="../shared/remote-host.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasar Nombor</title>
+<meta name="claude:search" content="Permainan Matematik Tahun 2 KSSR: nombor hingga 1000, tambah dan tolak, darab dan bahagi, wang hingga RM100, masa dan pecahan.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+:root{--bg:light-dark(#ffe9ec,#14161f);--ink:light-dark(#1c2333,#eef2ff);--panel:light-dark(#fff,#232a3b);--soft:light-dark(#5b6577,#b4bdd0);--accent:#e5483a;--accent2:#ff8a3d}
+.scene{position:relative;border-radius:26px;background:linear-gradient(135deg,#e5483a,#ff8a3d);padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.6fr);gap:16px;align-items:center;min-height:clamp(280px,32vw,350px);overflow:hidden}
+.scene::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:60%;background:radial-gradient(ellipse at center,#ffffff33,transparent 70%);pointer-events:none}
+.host{text-align:center;color:#fff}
+.host .d{font-size:clamp(78px,11vw,116px);line-height:1;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.host .n{font:800 19px "Baloo 2";margin-top:6px}
+.card{position:relative;z-index:1;background:var(--panel);color:var(--ink);border-radius:24px;padding:20px 18px 16px;box-shadow:0 10px 0 #0003;text-align:center}
+.card .em{font-size:clamp(54px,8vw,84px);line-height:1.1;min-height:1em}
+.card .em.txt{font:800 clamp(40px,7vw,72px)/1.1 "Baloo 2";color:var(--accent)}
+.card .em.ar{font-family:Amiri,serif;direction:rtl}
+.card .tx{font:800 clamp(20px,2.7vw,28px)/1.25 "Baloo 2";margin-top:6px;white-space:pre-line}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;min-height:84px;font:800 clamp(19px,2.4vw,26px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .ar{font-size:1.3em}
+.streak{position:absolute;right:14px;top:12px;z-index:2;background:#ffffffd9;color:#1c2333;border-radius:999px;padding:2px 12px;font:800 16px "Baloo 2"}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.host .d{font-size:64px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Pasar Nombor<span class="sub">Matematik · Tahun 2 (KSSR)</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div class="host"><span class="d" role="img" aria-label="Momo si Monyet">🐒</span><div class="n">Momo si Monyet</div></div>
+    <div class="card"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+    <span class="streak" id="streak">⭐ 0</span>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DSKP KSSR (Semakan 2017) Matematik Tahun 2: nombor bulat hingga 1000, tambah dan tolak dalam lingkungan 1000, darab dan bahagi (sifir 2, 3, 4, 5 dan 10), pecahan, wang hingga RM100 dan masa. Soalan dijana secara rawak, jadi setiap pusingan berbeza.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+let card={em:'',tx:'',cls:''},score=0;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const uniq=a=>[...new Set(a)];
+// bank level: items are [picture, question, answer, wrongAnswers?]; with no wrong answers given, other items' answers are used
+function bank(name,sub,items,prompt,o={}){return {name,sub,make(){const it=pick(items);return ask(it,prompt,o,items)}}}
+// generated level: f() returns [picture, question, answer, wrongAnswers]
+function gen(name,sub,f,prompt,o={}){return {name,sub,make(){return ask(f(),prompt,o)}}}
+function ask(it,prompt,o,items){
+ const [em,q,ans]=it;card={em,tx:q,cls:o.cls||''};
+ let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
+ wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
+ const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
+ return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
+
+const near=(n,step,lo=0)=>uniq([n+step,n-step,n+2*step,n-2*step,n+10,n-10].filter(x=>x>=lo&&x!==n)).map(String);
+const sen=v=>'RM'+(v/100).toFixed(2);
+const levels=[
+ gen('Nombor hingga 1000','1.0',()=>{const t=rnd(0,2),n=rnd(101,999),h=Math.floor(n/100),te=Math.floor(n/10)%10,o=n%10;
+  if(t===0)return ['🔢',h+' ratus '+te+' puluh '+o+' sa = ?',n,near(n,100,100)];
+  if(t===1)return ['🔢','Nilai digit '+te+' dalam '+n+'?',te*10,uniq([te,te*100,te*10+10]).filter(x=>x!==te*10)];
+  return ['➡️','Nombor selepas '+n+'?',n+1,[n-1,n+10,n+2]]},'q0'),
+ gen('Tambah & Tolak','2.0 · 3.0',()=>{if(Math.random()<.5){const a=rnd(100,600),b=rnd(20,399);return ['➕',a+' + '+b+' = ?',a+b,near(a+b,10)]}const a=rnd(200,999),b=rnd(20,a-50);return ['➖',a+' − '+b+' = ?',a-b,near(a-b,10)]},'q1'),
+ gen('Darab & Bahagi','4.0 · 5.0',()=>{const k=pick([2,3,4,5,10]),m=rnd(1,10);if(Math.random()<.5)return ['✖️',k+' × '+m+' = ?',k*m,near(k*m,k)];return ['➗',(k*m)+' ÷ '+k+' = ?',m,near(m,1,0)]},'q2'),
+ gen('Wang','7.0 wang hingga RM100',()=>{const t=rnd(0,1);if(t===0){const a=rnd(2,40)*50,b=rnd(1,30)*50;return ['💵',sen(a)+' + '+sen(b)+' = ?',sen(a+b),[sen(a+b+100),sen(a+b-50),sen(a+b+50)]]}
+  const have=pick([1000,2000,5000,10000]),c=rnd(2,Math.floor(have/100)-1)*50;return ['🛒','Ada '+sen(have)+'. Beli barang '+sen(c)+'. Baki?',sen(have-c),[sen(have-c+100),sen(have-c-50),sen(c)]]},'q3'),
+ gen('Masa','8.0 masa dan waktu',()=>{const D=['Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu','Ahad'],M=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],C='🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚🕛';const t=rnd(0,3);
+  if(t===0){const i=rnd(0,6);return ['📅','Hari selepas '+D[i]+'?',D[(i+1)%7],D.filter((_,j)=>j!==(i+1)%7)]}
+  if(t===1){const i=rnd(0,11);return ['🗓️','Bulan selepas '+M[i]+'?',M[(i+1)%12],M.filter((_,j)=>j!==(i+1)%12)]}
+  if(t===2){const h=rnd(1,12);return [[...C][h-1],'Pukul berapa?','Pukul '+h,[1,2,3,4,5,6,7,8,9,10,11,12].filter(x=>x!==h).map(x=>'Pukul '+x)]}
+  return pick([['⏱️','1 jam = ? minit','60',['30','100','24']],['📆','1 minggu = ? hari','7',['5','10','12']],['🗓️','1 tahun = ? bulan','12',['10','7','24']],['🌍','1 hari = ? jam','24',['12','60','7']]])},'q4'),
+ gen('Pecahan','6.0 pecahan',()=>{const t=rnd(0,1);if(t===0){const n=pick([2,4,6,8,10,12,16,20]);return ['🍕','½ daripada '+n+' = ?',n/2,near(n/2,1,1)]}const n=pick([4,8,12,16,20]);return ['🍫','¼ daripada '+n+' = ?',n/4,near(n/4,1,1)]},'q5')
+];
+const G=SRSC.create({game:'t2-mt-kedai-nombor',title:'Pasar Nombor',lang:'ms',levels,intro:['intro'],startOn:'scene',replay:'hear',
+ music:{mel:[392, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 440, 392, 0, 330, 0],bass:[98,110,131,110],ms:230,wave:'triangle'},
+ onQuestion(){const e=$('em');e.textContent=card.em;e.className='em'+(card.cls?' '+card.cls:'');$('tx').textContent=card.tx;$('msg').textContent=''},
+ onRight(){score++;$('streak').textContent='⭐ '+score},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js" data-home="../tahun-2/"></script>
+<script src="../shared/remote-host.js"></script>
+</body>
+</html>

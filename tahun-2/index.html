@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRSC Games · Tahun 2</title>
+<meta name="theme-color" content="#ffcf3f">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sunny school playground — loud colour, big friendly shapes, every card says "tap me"
+   IDEA: a games arcade for Year 1; each subject is its own coloured island and each game a chunky toy card
+   PICTURE: a hero with bouncing mascots, then subject bands with large illustrated cards
+   COLOUR and TYPE: sunshine yellow ground, navy ink, one bright colour per subject; Baloo 2 + Andika
+   LAYOUT: hero, subject chips, then one band per subject with a grid of cards */
+:root{color-scheme:light;--ink:#14286b;--sun:#ffcf3f;--line:#14286b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;font:18px/1.45 Andika,system-ui,sans-serif;color:var(--ink);background:var(--sun);overflow-x:clip}
+a{color:inherit}
+.hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,56px) 16px clamp(70px,9vw,100px);text-align:center;background:radial-gradient(circle at 20% 20%,#fff6c9 0 18%,transparent 19%),radial-gradient(circle at 85% 30%,#ffe78a 0 14%,transparent 15%),var(--sun)}
+.logo{display:block;width:clamp(110px,16vw,170px);height:auto;margin:0 auto 6px;filter:drop-shadow(0 6px 0 #0002);animation:bob 4s ease-in-out infinite}
+.hero h1{margin:0;font:800 clamp(46px,10vw,96px)/.95 "Baloo 2",sans-serif;letter-spacing:-1px;text-shadow:0 5px 0 #fff}
+.hero h1 span{display:inline-block;animation:hop 2.4s ease-in-out infinite}
+.hero h1 span:nth-child(2){animation-delay:.15s;color:#e5483a}.hero h1 span:nth-child(3){animation-delay:.3s;color:#1f9d55}.hero h1 span:nth-child(4){animation-delay:.45s;color:#1f6fd1}
+@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-12px)}}
+.hero p{margin:10px auto 0;max-width:620px;font-weight:700;font-size:clamp(17px,2.2vw,21px)}
+.mascots{display:flex;justify-content:center;gap:clamp(8px,3vw,28px);margin:18px 0 0;font-size:clamp(40px,7vw,64px);line-height:1}
+.mascots span{display:inline-block;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 6px 0 #0002)}
+.mascots span:nth-child(2n){animation-delay:-1.2s}.mascots span:nth-child(3n){animation-delay:-2s}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-6deg)}}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:60px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:22px 0 0}
+.chips a{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 20px;border-radius:999px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font:800 19px "Baloo 2",sans-serif;text-decoration:none;transition:transform .12s}
+.chips a:hover{transform:translateY(-3px)}.chips a:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.band{padding:clamp(30px,5vw,54px) 16px;background:var(--bg)}
+.inner{max-width:1100px;margin:0 auto}
+.band h2{display:flex;align-items:center;gap:12px;margin:0 0 4px;font:800 clamp(30px,5vw,44px)/1 "Baloo 2",sans-serif;color:var(--head,var(--ink))}
+.band h2 .ic{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font-size:36px;transform:rotate(-6deg)}
+.band .lead{margin:6px 0 20px;font-weight:700;color:var(--head,var(--ink));opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;border:3px solid var(--line);border-radius:26px;box-shadow:0 7px 0 var(--line);text-decoration:none;overflow:hidden;transition:transform .15s}
+.card:hover{transform:translateY(-6px) rotate(-1deg)}
+.card:active{transform:translateY(3px);box-shadow:0 3px 0 var(--line)}
+.card:focus-visible{outline:5px solid #e5483a;outline-offset:4px}
+.art{position:relative;height:150px;display:grid;place-items:center;background:var(--c);border-bottom:3px solid var(--line);overflow:hidden}
+.art::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(#ffffff22 0 15deg,transparent 15deg 30deg);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.art .big{position:relative;font-size:78px;line-height:1;filter:drop-shadow(0 6px 0 #0003);transition:transform .2s}
+.card:hover .art .big{transform:scale(1.15) rotate(8deg)}
+.art .sm{position:absolute;font-size:34px;filter:drop-shadow(0 3px 0 #0002)}
+.art .s1{left:12%;top:14%;transform:rotate(-14deg)}.art .s2{right:12%;bottom:12%;transform:rotate(12deg)}
+.tx{padding:12px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.tx b{font:800 24px/1.1 "Baloo 2",sans-serif}
+.tx small{font-size:15px;color:#4a5a8c;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.tags span{font-size:13px;font-weight:700;background:#eef2ff;border-radius:999px;padding:2px 10px}
+.new{position:absolute;top:10px;right:10px;z-index:2;background:#e5483a;color:#fff;font:800 14px "Baloo 2",sans-serif;padding:2px 12px;border-radius:999px;border:2px solid #fff;transform:rotate(6deg)}
+.en{--bg:#d8f1ff;--head:#14286b}.bm{--bg:#fde6f2;--head:#7a1c5c}.mt{--bg:#ffe1e1;--head:#7a1c2b}.pi{--bg:#d9f5e3;--head:#0f5132}.ba{--bg:#fff0d6;--head:#7a3d00}.am{--bg:#ece3ff;--head:#3d2580}.pj{--bg:#d4f7ee;--head:#0b5345}
+.remote{position:absolute;top:72px;right:14px;z-index:3;min-height:48px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:#fff;color:var(--ink);font:800 16px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line);cursor:pointer}
+.remote[aria-pressed=true]{background:#2fb35b;color:#fff}
+.card.focus{outline:6px solid #e5483a;outline-offset:4px;transform:translateY(-6px) scale(1.03)}
+.music{position:absolute;top:14px;right:14px;z-index:3;min-height:48px;padding:0 18px;border-radius:999px;border:3px solid var(--line);background:#fff;color:var(--ink);font:800 18px "Baloo 2",sans-serif;box-shadow:0 5px 0 var(--line);cursor:pointer}
+.music[aria-pressed=true]{background:#e5483a;color:#fff}
+.music[aria-pressed=true]::after{content:" ♪";display:inline-block;animation:hop 1s infinite}
+footer{background:var(--ink);color:#fff;text-align:center;padding:26px 16px 34px;font-size:15px}
+footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.years{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 0}.years a{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:18px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font:800 20px "Baloo 2",sans-serif;color:var(--ink);text-decoration:none}.years a[aria-current=page]{background:#1f6fd1;color:#fff;border-color:#1f6fd1}.years small{font:700 12px Andika,sans-serif;margin-left:6px;opacity:.8}
+.sn{--bg:#ddf7ea;--head:#0b6b47}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img class="logo" src="../shared/img/srsc-logo.png" alt="Logo Sekolah Rendah Seri Cemerlang" width="300" height="298">
+  <h1><span>SRSC</span> <span>G</span><span>a</span><span>mes</span></h1>
+  <p>Permainan Tahun 2 ikut DSKP KSSR (Semakan 2017). Pilih subjek dan mula bermain!</p>
+  <div class="mascots" aria-hidden="true"><span>🦉</span><span>🐅</span><span>🤖</span><span>🐘</span><span>🐪</span><span>🦸</span></div>
+  <span id="srscVolSlot" style="position:absolute;top:14px;left:14px;z-index:3"></span>
+  <button class="remote" id="remoteB" aria-pressed="false">📱 Kawal dengan telefon</button>
+  <button class="music" id="music" aria-pressed="false">🎵 Muzik</button>
+  <nav class="years" aria-label="Tahun"><a href="../">Tahun 1<small>KP2027</small></a><a href="../tahun-2/" aria-current="page">Tahun 2<small>KSSR</small></a><a href="../tahun-3/">Tahun 3<small>KSSR</small></a></nav>
+  <nav class="chips" aria-label="Subjek"><a href="#english">🔤 English</a><a href="#melayu">📖 Bahasa Melayu</a><a href="#matematik">🔢 Matematik</a><a href="#sains">🔬 Sains</a><a href="#islam">🕌 Pendidikan Islam</a><a href="#arab">🐪 Bahasa Arab</a><a href="#pj">🏸 Pendidikan Jasmani</a></nav>
+  <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z" fill="#d8f1ff"/></svg>
+</header>
+
+<section class="band en" id="english"><div class="inner">
+  <h2><span class="ic">🔤</span>English</h2>
+  <p class="lead">KSSR Year 2 · phonics, words and sentences</p>
+  <div class="grid">
+    <a class="card" href="../t2-en-word-explorer/"><span class="new">BARU</span><div class="art" style="--c:#f2b33d"><span class="sm s1">🔤</span><span class="big">🦊</span><span class="sm s2">☀️</span></div><div class="tx"><b>Word Explorer</b><small>sh, ch, th sounds, clothes and weather, am/is/are, numbers 11–20.</small><div class="tags"><span>🔤 Phonics</span><span>🧠 Grammar</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band bm" id="melayu"><div class="inner">
+  <h2><span class="ic">📖</span>Bahasa Melayu</h2>
+  <p class="lead">KSSR Tahun 2 · tatabahasa</p>
+  <div class="grid">
+    <a class="card" href="../t2-bm-kedai-kata/"><span class="new">BARU</span><div class="art" style="--c:#e8772e"><span class="sm s1">📝</span><span class="big">🦜</span><span class="sm s2">❓</span></div><div class="tx"><b>Kedai Kata</b><small>Kata nama am dan khas, kata kerja, kata adjektif dan kata tanya.</small><div class="tags"><span>📖 Tatabahasa</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band mt" id="matematik"><div class="inner">
+  <h2><span class="ic">🔢</span>Matematik</h2>
+  <p class="lead">KSSR Tahun 2 · nombor hingga 1000</p>
+  <div class="grid">
+    <a class="card" href="../t2-mt-kedai-nombor/"><span class="new">BARU</span><div class="art" style="--c:#ff6b6b"><span class="sm s1">➕</span><span class="big">🐒</span><span class="sm s2">💵</span></div><div class="tx"><b>Pasar Nombor</b><small>Nombor hingga 1000, tambah tolak, darab bahagi, wang, masa, pecahan.</small><div class="tags"><span>🔢 Soalan rawak</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band sn" id="sains"><div class="inner">
+  <h2><span class="ic">🔬</span>Sains</h2>
+  <p class="lead">KSSR Tahun 2 · Sains Hayat, Fizikal, Bahan, Bumi</p>
+  <div class="grid">
+    <a class="card" href="../t2-sn-makmal-mini/"><span class="new">BARU</span><div class="art" style="--c:#139a74"><span class="sm s1">🐣</span><span class="big">🔬</span><span class="sm s2">💡</span></div><div class="tx"><b>Makmal Mini</b><small>Haiwan membiak, anak serupa induk, litar elektrik, larut atau tidak, air dan udara.</small><div class="tags"><span>🔬 Sains</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band pi" id="islam"><div class="inner">
+  <h2><span class="ic">🕌</span>Pendidikan Islam</h2>
+  <p class="lead">KSSR Tahun 2 · akidah dan adab</p>
+  <div class="grid">
+    <a class="card" href="../t2-pi-taman-iman/"><span class="new">BARU</span><div class="art" style="--c:#1e8a5a"><span class="sm s1">🤲</span><span class="big">🌟</span><span class="sm s2">🍽️</span></div><div class="tx"><b>Taman Iman</b><small>Asmaul Husna, adab makan dan minum, adab harian.</small><div class="tags"><span>🕌 Akidah</span><span>🤝 Adab</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band ba" id="arab"><div class="inner">
+  <h2><span class="ic">🐪</span>Bahasa Arab</h2>
+  <p class="lead">KSSR Tahun 2 · kosa kata dan nombor 11–20</p>
+  <div class="grid">
+    <a class="card" href="../t2-ba-pasar-kata/"><span class="new">BARU</span><div class="art" style="--c:#f2a541"><span class="sm s1">🍞</span><span class="big">🐪</span><span class="sm s2">🐈</span></div><div class="tx"><b>Pasar Kata Pak Unta</b><small>Anggota badan, makanan dan minuman, haiwan, nombor 11–20.</small><div class="tags"><span>👂 Dengar</span><span>📖 Baca</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="band pj" id="pj"><div class="inner">
+  <h2><span class="ic">🏸</span>Pendidikan Jasmani</h2>
+  <p class="lead">KSSR Tahun 2 · pergerakan dan keselamatan</p>
+  <div class="grid">
+    <a class="card" href="../t2-pj-juara-gerak/"><span class="new">BARU</span><div class="art" style="--c:#0f8fb0"><span class="sm s1">⚽</span><span class="big">🤸</span><span class="sm s2">🦺</span></div><div class="tx"><b>Juara Gerak</b><small>Lokomotor, bukan lokomotor, manipulasi, memanaskan badan, keselamatan.</small><div class="tags"><span>🏃 Gerak</span></div></div></a>
+  </div>
+</div></section>
+
+<script src="../shared/menu-btn.js" data-nohome></script>
+<script>
+/* Menu music: a cheerful chiptune loop made in the browser (no files). Starts on the first tap (browsers block sound before that). */
+{
+const btn=document.getElementById('music');
+let on=true;try{on=localStorage.getItem('srsc-menu-music')!=='0'}catch(e){}
+let ac=null,bus=null,timer=null,step=0,nextT=0;
+const N=n=>440*Math.pow(2,(n-69)/12);
+// C major, 16th-note steps; 0 = rest
+const MEL=[72,0,76,0,79,0,76,77,79,0,81,79,77,76,74,0, 72,0,76,0,79,0,84,0,83,81,79,77,76,74,72,0,
+           74,0,77,0,81,0,77,79,81,0,83,81,79,77,76,0, 79,0,77,76,74,0,72,74,76,0,74,0,72,0,0,0];
+const BASS=[48,48,55,55,45,45,52,52,41,41,48,48,43,43,50,50];
+const CH=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+function tone(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.02)}
+function hat(t,v){const n=Math.floor(ac.sampleRate*.04),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);s.connect(f);f.connect(g);g.connect(bus);s.start(t)}
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.2)}
+const SP=60/132/4;
+function sched(){while(nextT<ac.currentTime+.25){const i=step%64,t=nextT;
+  if(MEL[i])tone(N(MEL[i]),t,SP*1.8,'square',.07);
+  if(i%4===0){tone(N(BASS[(i/4)%16]),t,SP*3.5,'triangle',.18);kick(t)}
+  if(i%8===4)CH[(Math.floor(i/16))%4].forEach(n=>tone(N(n),t,SP*3,'triangle',.035));
+  if(i%2===1)hat(t,.05);
+  step++;nextT+=SP}}
+function start(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.55;bus.connect(ac.destination)}
+ try{ac.resume()}catch(e){}if(timer)return;nextT=ac.currentTime+.05;timer=setInterval(sched,60);btn.setAttribute('aria-pressed','true');btn.textContent='🎵 Muzik: Hidup'}
+function stop(){clearInterval(timer);timer=null;btn.setAttribute('aria-pressed','false');btn.textContent='🎵 Muzik: Tutup'}
+btn.textContent=on?'🎵 Muzik: Hidup':'🎵 Muzik: Tutup';btn.setAttribute('aria-pressed',on);
+// music is ON by default: try to start straight away (works when the browser allows sound, e.g. coming back from a game);
+// if the browser blocks sound until the first tap, it starts on the first tap or key press anywhere
+if(on){try{start();if(ac.state!=='running'){clearInterval(timer);timer=null;btn.setAttribute('aria-pressed','true');btn.textContent='🎵 Muzik: Hidup'}}catch(e){}}
+btn.onclick=e=>{e.stopPropagation();on=!(timer&&ac&&ac.state==='running');try{localStorage.setItem('srsc-menu-music',on?'1':'0')}catch(x){}on?start():stop()};
+const first=()=>{document.removeEventListener('pointerdown',first,true);document.removeEventListener('keydown',first,true);if(on&&!timer)start()};
+document.addEventListener('pointerdown',first,true);document.addEventListener('keydown',first,true);
+// fade out when leaving to a game so it doesn't cut harshly
+document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a&&timer&&bus){bus.gain.setTargetAtTime(0,ac.currentTime,.08)}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&bus&&timer)bus.gain.value=.55});
+}
+</script>
+<script src="../shared/remote-host.js"></script>
+</body>
+</html>

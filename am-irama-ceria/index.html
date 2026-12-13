@@ -67,7 +67,7 @@ const patHTML=p=>[...p].map(c=>BODY[c][0]).join(' ');
 const levels=[
  {name:'Ikut Irama',sub:'1.1.3',make(){mode='irama';pat=pick(PATS);const others=shuffle(PATS.filter(x=>x!==pat&&x.length===pat.length)).slice(0,2);
    return {text:'Dengar irama ini. Yang mana sama?',opts:shuffle([pat,...others]).map(p=>({id:p,html:`<span class="pat">${patHTML(p)}</span>`,phone:patHTML(p)})),answer:pat,say:['q_irama'],reveal:patHTML(pat),phonePic:'👂',phonePrompt:'Irama yang mana?'}}},
- {name:'Kira Detik',sub:'2.1.12',make(){mode='detik';count=2+Math.floor(Math.random()*5);pat='d'.repeat(count);const o=shuffle([count,...shuffle([2,3,4,5,6].filter(x=>x!==count)).slice(0,2)]);
+ {name:'Kira Detik',sub:'2.1.12',make(){mode='detik';count=2+Math.floor(Math.random()*9);pat='d'.repeat(count);const o=shuffle([count,...shuffle([2,3,4,5,6,7,8,9,10].filter(x=>x!==count)).slice(0,2)]);
    return {text:'Berapa kali gendang berbunyi?',opts:o.map(n=>({id:String(n),html:`<span class="b">${n}</span>${'🥁'.repeat(Math.min(n,3))}${n>3?'…':''}`,phone:String(n)})),answer:String(count),say:['q_detik'],sayAnswer:['c'+count],reveal:count+' kali',phonePic:'🥁',phonePrompt:'Berapa kali?'}}},
  {name:'Cara Bunyi',sub:'4.1.10',make(){mode='cara';const it=pick(HOW);big=it[1];pat='';const right=it[3];const vs=shuffle([right,...shuffle(Object.keys(HOWV).filter(v=>v!==right)).slice(0,2)]);
    return {text:it[2]+': bagaimana bunyinya dihasilkan?',opts:vs.map(v=>({id:v,html:`<span class="b">${HOWV[v][0]}</span>${HOWV[v][1]}`,phone:HOWV[v][0]+' '+HOWV[v][1]})),answer:right,say:['i_'+it[0],'q_cara'],sayAgain:['i_'+it[0]],sayAnswer:['v_'+right],reveal:it[2]+' → '+HOWV[right][1],phonePic:it[1],phonePrompt:it[2]+': cara bunyi?'}}},

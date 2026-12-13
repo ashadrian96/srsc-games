@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detektif Sains</title>
+<meta name="claude:search" content="Permainan Sains Tahun 3 KSSR: jenis gigi, kelas makanan, tabiat pemakanan haiwan, timbul atau tenggelam, asid dan alkali, sistem suria.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+:root{--bg:light-dark(#fff6dc,#14161f);--ink:light-dark(#1c2333,#eef2ff);--panel:light-dark(#fff,#232a3b);--soft:light-dark(#5b6577,#b4bdd0);--accent:#c26a00;--accent2:#e5a400}
+.scene{position:relative;border-radius:26px;background:linear-gradient(135deg,#c26a00,#e5a400);padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.6fr);gap:16px;align-items:center;min-height:clamp(280px,32vw,350px);overflow:hidden}
+.scene::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:60%;background:radial-gradient(ellipse at center,#ffffff33,transparent 70%);pointer-events:none}
+.host{text-align:center;color:#fff}
+.host .d{font-size:clamp(78px,11vw,116px);line-height:1;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.host .n{font:800 19px "Baloo 2";margin-top:6px}
+.card{position:relative;z-index:1;background:var(--panel);color:var(--ink);border-radius:24px;padding:20px 18px 16px;box-shadow:0 10px 0 #0003;text-align:center}
+.card .em{font-size:clamp(54px,8vw,84px);line-height:1.1;min-height:1em}
+.card .em.txt{font:800 clamp(40px,7vw,72px)/1.1 "Baloo 2";color:var(--accent)}
+.card .em.ar{font-family:Amiri,serif;direction:rtl}
+.card .tx{font:800 clamp(20px,2.7vw,28px)/1.25 "Baloo 2";margin-top:6px;white-space:pre-line}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;min-height:84px;font:800 clamp(19px,2.4vw,26px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .ar{font-size:1.3em}
+.streak{position:absolute;right:14px;top:12px;z-index:2;background:#ffffffd9;color:#1c2333;border-radius:999px;padding:2px 12px;font:800 16px "Baloo 2"}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.host .d{font-size:64px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Detektif Sains<span class="sub">Sains · Tahun 3 (KSSR)</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div class="host"><span class="d" role="img" aria-label="Detektif Tabung">🧪</span><div class="n">Detektif Tabung</div></div>
+    <div class="card"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+    <span class="streak" id="streak">⭐ 0</span>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DSKP KSSR (Semakan 2017) Sains Tahun 3: 3.1 gigi, 3.2 kelas makanan, 4.1 tabiat pemakanan haiwan, 7.1 ketumpatan (timbul atau tenggelam), 8.1 asid dan alkali, 9.1 sistem suria. Suara: Malaysian-TTS.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+let card={em:'',tx:'',cls:''},score=0;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const uniq=a=>[...new Set(a)];
+// bank level: items are [picture, question, answer, wrongAnswers?]; with no wrong answers given, other items' answers are used
+function bank(name,sub,items,prompt,o={}){return {name,sub,make(){const it=pick(items);return ask(it,prompt,o,items)}}}
+// generated level: f() returns [picture, question, answer, wrongAnswers]
+function gen(name,sub,f,prompt,o={}){return {name,sub,make(){return ask(f(),prompt,o)}}}
+function ask(it,prompt,o,items){
+ const [em,q,ans]=it;card={em,tx:q,cls:o.cls||''};
+ let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
+ wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
+ const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
+ return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
+
+const levels=[
+ bank('Gigi Kita','3.1',[
+  ['🦷','Gigi untuk memotong makanan ialah gigi ___.','kacip',['taring','geraham']],['🍖','Gigi untuk mengoyak makanan ialah gigi ___.','taring',['kacip','geraham']],['🥜','Gigi untuk mengunyah dan menghancurkan makanan ialah gigi ___.','geraham',['kacip','taring']],
+  ['👶','Bilangan gigi susu ialah ___.','20',['32','10']],['🧑','Bilangan gigi kekal orang dewasa ialah ___.','32',['20','28']],['🍎','Kita menggigit epal dengan gigi ___.','kacip',['geraham','taring']],
+  ['🍬','Makan terlalu banyak gula boleh menyebabkan gigi ___.','rosak',['kuat','putih']],['🪥','Kita perlu memberus gigi sekurang-kurangnya ___ sehari.','dua kali',['sekali seminggu','sekali sebulan']],
+  ['🔄','Gigi susu akan diganti oleh gigi ___.','kekal',['palsu','taring']],['🦷','Bahagian gigi yang paling keras ialah ___.','enamel',['gusi','akar']]],'q0'),
+ bank('Kelas Makanan','3.2.1',[['🍚','Nasi','Karbohidrat'],['🍞','Roti','Karbohidrat'],['🥔','Ubi kentang','Karbohidrat'],['🐟','Ikan','Protein'],['🥚','Telur','Protein'],['🍗','Daging ayam','Protein'],['🧈','Mentega','Lemak'],['🫗','Minyak masak','Lemak'],['🍊','Buah oren','Vitamin'],['🥕','Lobak merah','Vitamin'],['🥩','Daging lembu','Protein'],['🍝','Spageti','Karbohidrat']].map(x=>[x[0],x[1]+': kelas makanan apa?',x[2],['Karbohidrat','Protein','Lemak','Vitamin'].filter(c=>c!==x[2])]),'q1'),
+ bank('Herbivor, Karnivor, Omnivor','4.1.2',[['🐄','Lembu','Herbivor'],['🐐','Kambing','Herbivor'],['🐇','Arnab','Herbivor'],['🐎','Kuda','Herbivor'],['🐘','Gajah','Herbivor'],['🐅','Harimau','Karnivor'],['🦁','Singa','Karnivor'],['🦅','Helang','Karnivor'],['🐊','Buaya','Karnivor'],['🐔','Ayam','Omnivor'],['🐻','Beruang','Omnivor'],['🐀','Tikus','Omnivor']].map(x=>[x[0],x[1]+' ialah ___.',x[2],['Herbivor','Karnivor','Omnivor'].filter(c=>c!==x[2])]),'q2'),
+ bank('Timbul atau Tenggelam?','7.1.1',[['🪵','Kayu','Timbul'],['🍾','Gabus','Timbul'],['🏓','Bola pingpong','Timbul'],['🍃','Daun kering','Timbul'],['🧴','Botol plastik kosong','Timbul'],['🪨','Batu','Tenggelam'],['📌','Paku besi','Tenggelam'],['🪙','Syiling','Tenggelam'],['🔮','Guli','Tenggelam'],['🔑','Kunci','Tenggelam'],['🍎','Epal','Timbul'],['🥄','Sudu besi','Tenggelam']].map(x=>[x[0],x[1]+' dimasukkan ke dalam air. Timbul atau tenggelam?',x[2],[x[2]==='Timbul'?'Tenggelam':'Timbul']]),'q3',{n:1}),
+ bank('Asid atau Alkali?','8.1',[
+  ['🍋','Jus limau rasanya masam. Ia bersifat ___.','asid',['alkali','neutral']],['🫙','Cuka rasanya masam. Ia bersifat ___.','asid',['alkali','neutral']],['🧼','Air sabun terasa licin. Ia bersifat ___.','alkali',['asid','neutral']],
+  ['🪥','Ubat gigi bersifat ___.','alkali',['asid','neutral']],['💧','Air suling bersifat ___.','neutral',['asid','alkali']],['🧂','Air garam bersifat ___.','neutral',['asid','alkali']],
+  ['🍊','Jus oren bersifat ___.','asid',['alkali','neutral']],['🍬','Air gula bersifat ___.','neutral',['asid','alkali']],['🔴','Bahan asid menukar kertas litmus biru kepada ___.','merah',['biru','hijau']],
+  ['🔵','Bahan alkali menukar kertas litmus merah kepada ___.','biru',['merah','kuning']]],'q4'),
+ bank('Sistem Suria','9.1',[
+  ['☀️','Pusat Sistem Suria ialah ___.','Matahari',['Bumi','Bulan']],['🪐','Bilangan planet dalam Sistem Suria ialah ___.','8',['9','7']],['🌑','Planet yang paling dekat dengan Matahari ialah ___.','Utarid',['Neptun','Bumi']],
+  ['🔵','Planet yang paling jauh dari Matahari ialah ___.','Neptun',['Utarid','Marikh']],['🌍','Bumi ialah planet yang ke-___ dari Matahari.','3',['1','5']],['🟠','Planet yang paling besar ialah ___.','Musytari',['Bumi','Utarid']],
+  ['💍','Planet yang mempunyai gelang yang jelas ialah ___.','Zuhal',['Marikh','Bumi']],['🔴','Planet yang dikenali sebagai planet merah ialah ___.','Marikh',['Zuhal','Neptun']],['🌕','Bulan ialah satelit semula jadi bagi ___.','Bumi',['Matahari','Marikh']],
+  ['🔁','Planet bergerak mengelilingi ___.','Matahari',['Bulan','bintang lain']]],'q5')
+];
+const G=SRSC.create({game:'t3-sn-detektif-sains',title:'Detektif Sains',lang:'ms',levels,intro:['intro'],startOn:'scene',replay:'hear',
+ music:{mel:[392, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 440, 392, 0, 330, 0],bass:[98,110,131,110],ms:230,wave:'triangle'},
+ onQuestion(){const e=$('em');e.textContent=card.em;e.className='em'+(card.cls?' '+card.cls:'');$('tx').textContent=card.tx;$('msg').textContent=''},
+ onRight(){score++;$('streak').textContent='⭐ '+score},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js" data-home="../tahun-3/"></script>
+<script src="../shared/remote-host.js"></script>
+</body>
+</html>

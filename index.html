@@ -67,6 +67,8 @@ a{color:inherit}
 footer{background:var(--ink);color:#fff;text-align:center;padding:26px 16px 34px;font-size:15px}
 footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.years{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 0}.years a{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:18px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font:800 20px "Baloo 2",sans-serif;color:var(--ink);text-decoration:none}.years a[aria-current=page]{background:#1f6fd1;color:#fff;border-color:#1f6fd1}.years small{font:700 12px Andika,sans-serif;margin-left:6px;opacity:.8}
+.sn{--bg:#ddf7ea;--head:#0b6b47}
 </style>
 </head>
 <body>
@@ -78,6 +80,7 @@ footer b{font-family:"Baloo 2",sans-serif;font-size:20px}
   <span id="srscVolSlot" style="position:absolute;top:14px;left:14px;z-index:3"></span>
   <button class="remote" id="remoteB" aria-pressed="false">📱 Kawal dengan telefon</button>
   <button class="music" id="music" aria-pressed="false">🎵 Muzik</button>
+  <nav class="years" aria-label="Tahun"><a href="./" aria-current="page">Tahun 1<small>KP2027</small></a><a href="./tahun-2/">Tahun 2<small>KSSR</small></a><a href="./tahun-3/">Tahun 3<small>KSSR</small></a></nav>
   <nav class="chips" aria-label="Subjek">
     <a href="#english">🔤 English</a><a href="#melayu">📖 Bahasa Melayu</a><a href="#matematik">🔢 Matematik</a><a href="#islam">🕌 Pendidikan Islam</a><a href="#arab">🐪 Bahasa Arab</a><a href="#alam">🌿 Alam dan Manusia</a><a href="#pj">🏸 Pendidikan Jasmani</a>
   </nav>

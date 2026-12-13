@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taman Iman</title>
+<meta name="claude:search" content="Permainan Pendidikan Islam Tahun 2 KSSR: Asmaul Husna dan maksudnya, adab makan dan minum mengikut sunnah, adab harian.">
+<link rel="icon" href="../shared/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+:root{--bg:light-dark(#e8f7ee,#14161f);--ink:light-dark(#1c2333,#eef2ff);--panel:light-dark(#fff,#232a3b);--soft:light-dark(#5b6577,#b4bdd0);--accent:#1e8a5a;--accent2:#c9a227}
+.scene{position:relative;border-radius:26px;background:linear-gradient(135deg,#1e8a5a,#c9a227);padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.6fr);gap:16px;align-items:center;min-height:clamp(280px,32vw,350px);overflow:hidden}
+.scene::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:60%;background:radial-gradient(ellipse at center,#ffffff33,transparent 70%);pointer-events:none}
+.host{text-align:center;color:#fff}
+.host .d{font-size:clamp(78px,11vw,116px);line-height:1;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.host .n{font:800 19px "Baloo 2";margin-top:6px}
+.card{position:relative;z-index:1;background:var(--panel);color:var(--ink);border-radius:24px;padding:20px 18px 16px;box-shadow:0 10px 0 #0003;text-align:center}
+.card .em{font-size:clamp(54px,8vw,84px);line-height:1.1;min-height:1em}
+.card .em.txt{font:800 clamp(40px,7vw,72px)/1.1 "Baloo 2";color:var(--accent)}
+.card .em.ar{font-family:Amiri,serif;direction:rtl}
+.card .tx{font:800 clamp(20px,2.7vw,28px)/1.25 "Baloo 2";margin-top:6px;white-space:pre-line}
+.hear{background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px;margin-top:8px;font-size:16px}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin-top:18px}
+.opt{background:var(--panel);border-radius:20px;padding:14px;min-height:84px;font:800 clamp(19px,2.4vw,26px)/1.2 "Baloo 2";box-shadow:0 7px 0 #0003}
+.opt .ar{font-size:1.3em}
+.streak{position:absolute;right:14px;top:12px;z-index:2;background:#ffffffd9;color:#1c2333;border-radius:999px;padding:2px 12px;font:800 16px "Baloo 2"}
+@media(max-width:640px){.scene{grid-template-columns:1fr}.host .d{font-size:64px}}
+</style>
+</head>
+<body>
+<header class="top" id="bar"><h1 class="t">Taman Iman<span class="sub">Pendidikan Islam · Tahun 2 (KSSR)</span></h1></header>
+<nav class="tabs" id="tabs" aria-label="Tahap"></nav>
+<div id="battle"></div>
+<main class="wrap">
+  <section class="scene" id="scene">
+    <div class="host"><span class="d" role="img" aria-label="Bintang Iman">🌟</span><div class="n">Bintang Iman</div></div>
+    <div class="card"><div class="em" id="em"></div><div class="tx" id="tx"></div><button class="hear" id="hear">🔊 Dengar</button></div>
+    <span class="streak" id="streak">⭐ 0</span>
+  </section>
+  <div id="opts"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</main>
+<p class="foot">Ikut DSKP KSSR (Semakan 2017) Pendidikan Islam Tahun 2: Akidah (nama-nama Allah dan maksudnya), Adab (adab makan dan minum mengikut sunnah serta adab harian). Nama-nama Allah tidak dibacakan oleh suara AI; minta guru membacanya. Semak kandungan bersama guru Pendidikan Islam.</p>
+<script src="../phone-host.js"></script>
+<script src="../shared/core.js"></script>
+<script>
+{
+const {$,shuffle,pick,A}=SRSC;
+let card={em:'',tx:'',cls:''},score=0;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const uniq=a=>[...new Set(a)];
+// bank level: items are [picture, question, answer, wrongAnswers?]; with no wrong answers given, other items' answers are used
+function bank(name,sub,items,prompt,o={}){return {name,sub,make(){const it=pick(items);return ask(it,prompt,o,items)}}}
+// generated level: f() returns [picture, question, answer, wrongAnswers]
+function gen(name,sub,f,prompt,o={}){return {name,sub,make(){return ask(f(),prompt,o)}}}
+function ask(it,prompt,o,items){
+ const [em,q,ans]=it;card={em,tx:q,cls:o.cls||''};
+ let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
+ wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
+ const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
+ return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
+
+const AH=[['Al-Khaliq','Yang Maha Pencipta'],['Ar-Rahman','Yang Maha Pemurah'],['Ar-Rahim','Yang Maha Penyayang'],['Al-Malik','Yang Maha Merajai'],['As-Sami’','Yang Maha Mendengar'],['Al-Basir','Yang Maha Melihat'],['Al-‘Alim','Yang Maha Mengetahui'],['Al-‘Azim','Yang Maha Agung'],['Al-Hamid','Yang Maha Terpuji'],['Al-Ghafur','Yang Maha Pengampun'],['Ar-Razzaq','Yang Maha Pemberi Rezeki']];
+const SE=['Amalan sunnah 👍','Perlu dielakkan 🙅'];
+const levels=[
+ gen('Asmaul Husna','Akidah',()=>{const a=pick(AH);return [a[0],'Apakah maksud nama Allah ini?',a[1],AH.filter(x=>x!==a).map(x=>x[1])]},'q0',{cls:'txt'}),
+ bank('Adab Makan & Minum','Adab',[['🗣️','Membaca Bismillah sebelum makan','Amalan sunnah 👍'],['🫱','Makan dengan tangan kanan','Amalan sunnah 👍'],['🪑','Duduk ketika makan dan minum','Amalan sunnah 👍'],['🍽️','Mengambil makanan yang dekat dengan kita','Amalan sunnah 👍'],['🤲','Membaca doa selepas makan','Amalan sunnah 👍'],['😋','Tidak mencela makanan','Amalan sunnah 👍'],['🍔','Makan berlebihan sehingga terlalu kenyang','Perlu dielakkan 🙅'],['🌬️','Meniup minuman yang panas','Perlu dielakkan 🙅'],['🚶','Makan sambil berjalan','Perlu dielakkan 🙅'],['🗑️','Membazir makanan','Perlu dielakkan 🙅'],['🤚','Makan dengan tangan kiri','Perlu dielakkan 🙅']].map(x=>[x[0],x[1],x[2],SE.filter(s=>s!==x[2])]),'q1',{n:1}),
+ bank('Adab Harian','Adab',[
+  ['🚻','Masuk ke tandas dengan kaki ___.','kiri',['kanan']],['🚪','Keluar dari tandas dengan kaki ___.','kanan',['kiri']],['🕌','Masuk ke masjid dengan kaki ___.','kanan',['kiri']],['🕌','Keluar dari masjid dengan kaki ___.','kiri',['kanan']],
+  ['👟','Memakai kasut dimulakan dengan kaki ___.','kanan',['kiri']],['👞','Menanggalkan kasut dimulakan dengan kaki ___.','kiri',['kanan']],['🛏️','Tidur dengan mengiring ke sebelah ___.','kanan',['kiri']],
+  ['👕','Memakai baju dimulakan dengan tangan ___.','kanan',['kiri']],['🌙','Sebelum tidur, kita membaca ___.','doa sebelum tidur',['doa naik kenderaan']],['☀️','Apabila bangun tidur, kita membaca ___.','doa bangun tidur',['doa masuk tandas']]],'q2',{n:1})
+];
+const G=SRSC.create({game:'t2-pi-taman-iman',title:'Taman Iman',lang:'ms',levels,intro:['intro'],startOn:'scene',replay:'hear',
+ music:{mel:[392, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 440, 392, 0, 330, 0],bass:[98,110,131,110],ms:230,wave:'triangle'},
+ onQuestion(){const e=$('em');e.textContent=card.em;e.className='em'+(card.cls?' '+card.cls:'');$('tx').textContent=card.tx;$('msg').textContent=''},
+ onRight(){score++;$('streak').textContent='⭐ '+score},
+ onMessage(t){$('msg').textContent=t}});
+}
+</script>
+<script src="../shared/menu-btn.js" data-home="../tahun-2/"></script>
+<script src="../shared/remote-host.js"></script>
+</body>
+</html>

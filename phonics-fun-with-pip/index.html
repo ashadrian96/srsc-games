@@ -156,9 +156,9 @@ const $=id=>document.getElementById(id);
 const KEY={s:'snake',a:'ant',t:'tap',p:'pop',i:'insect',n:'net',m:'map',d:'dog',g:'goat',o:'octopus',c:'cat',k:'kite',ck:'duck',e:'egg',u:'umbrella',r:'rabbit'};
 const LEVELS=[
  {name:'First sounds',sub:'Table a–b · M2–M4',mode:'first',set:['s','a','t','p','i','n','m','d'],items:[['s','sun','☀️'],['s','snake','🐍'],['a','ant','🐜'],['a','apple','🍎'],['t','tiger','🐯'],['t','tap','🚰'],['p','pig','🐖'],['p','pen','🖊️'],['i','insect','🐛'],['n','net','🥅'],['n','nest','🪺'],['m','map','🗺️'],['m','mouse','🐭'],['d','dog','🐕'],['d','duck','🦆']]},
- {name:'Build words 1',sub:'Table a–b · 3.1.3',mode:'build',set:['s','a','t','p','i','n','m','d'],items:[['pin','📌'],['tin','🥫'],['pan','🍳'],['tap','🚰'],['nap','😴'],['map','🗺️'],['man','👨'],['sit','🪑'],['ant','🐜']]},
- {name:'Build words 2',sub:'+ Table c (g o c k)',mode:'build',set:['s','a','t','p','i','n','m','d','g','o','c','k'],items:[['dog','🐕'],['pig','🐖'],['cat','🐈'],['pot','🍲'],['cap','🧢'],['mop','🧹'],['kid','🧒'],['dig','⛏️']]},
- {name:'Build words 3',sub:'+ Table d (ck e u r)',mode:'build',set:['s','a','t','p','i','n','m','d','g','o','c','e','u','r','ck'],items:[['d ck','🦆','duck'],['s o ck','🧦','sock'],['sun','☀️'],['cup','🥤'],['net','🥅'],['r o ck','🪨','rock'],['pen','🖊️'],['red','🔴']]}
+ {name:'Build words 1',sub:'Table a–b · 3.1.3',mode:'build',set:['s','a','t','p','i','n','m','d'],items:[['pin','📌'],['tin','🥫'],['pan','🍳'],['tap','🚰'],['nap','😴'],['map','🗺️'],['man','👨'],['sit','🪑'],['ant','🐜'],['sad','😢']]},
+ {name:'Build words 2',sub:'+ Table c (g o c k)',mode:'build',set:['s','a','t','p','i','n','m','d','g','o','c','k'],items:[['dog','🐕'],['pig','🐖'],['cat','🐈'],['pot','🍲'],['cap','🧢'],['mop','🧹'],['kid','🧒'],['dig','⛏️'],['cog','⚙️'],['dot','⚫']]},
+ {name:'Build words 3',sub:'+ Table d (ck e u r)',mode:'build',set:['s','a','t','p','i','n','m','d','g','o','c','e','u','r','ck'],items:[['d ck','🦆','duck'],['s o ck','🧦','sock'],['sun','☀️'],['cup','🥤'],['net','🥅'],['r o ck','🪨','rock'],['pen','🖊️'],['red','🔴'],['nut','🥜'],['ten','🔟']]}
 ];
 const parts=it=>it[0].includes(' ')?it[0].split(' '):it[0].split('');
 // fix duck: graphemes d,u,ck

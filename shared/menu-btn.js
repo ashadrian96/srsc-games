@@ -32,7 +32,7 @@
   const base=me&&me.src?new URL('img/',me.src).href:'shared/img/';
   if(!document.querySelector('link[rel~="icon"]')){const l=document.createElement('link');l.rel='icon';l.href=base+'favicon.png';document.head.appendChild(l)}
   if(!noHome&&!document.getElementById('allG')){
-   const a=document.createElement('a');a.className='srsc-home';a.href='../';a.innerHTML='<img src="'+base+'logo-96.png" alt="" style="width:34px;height:34px;object-fit:contain"> Menu';a.setAttribute('aria-label','Kembali ke menu permainan');
+   const a=document.createElement('a');a.className='srsc-home';a.href=(me&&me.dataset.home)||'../';   /* Year 2 and 3 games go back to their own year page */a.innerHTML='<img src="'+base+'logo-96.png" alt="" style="width:34px;height:34px;object-fit:contain"> Menu';a.setAttribute('aria-label','Kembali ke menu permainan');
    const top=document.querySelector('header.top')||document.querySelector('header')||document.body;top.insertBefore(a,top.firstChild);
   }
   const v=document.createElement('div');v.className='srsc-vol';
