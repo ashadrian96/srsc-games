@@ -49,6 +49,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
 .hot:active{transform:scale(.98)}
 .hot.a{left:16%;width:21.1%}.hot.b{left:39.4%;width:21.2%}.hot.c{left:62.9%;width:21.1%}
 .opts{position:absolute;left:50%;bottom:.8%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;background:#10243fd9;color:#fff;border-radius:22px;max-width:92%;padding:5px 16px;font-weight:700;font-size:clamp(12px,1.5vw,16px)}
+@media(min-width:700px){.opts{flex-wrap:nowrap;white-space:nowrap;max-width:none}}
 .opts select{font:inherit;padding:2px 6px;border-radius:10px;border:0;background:#fff;color:var(--ink);min-height:34px}
 .winmsg{position:absolute;left:50%;top:3%;transform:translateX(-50%);background:#ffd23f;color:var(--ink);font:800 clamp(18px,3vw,32px) "Baloo 2";padding:4px 20px;border-radius:999px;box-shadow:0 5px 0 #0004;white-space:nowrap}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
@@ -125,6 +126,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #ffd
       <div class="opts">
         <label>Mata menang <select id="selT"><option>3</option><option selected>5</option><option>7</option><option>11</option></select></label>
         <label>Komputer <select id="selD"><option value="0">Mudah</option><option value="1" selected>Sederhana</option><option value="2">Sukar</option></select></label>
+        <label title="Tiada jatuh atau denda bila pukul awal/lewat"><input type="checkbox" id="selK" checked> 🧒 Mod Kanak-kanak</label>
       </div>
     </div>
   </div>
@@ -152,6 +154,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const $=id=>document.getElementById(id);
+try{if(localStorage.getItem('raket3kids')==='0')$('selK').checked=false}catch(e){}   // remember the Kids Mode choice
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TEAM=[{name:'Harimau',em:'🐅',c:0xff8a1f,css:'#ff8a1f'},{name:'Gajah',em:'🐘',c:0x3d7be0,css:'#3d7be0'}];
 /* ================= audio (volume handled by shared/menu-btn.js) ================= */
@@ -605,7 +608,10 @@ function swing(side,drop,power,dir,chop,lat=0){   // lat: how late a phone's swi
  const now=performance.now();if(now-G.lastSwing[side]<320||now<(G.lock[side]||0))return;G.lastSwing[side]=now;initAudio();sfx.swish();P[side].swFrom=P[side].prep?-3.3:-1.85;P[side].swing=1;P[side].swKind='clear';P[side].swDur=400;initAudio();const hp=shuttle.position.clone();
  if(G.state==='serve'){if(side!==G.server)return;P[side].swKind='serve';P[side].swDur=480;sfx.hit();burst(hp,0xffd23f,7,3);word(side,'SERVIS!','#ffd23f');G.rally=0;G.state='serving';setTimeout(()=>launch(side,drop?'drop':'serve',1),60);return}
  const s=G.shot;if(!s||G.state!=='flight'||s.to!==side)return;
- const p=(now-lat-s.t0)/s.dur;{const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
+ let p=(now-lat-s.t0)/s.dur;
+ if(G.kids&&p>=.5&&p<=1.4)p=clamp(p,.8,1.1);   // kids mode: a swing that is a bit early or late still hits (it just won't be TEPAT)
+ {const cp=shotPos(s,Math.min(p,1),new THREE.Vector3()),far=Math.hypot(cp.x-s.x1,cp.y-s.y1,cp.z-s.z1);   // must be close to the racket, not just on time
+  if(G.kids&&(p<.78||far>1.6)){sfx.whiff();return}   // kids mode: a miss is just a whoosh, no fall and no waiting
   if(p<.78||far>1.6){sfx.whiff();s.miss=s.miss||[0,0];s.miss[side]++;
    // no spamming: a too-early swing leaves the racket stuck in its follow-through for a moment; a second one ends your chance on this shot
    P[side].fall=1;sfx.squeak();sfx.oops();setTimeout(()=>vox(s.miss[side]>=2?'miss':'early'),250);if(s.miss[side]>=2){G.lock[side]=now+s.dur*2.5;word(side,'TERLEPAS!','#ff9aa2')}else{G.lock[side]=now+1000;word(side,'ALAMAK! Terlalu awal','#d6dee8')}return}}if(p>1.14)return;
@@ -842,7 +848,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(50,t-last);last=t
  else if(G.shot&&(G.state==='flight'||G.state==='point'||G.state==='over')){
   const s=G.shot,p=Math.max(0,(t-s.t0)/s.dur);shotPos(s,p,tmp);shotPos(s,p+.01,tmp2);
   if(s.cpuAt&&!s.cpuDone&&G.state==='flight'&&performance.now()>=s.t0+s.dur*s.cpuAt){s.cpuDone=true;cpuReact(s)}
-  if(tmp.y<=.08){tmp.y=.08;const camWait=CAM.on&&!(G.mode==='cpu'&&s.to===1)&&G.state==='flight';if(camWait&&!s.landAt)s.landAt=t;if(camWait&&t-s.landAt<(CAM.lag||150)){}else if(G.state==='flight'){G.fallen=tmp.clone();point(s.from);dust(tmp.x,tmp.z,10,.45);shock(new THREE.Vector3(tmp.x,.15,tmp.z),0xffffff)}}
+  if(tmp.y<=.08){tmp.y=.08;const human=!(G.mode==='cpu'&&s.to===1),camWait=(CAM.on||G.kids)&&human&&G.state==='flight';if(camWait&&!s.landAt)s.landAt=t;if(camWait&&t-s.landAt<(CAM.on?(CAM.lag||150):0)+(G.kids?250:0)){}else if(G.state==='flight'){G.fallen=tmp.clone();point(s.from);dust(tmp.x,tmp.z,10,.45);shock(new THREE.Vector3(tmp.x,.15,tmp.z),0xffffff)}}
   if(G.fallen&&G.state!=='flight')tmp.copy(G.fallen);
   shuttle.position.copy(tmp);if(!G.fallen){shuttle.lookAt(tmp2);if(p<.1)shuttle.rotateX(Math.PI*(1-p/.1)*(1-p/.1))}else shuttle.rotation.set(-Math.PI/2.5,0,0);
   const ty=shotType(s),colr=SHOT_COL[ty];
@@ -881,7 +887,7 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),s=(e.cl
 function openSetup(msg){G.state='setup';$('setup').hidden=false;const w=$('winmsg');if(msg){w.textContent=msg;w.hidden=false}else w.hidden=true}
 function setSplit(v){SPLIT.on=v;$('splitUI').hidden=!v;$('splitB').setAttribute('aria-pressed',v);$('splitB').textContent=v?'🖥 2 Skrin':'🖥 1 Skrin'}
 $('splitB').onclick=()=>setSplit(!SPLIT.on);
-function begin(mode){initAudio();REPLAY.on=false;RJ=null;REC.length=0;G.smashT=0;$('replayTag').hidden=true;for(const [n,k] of P.entries()){k.cheer=k.sad=0;k.celeb=null;k.root.rotation.set(0,n?0:Math.PI,0);k.root.position.y=0;k.body.rotation.set(0,0,0)}G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.score=[0,0];G.server=0;G.stat={longest:0,smash:[0,0],hits:[0,0]};$('setup').hidden=true;$('end').hidden=true;
+function begin(mode){initAudio();REPLAY.on=false;RJ=null;REC.length=0;G.smashT=0;$('replayTag').hidden=true;for(const [n,k] of P.entries()){k.cheer=k.sad=0;k.celeb=null;k.root.rotation.set(0,n?0:Math.PI,0);k.root.position.y=0;k.body.rotation.set(0,0,0)}G.mode=mode;if(mode==='cpu'&&!(PH&&PH.on)){const t=$('toast');t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000)}setSplit(mode!=='cpu');G.target=+$('selT').value;G.diff=+$('selD').value;G.kids=$('selK').checked;try{localStorage.setItem('raket3kids',G.kids?'1':'0')}catch(e){}G.score=[0,0];G.server=0;G.stat={longest:0,smash:[0,0],hits:[0,0]};$('setup').hidden=true;$('end').hidden=true;
  $('nG').textContent=mode==='cpu'?'Komputer':'Gajah';drawBoard();setTimeout(serve,600)}
 document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='phone'){G.mode='phone';if(PH)$('phone').click();return}begin(m)});   // no player select: Harimau boy vs Gajah girl
 $('setupB').onclick=()=>openSetup();
@@ -898,9 +904,15 @@ $('pickGo').onclick=()=>{initAudio();$('pick').hidden=true;try{localStorage.setI
 function showEnd(w){const st=G.stat,nm=s=>s===1&&G.mode==='cpu'?'Komputer':TEAM[s].name;
  $('endT').textContent=TEAM[w].em+' '+nm(w)+' juara!';$('endS').textContent=G.score[0]+' : '+G.score[1];
  $('stats').innerHTML=`<div><b>${st.longest}</b>Rali paling panjang</div><div><b>${st.smash[0]} · ${st.smash[1]}</b>Smash 🐅 · 🐘</div><div><b>${st.hits[0]+st.hits[1]}</b>Jumlah pukulan</div>`;
- $('end').hidden=false}
-$('again').onclick=()=>{$('end').hidden=true;begin(G.mode)};
-$('toMenu').onclick=()=>{$('end').hidden=true;openSetup()};
+ $('end').hidden=false;endCount(5)}
+// after a match, a new game starts by itself in 5 seconds (the queue at a stall keeps moving); "Tukar mod" stops it
+let endTimer=null;
+function endCount(n){clearTimeout(endTimer);const b=$('again');b.textContent='🔁 Main lagi ('+n+')';
+ if(n<=0){endTimer=null;b.textContent='🔁 Main lagi';if(!$('end').hidden)b.click();return}
+ endTimer=setTimeout(()=>{if($('end').hidden){b.textContent='🔁 Main lagi';return}endCount(n-1)},1000)}
+function endStop(){clearTimeout(endTimer);endTimer=null;$('again').textContent='🔁 Main lagi'}
+$('again').onclick=()=>{endStop();$('end').hidden=true;begin(G.mode)};
+$('toMenu').onclick=()=>{endStop();$('end').hidden=true;openSetup()};
 /* ================= camera motion (like motions.games): swing your arm in front of the webcam =================
    MediaPipe Pose runs in the browser; the camera picture never leaves the computer. */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -962,7 +974,7 @@ async function camStart(){const b=$('camB');b.textContent='📷 Memuatkan…';
  catch(e){b.textContent='📷 Kamera';b.setAttribute('aria-pressed','false');pop('Kamera tidak dapat dibuka','#fff');console.warn(e)}}
 function camStop(){CAM.on=false;try{CAM.worker&&CAM.worker.terminate()}catch(e){}CAM.worker=null;try{CAM.video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}$('camBox').hidden=true;$('camB').setAttribute('aria-pressed','false');$('camB').textContent='📷 Kamera'}
 $('camB').onclick=()=>{initAudio();CAM.on?camStop():camStart()};
-window.__CAM={detect:camSwingDetect,CAM};
+window.__CAM={detect:camSwingDetect,CAM,G,swing,P,showEnd};
 /* ================= phone rackets ================= */
 // against the computer every phone plays for Harimau (side 0); the computer is Gajah
 const sideOf=p=>G.mode==='cpu'?0:p.team;
