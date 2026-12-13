@@ -906,6 +906,7 @@ $('toMenu').onclick=()=>{$('end').hidden=true;openSetup()};
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const CAM={on:false,video:null,lm:null,last:-1,prev:[{},{}],lastSwing:[0,0],ctx:null,seen:[0,0]};
 // speed is measured in shoulder-widths per second so it works near or far from the camera
+const CAM_SWING=4.2;   // how fast an arm must move (shoulder-widths a second) to count as a swing; low enough for small children
 function camSwingDetect(side,pose,t){
  const ls=pose[11],rs=pose[12];if(!ls||!rs)return null;
  const sw=Math.hypot((ls.x-rs.x)*4/3,ls.y-rs.y)||.1,shY=(ls.y+rs.y)/2;let best=null;
@@ -918,10 +919,14 @@ function camProcess(res,t){
  const poses=(res&&res.landmarks)||[];const cv2=CAM.ctx,W=cv2.canvas.width,H=cv2.canvas.height;
  // pick one body per side (left half of the mirrored picture = Harimau)
  const per=[null,null];
- for(const p of poses){const cx=1-(p[11].x+p[12].x)/2,size=Math.abs(p[11].x-p[12].x);const side=G.mode==='cpu'?0:(cx<.5?0:1);if(!per[side]||size>per[side].size)per[side]={p,size}}
+ for(const p of poses){const cx=1-(p[11].x+p[12].x)/2,size=Math.abs(p[11].x-p[12].x);const side=G.mode==='cpu'?0:(cx<.5?0:1);
+  // stick with the same child: someone standing near last time's player wins over a bigger body (an adult walking past)
+  const L=CAM.at&&CAM.at[side],sc=L&&t-L.t<1500?size-Math.abs(cx-L.x)*1.2:size;if(!per[side]||sc>per[side].sc)per[side]={p,size,sc,cx}}
+ CAM.at=CAM.at||[null,null];for(const sd of [0,1])if(per[sd])CAM.at[sd]={x:per[sd].cx,t};
  for(const side of [0,1]){const it=per[side];if(!it){continue}CAM.seen[side]=t;
   const d=camSwingDetect(side,it.p,t);
-  if(d&&d.v>5.5&&t-CAM.lastSwing[side]>450&&!(G.mode==='cpu'&&side===1)){CAM.lastSwing[side]=t;swing(side,d.under,clamp((d.v-5.5)/6+.45,0,1),undefined,undefined,Math.min(400,Math.max(0,performance.now()-t)))}
+  const sh=G.shot,early=G.state==='flight'&&sh&&sh.to===side&&(t-sh.t0)/sh.dur<.55;   // camera mode: a wobble long before the shuttle arrives is ignored, not punished
+  if(d&&d.v>CAM_SWING&&!early&&t-CAM.lastSwing[side]>450&&!(G.mode==='cpu'&&side===1)){CAM.lastSwing[side]=t;swing(side,d.under,clamp((d.v-CAM_SWING)/6+.45,0,1),undefined,undefined,Math.min(400,Math.max(0,performance.now()-t)))}
   // draw the tracked arm points
   cv2.fillStyle=TEAM[side].css;for(const i of [11,12,13,14,15,16]){const q=it.p[i];if(!q)continue;cv2.beginPath();cv2.arc((1-q.x)*W,q.y*H,i>14?7:4,0,7);cv2.fill()}
   cv2.strokeStyle=TEAM[side].css;cv2.lineWidth=3;for(const [a,b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]){const A1=it.p[a],B1=it.p[b];if(!A1||!B1)continue;cv2.beginPath();cv2.moveTo((1-A1.x)*W,A1.y*H);cv2.lineTo((1-B1.x)*W,B1.y*H);cv2.stroke()}}
