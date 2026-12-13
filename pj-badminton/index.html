@@ -438,9 +438,15 @@ $('pickGo').onclick=()=>{initAudio();$('pick').hidden=true;try{localStorage.setI
 function showEnd(w){const st=G.stat,nm=s=>s===1&&G.mode==='cpu'?'Komputer':TEAM[s].name;
  $('endT').textContent=TEAM[w].em+' '+nm(w)+' juara!';$('endS').textContent=G.score[0]+' : '+G.score[1];
  $('stats').innerHTML=`<div><b>${st.longest}</b>Rali paling panjang</div><div><b>${st.smash[0]} · ${st.smash[1]}</b>Smash 🐅 · 🐘</div><div><b>${st.hits[0]+st.hits[1]}</b>Jumlah pukulan</div>`;
- $('end').hidden=false}
-$('again').onclick=()=>{$('end').hidden=true;begin(G.mode)};
-$('toMenu').onclick=()=>{$('end').hidden=true;openSetup()};
+ $('end').hidden=false;endCount(5)}
+// after a game, a new one starts by itself in 5 seconds (keeps the queue moving); the other buttons stop it
+let endT=null;const AG=$('again'),AGL=AG.textContent;
+function endCount(n){clearTimeout(endT);AG.textContent=AGL+' ('+n+')';if(n<=0){endStop();if(!$('end').hidden)AG.click();return}
+ endT=setTimeout(()=>{if($('end').hidden){endStop();return}endCount(n-1)},1000)}
+function endStop(){clearTimeout(endT);endT=null;AG.textContent=AGL}
+window.__endCount=endCount;
+$('again').onclick=()=>{endStop();$('end').hidden=true;begin(G.mode)};
+$('toMenu').onclick=()=>{endStop();$('end').hidden=true;openSetup()};
 /* ================= camera motion (like motions.games): swing your arm in front of the webcam =================
    MediaPipe Pose runs in the browser; the camera picture never leaves the computer. */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';

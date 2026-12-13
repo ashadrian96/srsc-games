@@ -159,9 +159,15 @@ function stopCam(){PoseCam.stop();G.hands=[];$('camB').setAttribute('aria-presse
 $('camB').onclick=async()=>{if(PoseCam.on)stopCam();else await startCam()};
 $('goCam').onclick=async()=>{G.mode='cam';if(!PoseCam.on&&!(await startCam()))return;newGame()};
 $('goTap').onclick=()=>{initAudio();G.mode='tap';newGame()};
-$('newB').onclick=()=>{G.state='setup';$('card').hidden=true;G.bubbles=[];$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false};
-$('again').onclick=()=>{$('end').hidden=true;newGame()};
-$('toSet').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
+$('newB').onclick=()=>{endStop();G.state='setup';$('card').hidden=true;G.bubbles=[];$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false};
+// after a game, a new one starts by itself in 5 seconds (keeps the queue moving); the other buttons stop it
+let endT=null;const AG=$('again'),AGL=AG.textContent;
+function endCount(n){clearTimeout(endT);AG.textContent=AGL+' ('+n+')';if(n<=0){endStop();if(!$('end').hidden)AG.click();return}
+ endT=setTimeout(()=>{if($('end').hidden){endStop();return}endCount(n-1)},1000)}
+function endStop(){clearTimeout(endT);endT=null;AG.textContent=AGL}
+window.__endCount=endCount;
+$('again').onclick=()=>{endStop();$('end').hidden=true;newGame()};
+$('toSet').onclick=()=>{endStop();$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
 $('spk').onclick=()=>{initAudio();if(G.state==='play')say(['w_'+G.word])};
 
 function newGame(){
@@ -212,7 +218,7 @@ function wordDone(){
  setTimeout(()=>say(G.syl.map(s=>'s_'+s).concat(['w_'+G.word,fb]),()=>setTimeout(nextWord,500)),350);
 }
 function finish(){G.state='end';$('card').hidden=true;G.bubbles=[];$('endSc').textContent='⭐ '+G.score+' / '+(G.list.length*3);
- $('endTx').textContent='Kamu membaca '+G.list.length+' perkataan: '+G.list.map(x=>x[0]).join(', ')+'.';$('end').hidden=false;say('pandai')}
+ $('endTx').textContent='Kamu membaca '+G.list.length+' perkataan: '+G.list.map(x=>x[0]).join(', ')+'.';$('end').hidden=false;say('pandai');endCount(5)}
 function popTxt(t){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left='50%';d.style.top='34%';$('stage').appendChild(d);setTimeout(()=>d.remove(),1200)}
 
 /* ---------------- hands from the camera ---------------- */

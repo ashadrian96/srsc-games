@@ -218,9 +218,15 @@ $('camB').onclick=async()=>{if(PoseCam.on)stopCam();else await startCam()};
 
 $('goCam').onclick=async()=>{G.mode='cam';if(!PoseCam.on&&!(await startCam()))return;newGame()};
 $('goTeach').onclick=()=>{initAudio();G.mode='teach';newGame()};
-$('newB').onclick=()=>{stopRound();$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false;G.state='setup'};
-$('again').onclick=()=>{$('end').hidden=true;newGame()};
-$('toSet').onclick=()=>{$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
+$('newB').onclick=()=>{endStop();stopRound();$('end').hidden=true;$('look').hidden=true;$('setup').hidden=false;G.state='setup'};
+// after a game, a new one starts by itself in 5 seconds (keeps the queue moving); the other buttons stop it
+let endT=null;const AG=$('again'),AGL=AG.textContent;
+function endCount(n){clearTimeout(endT);AG.textContent=AGL+' ('+n+')';if(n<=0){endStop();if(!$('end').hidden)AG.click();return}
+ endT=setTimeout(()=>{if($('end').hidden){endStop();return}endCount(n-1)},1000)}
+function endStop(){clearTimeout(endT);endT=null;AG.textContent=AGL}
+window.__endCount=endCount;
+$('again').onclick=()=>{endStop();$('end').hidden=true;newGame()};
+$('toSet').onclick=()=>{endStop();$('end').hidden=true;$('setup').hidden=false;G.state='setup'};
 $('ok1').onclick=()=>teacherOk(0);$('ok2').onclick=()=>teacherOk(1);
 addEventListener('keydown',e=>{if(G.mode!=='teach'||G.state!=='play')return;if(e.key==='1')teacherOk(0);if(e.key==='2'&&G.n===2)teacherOk(1)});
 
@@ -281,7 +287,7 @@ function endRound(){
 function finish(){
  stopRound();G.state='end';const r=$('res');r.innerHTML='';
  for(let s=0;s<G.n;s++){const d=document.createElement('div');d.style.background=s?'var(--p2)':'var(--p1)';d.textContent='Player '+(s+1)+': '+G.stars[s]+' ⭐ / '+G.list.length;r.appendChild(d)}
- $('end').hidden=false;say('welldone');
+ $('end').hidden=false;say('welldone');endCount(5);
 }
 
 /* ---------------- reading the body ----------------
