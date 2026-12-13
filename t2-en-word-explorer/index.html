@@ -61,11 +61,11 @@ function ask(it,prompt,o,items){
  let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
  wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
  const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
- return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+ return {text:q,opts,answer:String(ans),say:[...(o.say?o.say(it):[]),...(prompt?[prompt]:[])],sayAgain:o.say?o.say(it):(prompt?[prompt]:[]),sayAnswer:o.sayA?o.sayA(it):[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
 const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
 
 const levels=[
- bank('Sounds sh ch th','Phonics',[['🐑','sheep','sh'],['🚢','ship','sh'],['🐚','shell','sh'],['👕','shirt','sh'],['🧀','cheese','ch'],['🍒','cherry','ch'],['🐥','chick','ch'],['🪑','chair','ch'],['👍','thumb','th'],['3️⃣','three','th'],['🌩️','thunder','th'],['🧵','thread','th']].map(x=>[x[0],x[1]+' starts with…',x[2],['sh','ch','th'].filter(s=>s!==x[2])]),'q0'),
+ bank('Sounds sh ch th','Phonics',[['🐑','sheep','sh'],['🚢','ship','sh'],['🐚','shell','sh'],['👕','shirt','sh'],['🧀','cheese','ch'],['🍒','cherry','ch'],['🐥','chick','ch'],['🪑','chair','ch'],['👍','thumb','th'],['3️⃣','three','th'],['🌩️','thunder','th'],['🧵','thread','th']].map(x=>[x[0],x[1]+' starts with…',x[2],['sh','ch','th'].filter(s=>s!==x[2]),x[1]]),'q0',{say:it=>['w_'+it[4]],sayA:it=>['p_'+it[2],'w_'+it[4]]}),
  bank('Clothes & Weather','Vocabulary',[['👕','What is this?','T-shirt'],['👖','What is this?','trousers'],['👗','What is this?','dress'],['🧢','What is this?','cap'],['🧦','What are these?','socks'],['👟','What are these?','shoes'],['🧥','What is this?','jacket'],['☀️','What is the weather like?','sunny'],['🌧️','What is the weather like?','rainy'],['🌬️','What is the weather like?','windy'],['☁️','What is the weather like?','cloudy'],['⛈️','What is the weather like?','stormy']].map(x=>[x[0],x[1],x[2],(x[1].includes('weather')?['sunny','rainy','windy','cloudy','stormy']:['T-shirt','trousers','dress','cap','socks','shoes','jacket']).filter(w=>w!==x[2])]),'q1'),
  bank('am, is, are, have, has','Language Awareness',[
   ['🙋','I ___ seven years old.','am',['is','are']],['👦','He ___ my brother.','is',['am','are']],['👧👦','We ___ happy.','are',['am','is']],['⚽','They ___ playing football.','are',['is','am']],['🐘','It ___ a big elephant.','is',['are','am']],

@@ -61,7 +61,7 @@ function ask(it,prompt,o,items){
  let wr=it[3]?it[3].slice():uniq(items.map(x=>x[2])).filter(a=>a!==ans);
  wr=shuffle(uniq(wr.map(String)).filter(a=>a!==String(ans))).slice(0,o.n||2);
  const opts=shuffle([String(ans),...wr]).map(x=>({id:x,html:o.optAr?'<span class="ar">'+x+'</span>':null,label:x,phone:x}));
- return {text:q,opts,answer:String(ans),say:prompt?[prompt]:[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
+ return {text:q,opts,answer:String(ans),say:[...(o.say?o.say(it):[]),...(prompt?[prompt]:[])],sayAgain:o.say?o.say(it):(prompt?[prompt]:[]),sayAnswer:o.sayA?o.sayA(it):[],reveal:o.reveal?o.reveal(it):String(ans),phonePic:isEm(em)?em:'❓',phonePrompt:isEm(em)?q:em+': '+q}}
 const isEm=s=>/^[\p{Extended_Pictographic}\s\u200d\ufe0f]+$/u.test(s);
 
 const near=(n,step,lo=0)=>uniq([n+step,n-step,n+2*step,n-2*step,n+10,n-10].filter(x=>x>=lo&&x!==n)).map(String);
