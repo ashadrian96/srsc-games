@@ -192,7 +192,8 @@ for(let z=-1;z>-L;z-=2.5){const s=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.2)
 {const img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;for(const s of [-1,1]){const c=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),new THREE.MeshBasicMaterial({map:t,transparent:true}));c.position.set(s*.84,1.05,-L+.56);scene.add(c)}};img.src='../shared/img/srsc-logo.png'}
 
 /* ---------- pins (lathe profile, white with two red neck stripes) ---------- */
-const PINH=.381,pinProf=[[0,0],[.026,0],[.04,.015],[.055,.06],[.0605,.11],[.057,.155],[.045,.2],[.03,.245],[.0225,.27],[.025,.29],[.031,.315],[.032,.34],[.027,.365],[.015,.378],[0,.381]].map(([r,y])=>new THREE.Vector2(r,y));
+/* real USBC tenpin outline: diameter (inches) at height (inches) above the base -> radius/height in metres */
+const PINH=.381,pinProf=[[0,0],[2.031,0],[2.828,.75],[3.906,2.25],[4.510,3.375],[4.766,4.5],[4.563,5.875],[3.832,7.25],[2.481,8.625],[1.797,10],[1.870,11.375],[2.311,12.5],[2.547,13.5],[2.36,14.1],[1.889,14.5],[1.2,14.85],[0,15]].map(([d,h])=>[d*.0127,h*.0254]).map(([r,y])=>new THREE.Vector2(r,y));
 const pinTex=canvasTex(64,512,(g,w,h)=>{g.fillStyle='#fbfbf7';g.fillRect(0,0,w,h);g.fillStyle='#d61f2c';const yv=v=>h*(1-v/PINH);g.fillRect(0,yv(.262),w,yv(.25)-yv(.262));g.fillRect(0,yv(.245),w,yv(.236)-yv(.245))});
 const pinGeo=new THREE.LatheGeometry(pinProf,24);
 // v of LatheGeometry runs along the profile points, not height; remap UVs by height so the stripes sit on the neck
@@ -207,7 +208,7 @@ for(const s of [-1,1])for(const k of [1,2])for(const sp of SPOTS){const m=pinMes
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.allowSleep=true;world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);
 const mLane=new CANNON.Material('lane'),mBall=new CANNON.Material('ball'),mPin=new CANNON.Material('pin'),mWall=new CANNON.Material('wall');
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mLane,{friction:0,restitution:.05}));   // ball-lane friction is done by hand below (the engine's own friction grips almost instantly)
-world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.25,restitution:.2}));
+world.addContactMaterial(new CANNON.ContactMaterial(mPin,mLane,{friction:.02,restitution:.2}));   // low: the engine grips far harder than the number says; this lets pins slide and fly off the deck like real ones
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mPin,{friction:.01,restitution:.65}));   // near-zero: the rolling ball must not 'climb' the pins
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mPin,{friction:.2,restitution:.6}));
 world.addContactMaterial(new CANNON.ContactMaterial(mPin,mWall,{friction:.2,restitution:.55}));
@@ -221,12 +222,12 @@ for(const s of [-1,1]){sbox(.12,.05,(L+1)/2,s*(W/2+.12),-.13,-(L+1)/2,mLane);   
  sbox(.03,.8,(L+3)/2,s*(W/2+.29),.6,-(L+3)/2+.5,mWall)}                       // walls between lanes / kickbacks
 sbox(2,.1,1.2,0,-.75,-L-1.6,mPit);sbox(2,1,.05,0,.3,-L-1.75,mPit);           // pit floor and back cushion (soft)
 // pins: tapered cylinder, centre of mass low like a real pin (1.5 kg)
-const pins=[],PCG=.145;
+const pins=[],PCG=.135;   // centre of gravity 5 5/16 in (13.5 cm) above the base, as on a real pin
 for(let i=0;i<10;i++){const b=new CANNON.Body({mass:1.59,material:mPin,sleepSpeedLimit:.08,sleepTimeLimit:.4,angularDamping:.15,linearDamping:.05});
  // shaped like a real USBC pin: narrow base (5.2 cm across), widest 12.1 cm at 11.4 cm up, centre of gravity ~14.5 cm up (= body origin)
  b.addShape(new CANNON.Cylinder(.0605,.026,.114,12),new CANNON.Vec3(0,.057-PCG,0));   // base -> belly (a narrow foot: tips over easily)
  b.addShape(new CANNON.Cylinder(.023,.0605,.14,12),new CANNON.Vec3(0,.184-PCG,0));    // belly -> neck
- b.addShape(new CANNON.Cylinder(.031,.023,.08,10),new CANNON.Vec3(0,.294-PCG,0));     // neck -> head
+ b.addShape(new CANNON.Cylinder(.032,.023,.089,10),new CANNON.Vec3(0,.2985-PCG,0));  // neck -> head
  b.addShape(new CANNON.Sphere(.03),new CANNON.Vec3(0,.35-PCG,0));
  world.addBody(b);const mesh=pinMesh();scene.add(mesh);const p={b,mesh,i,down:false,out:false};
  b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>.6)sfx.clack(v)});pins.push(p)}
