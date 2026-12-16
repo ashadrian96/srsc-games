@@ -8,6 +8,7 @@ Three browser games, made by Adrian Poh for SRSC. Plain HTML/CSS/JavaScript: no 
 | `mamak-mania/` | Mamak Mania | Phonics: first sounds and CVC blending (DKP27 Phonics Table a–d) |
 | `feelings-smash/` | Feelings Smash | Feelings check-in, no right or wrong (All About Me, LS 2.1.1, 2.2.2); phones act as badminton rackets |
 | `phonics-fun-with-pip/` | Phonics Fun with Pip | Phonics: first sounds and word building |
+| `trace-with-pip/` | Trace with Pip | Writing: tracing lowercase letters (DKP27 Phonics Table a–e order) and CVC words; only praises tracing that stays on the letter |
 
 Each folder has an `index.html` and an `audio/` folder of MP3 voice clips (made with the open-source Kokoro voice model). The top-level `index.html` is a menu linking to all three.
 
