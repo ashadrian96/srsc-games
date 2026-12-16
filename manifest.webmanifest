@@ -1,0 +1,16 @@
+{
+  "name": "SRSC Games",
+  "short_name": "SRSC Games",
+  "description": "Permainan kelas untuk murid Sekolah Rendah Seri Cemerlang.",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffcf3f",
+  "theme_color": "#ffcf3f",
+  "icons": [
+    { "src": "shared/img/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "shared/img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "shared/img/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

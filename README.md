@@ -44,6 +44,12 @@ They share `shared/core.js` (game engine, class battle, phone mode) and `shared/
 
 `shared/menu-btn.js` adds the 🏠 Menu button and a volume bar to every page. The volume is remembered across all games. The menu plays a small chiptune loop (made in the browser, no audio files), which starts on the first tap and can be turned off with the 🎵 button.
 
+## Add to home screen (phone app)
+
+The three menu pages (Tahun 1, 2 and 3) can be installed like an app. On Android, Chrome shows a big "Letak SRSC Games di skrin telefon!" banner with a **📲 Pasang** button once the pupil has tapped the page and stayed about 30 seconds (the browser decides the timing, not us). On iPhone and iPad the banner shows the two steps instead (Share, then Add to Home Screen). "Nanti" hides it for 7 days on that device, and it never shows inside the installed app.
+
+Files: `manifest.webmanifest` (app name, colours, icons), `shared/img/app/` (icons made from the school crest), `shared/install-banner.js` (the banner) and `sw.js` (a small service worker that always loads pages from the internet first and only keeps a spare copy of the menu pages for when the internet is down).
+
 ## Important: serve it from a web host
 
 The games load the voice clips with `fetch()`, which browsers block when you double-click `index.html` from a folder (`file://`). Opened that way, the games still work but fall back to the device's built-in robotic voice. Put the whole folder on a web host to get the natural voice.

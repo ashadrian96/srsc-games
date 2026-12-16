@@ -6,6 +6,10 @@
 <title>SRSC Games · Tahun 2</title>
 <meta name="theme-color" content="#ffcf3f">
 <link rel="icon" href="../shared/img/favicon.png">
+<!-- lets phones add SRSC Games to the home screen like an app -->
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../shared/img/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="SRSC Games">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Andika:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -180,5 +184,6 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&bus&&timer)bus.gain.value
 }
 </script>
 <script src="../shared/remote-host.js"></script>
+<script src="../shared/install-banner.js"></script>
 </body>
 </html>
